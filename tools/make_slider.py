@@ -17,7 +17,6 @@ SLIDES = [
     ("pexels-dominikagregus-34930563.jpg", .5),                   #    Azulejos + Jugendstil-Gitter
     ("pexels-kohankhaki-34079991.jpg", .5),                       #    Denkmal der Entdeckungen
     ("pexels-dario-fernandez-ruz-6836990.jpg", .5),               #    blaue Azulejo-Wand
-    ("pexels-cruz-in-portugal-40540041.jpg", .5),                 #    Port/Ginja
     ("pexels-vedat-19842131.jpg", .5),                            #    Azulejo-Haustuer
 ]
 os.makedirs(OUT, exist_ok=True)
