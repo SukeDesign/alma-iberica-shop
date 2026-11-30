@@ -241,7 +241,16 @@ def render(f, body):
 # Bei Lizenz "CC BY …" sind urheber, link und lizenz Pflicht (Namensnennung wird auf der Seite gezeigt).
 PEXELS = "Pexels-Lizenz (kostenlos nutzbar, auch kommerziell)"
 IMAGE_CREDITS = [
- dict(dateien=["slider/*"], motiv="Hero-Slider der Startseite (10 Bilder: Pastéis de Nata, Lissabon, Küste, Azulejos)", herkunft="Pexels (pexels.com), Downloads", urheber="–", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-1-*"], motiv="Pastéis de Nata auf Holzbrett (Startseite, Bild 1)", herkunft="Pexels (pexels.com)", urheber="Jacqueline Goncalves", urheber_link="https://www.pexels.com/@jacqueline-goncalves-2155137161/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-2-*"], motiv="Straßenbahn Linie 25 in Lissabon (Bild 2)", herkunft="Pexels (pexels.com)", urheber="Rainer Rohtla", urheber_link="https://www.pexels.com/@rainer-rohtla-2157494180/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-3-*"], motiv="Pastelaria-Vitrine mit Gebäck (Bild 3)", herkunft="Pexels (pexels.com)", urheber="Kader Azra Namuslu", urheber_link="https://www.pexels.com/@kadernamuslu/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-4-*"], motiv="Atlantikbrandung an der Küste (Bild 4)", herkunft="Pexels (pexels.com)", urheber="Susana Pinho", urheber_link="https://www.pexels.com/@susana-pinho-557811/", lizenz=PEXELS, link="https://www.pexels.com/license/", eigen=True),
+ dict(dateien=["slider/slide-5-*"], motiv="Pastéis de Nata mit Zimt (Bild 5)", herkunft="Pexels (pexels.com)", urheber="Recep Tayyip Çelik", urheber_link="https://www.pexels.com/@receptcelik/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-6-*"], motiv="Azulejos und Jugendstil-Gitter (Bild 6)", herkunft="Pexels (pexels.com)", urheber="Dominika Gregušová", urheber_link="https://www.pexels.com/@dominikagregus/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-7-*"], motiv="Denkmal der Entdeckungen (Bild 7)", herkunft="Pexels (pexels.com)", urheber="Farnaz Kohankhaki", urheber_link="https://www.pexels.com/@kohankhaki/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-8-*"], motiv="Blaue Azulejo-Wand (Bild 8)", herkunft="Pexels (pexels.com)", urheber="Dario Fernandez Ruz", urheber_link="https://www.pexels.com/@dario-fernandez-ruz/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-9-*"], motiv="Port, Ginja und Kaffee auf Messingtablett (Bild 9)", herkunft="Pexels (pexels.com)", urheber="Jose Cruz", urheber_link="https://www.pexels.com/@cruz-in-portugal/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["slider/slide-10-*"], motiv="Azulejo-Fassade mit Holztür (Bild 10)", herkunft="Pexels (pexels.com)", urheber="Vedat Kandemir", urheber_link="https://www.pexels.com/@vedat/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
  dict(dateien=["olivenoel*", "delta-cafe*", "ginja*", "manchego*", "portwein*", "wein-rioja*", "rioja.jpg", "jamon*", "sardinhas*", "vinho-verde*", "moscatel*", "azeite.jpg",
                "bacalhau*", "chourico*", "farinheira*", "mel*", "pasteis*", "queijo-cabra*", "queijo-ilha*", "wein-alentejo*"],
       motiv="Alle Produktbilder (Bacalhau, Chouriço, Farinheira, Honig, Pastéis, Käse, Wein, Olivenöl, Jamón, Sardinen u. a.) und Gutschein-Teaser",
@@ -249,7 +258,6 @@ IMAGE_CREDITS = [
  dict(dateien=["geschenkkorb-gross*"], motiv="Großer Geschenkkorb (Gift-Bereich)", herkunft="Montage aus den KI-Produktbildern oben, erzeugt mit tools/make_gift_basket.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
  dict(dateien=["hero.webp", "import*", "geschenkkorb.webp", "geschenkkorb-s.webp"], motiv="Teaser- und Platzhalterbilder (Kachelmuster, Korb)", herkunft="Selbst erzeugt mit tools/make_images.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
  dict(dateien=["flags/*", "favicon.svg"], motiv="Flaggen im Sprachumschalter und Favicon", herkunft="Vereinfachte Vektorgrafiken, im Projekt erstellt", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
- dict(dateien=["pastel.webp", "hero.mp4", "hero.webm"], motiv="Nicht eingebunden (liegt nur im Ordner)", herkunft="Nicht dokumentiert; vor einer Verwendung klären oder löschen", urheber="[unbekannt]", lizenz="[unbekannt]", link="", offen=True),
 ]
 
 def check_image_credits():
@@ -269,15 +277,19 @@ def credits_body():
     from html import escape as e
     rows = ""
     for c in IMAGE_CREDITS:
-        lnk = f'<a href="{c["link"]}" target="_blank" rel="noopener">Quelle ansehen<span class="visually-hidden"> ({e(c["motiv"])}, öffnet in neuem Tab)</span></a>' if c["link"] else "–"
-        dat = ", ".join(f"<code>{e(d)}</code>" for d in c["dateien"])
-        rows += (f'<tr><th scope="row">{e(c["motiv"])}</th><td data-label="Herkunft">{e(c["herkunft"])}</td><td data-label="Urheber/in">{e(c["urheber"])}</td>'
-                 f'<td data-label="Lizenz">{e(c["lizenz"])}</td><td data-label="Link">{lnk}</td><td data-label="Dateien" class="small">{dat}</td></tr>\n')
+        lic = (f'<a href="{c["link"]}" target="_blank" rel="noopener">{e(c["lizenz"])}<span class="visually-hidden"> (öffnet in neuem Tab)</span></a>' if c["link"] else e(c["lizenz"]))
+        ual = (f'<a href="{c["urheber_link"]}" target="_blank" rel="noopener">{e(c["urheber"])}<span class="visually-hidden"> (Pexels-Profil, öffnet in neuem Tab)</span></a>' if c.get("urheber_link") else e(c["urheber"]))
+        rows += (f'<tr><th scope="row">{e(c["motiv"])}</th><td data-label="Herkunft">{e(c["herkunft"])}</td><td data-label="Urheber/in">{ual}</td>'
+                 f'<td data-label="Lizenz">{lic}</td></tr>\n')
+    thanks = ", ".join(f'<a href="{c["urheber_link"]}" target="_blank" rel="noopener">{e(c["urheber"])}<span class="visually-hidden"> (Pexels-Profil, öffnet in neuem Tab)</span></a>' for c in IMAGE_CREDITS if c.get("urheber_link") and not c.get("eigen"))
     return f'''<p>Hier steht, woher die Bilder dieser Website stammen. Bilder unter einer Creative-Commons-Lizenz mit Namensnennung (CC BY) werden mit Urheber/in, Lizenz und Link aufgeführt. Ein Teil der Bilder ist mit KI erzeugt und im Shop als „KI-generiert“ gekennzeichnet (siehe auch <a href="imprint.html#ai-images">Impressum</a>).</p>
 <div class="table-responsive"><table class="table table-stack align-middle"><caption class="visually-hidden">Herkunft und Lizenz der Bilder</caption>
-<thead><tr><th scope="col">Motiv</th><th scope="col">Herkunft</th><th scope="col">Urheber/in</th><th scope="col">Lizenz</th><th scope="col">Link</th><th scope="col">Dateien</th></tr></thead>
+<thead><tr><th scope="col">Motiv</th><th scope="col">Herkunft</th><th scope="col">Urheber/in</th><th scope="col">Lizenz</th></tr></thead>
 <tbody>
 {rows}</tbody></table></div>
+<section class="alert alert-success mt-4" aria-labelledby="thanks-title"><h2 class="h3" id="thanks-title"><i class="bi bi-heart-fill" aria-hidden="true"></i> Ein riesengroßes Dankeschön!</h2>
+<p class="mb-2">Die Bilder in unserem Slider stammen von leidenschaftlichen Fotografinnen und Fotografen, die ihre Arbeit kostenlos auf Pexels teilen. Ohne ihren Blick für Licht, Farben und Momente wäre unsere Startseite nur halb so schön. Vielen, vielen Dank an {thanks}!</p>
+<p class="mb-0">Schaut gern auf ihren Profilen vorbei und lasst dort ein Dankeschön da.</p></section>
 <p class="small mt-3">Angaben in [eckigen Klammern] sind noch zu ergänzen. Alle Produktdaten dieses Prototyps sind erfundene Demo-Daten.</p>'''
 
 def static_body(f):
