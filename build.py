@@ -95,7 +95,7 @@ def stars(r):
     return s
 
 # Produktbilder, die mit KI erzeugt wurden -> Badge "KI-generiert"
-AI_IMGS = {"olivenoel","delta-cafe","ginja","manchego","portwein","wein-rioja","jamon","sardinhas","vinho-verde","moscatel"}
+AI_IMGS = {"bacalhau","chourico","farinheira","mel","pasteis","queijo-cabra","queijo-ilha","wein-alentejo","olivenoel","delta-cafe","ginja","manchego","portwein","wein-rioja","jamon","sardinhas","vinho-verde","moscatel"}
 AI_BADGE = '<span class="ai-badge">KI-generiert</span>'
 
 def card(p, hidden=False):
@@ -148,6 +148,7 @@ STATIC = {
  "withdrawal.html": ("Widerrufsbelehrung", "Widerruf"), "imprint.html": ("Impressum", "Impressum"),
  "shipping.html": ("Versand, Kühlversand & Click & Collect", "Versand"), "faq.html": ("Häufige Fragen (FAQ)", "FAQ"),
  "contact.html": ("Kontakt, Öffnungszeiten & Anfahrt", "Kontakt"), "accessibility.html": ("Erklärung zur Barrierefreiheit (BFSG)", "Barrierefreiheit"),
+ "credits.html": ("Bildnachweis", "Bildnachweis"),
 }
 for f, (t, s_) in STATIC.items(): meta(f, t + SUF, f"{t} – Alma Ibérica, {BRAND['street']}, {BRAND['zip']} {BRAND['city']}.")
 meta("faq.html", "FAQ: Lieferung, Kühlversand, Abholung in Essen" + SUF, "Antworten zu Lieferzeit, Kühlversand, Versandkosten, Zahlung und Abholung in Essen – Alma Ibérica, Ihr Shop für iberische Feinkost.")
@@ -234,6 +235,51 @@ def render(f, body):
     if left: print("WARN ungelöste Platzhalter in", f, set(left))
     open(P(f), "w", encoding="utf-8").write(html)
 
+# ===================== Bildnachweis =====================
+# Jede Datei in assets/img muss hier über ein Muster (fnmatch, relativ zu assets/img) erfasst sein.
+# Felder: dateien, motiv, herkunft, urheber, lizenz, link, offen (True = Herkunft noch nicht belegt).
+# Bei Lizenz "CC BY …" sind urheber, link und lizenz Pflicht (Namensnennung wird auf der Seite gezeigt).
+PEXELS = "Pexels-Lizenz (kostenlos nutzbar, auch kommerziell)"
+IMAGE_CREDITS = [
+ dict(dateien=["slider/*"], motiv="Hero-Slider der Startseite (10 Bilder: Pastéis de Nata, Lissabon, Küste, Azulejos)", herkunft="Pexels (pexels.com), Downloads", urheber="–", lizenz=PEXELS, link="https://www.pexels.com/license/"),
+ dict(dateien=["olivenoel*", "delta-cafe*", "ginja*", "manchego*", "portwein*", "wein-rioja*", "rioja.jpg", "jamon*", "sardinhas*", "vinho-verde*", "moscatel*", "azeite.jpg",
+               "bacalhau*", "chourico*", "farinheira*", "mel*", "pasteis*", "queijo-cabra*", "queijo-ilha*", "wein-alentejo*"],
+      motiv="Alle Produktbilder (Bacalhau, Chouriço, Farinheira, Honig, Pastéis, Käse, Wein, Olivenöl, Jamón, Sardinen u. a.) und Gutschein-Teaser",
+      herkunft="Mit KI erzeugt (mehrere KI-Bildgeneratoren); im Shop als „KI-generiert“ gekennzeichnet", urheber="–", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
+ dict(dateien=["geschenkkorb-gross*"], motiv="Großer Geschenkkorb (Gift-Bereich)", herkunft="Montage aus den KI-Produktbildern oben, erzeugt mit tools/make_gift_basket.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
+ dict(dateien=["hero.webp", "import*", "geschenkkorb.webp", "geschenkkorb-s.webp"], motiv="Teaser- und Platzhalterbilder (Kachelmuster, Korb)", herkunft="Selbst erzeugt mit tools/make_images.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
+ dict(dateien=["flags/*", "favicon.svg"], motiv="Flaggen im Sprachumschalter und Favicon", herkunft="Vereinfachte Vektorgrafiken, im Projekt erstellt", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
+ dict(dateien=["pastel.webp", "hero.mp4", "hero.webm"], motiv="Nicht eingebunden (liegt nur im Ordner)", herkunft="Nicht dokumentiert; vor einer Verwendung klären oder löschen", urheber="[unbekannt]", lizenz="[unbekannt]", link="", offen=True),
+]
+
+def check_image_credits():
+    """Warnt bei Bildern ohne Nachweis, bei CC-BY-Einträgen ohne Pflichtangaben und zählt offene Einträge."""
+    import fnmatch
+    root = P("assets", "img")
+    files = [os.path.relpath(os.path.join(d, n), root).replace(os.sep, "/") for d, _, ns in os.walk(root) for n in ns]
+    pats = [(c, p) for c in IMAGE_CREDITS for p in c["dateien"]]
+    miss = [f for f in files if not any(fnmatch.fnmatch(f, p) for _, p in pats)]
+    if miss: print("WARN Bilder ohne Eintrag in IMAGE_CREDITS:", ", ".join(sorted(miss)))
+    for c in IMAGE_CREDITS:
+        if "CC BY" in c["lizenz"] and not (c["urheber"] and c["link"]): print("WARN CC BY ohne Urheber/Link:", c["dateien"])
+    offen = [c["motiv"] for c in IMAGE_CREDITS if c.get("offen")]
+    if offen: print(f"HINWEIS Bildnachweis: {len(offen)} Einträge noch offen (Platzhalter in [ ])")
+
+def credits_body():
+    from html import escape as e
+    rows = ""
+    for c in IMAGE_CREDITS:
+        lnk = f'<a href="{c["link"]}" rel="noopener">Quelle ansehen<span class="visually-hidden"> ({e(c["motiv"])})</span></a>' if c["link"] else "–"
+        dat = ", ".join(f"<code>{e(d)}</code>" for d in c["dateien"])
+        rows += (f'<tr><th scope="row">{e(c["motiv"])}</th><td data-label="Herkunft">{e(c["herkunft"])}</td><td data-label="Urheber/in">{e(c["urheber"])}</td>'
+                 f'<td data-label="Lizenz">{e(c["lizenz"])}</td><td data-label="Link">{lnk}</td><td data-label="Dateien" class="small">{dat}</td></tr>\n')
+    return f'''<p>Hier steht, woher die Bilder dieser Website stammen. Bilder unter einer Creative-Commons-Lizenz mit Namensnennung (CC BY) werden mit Urheber/in, Lizenz und Link aufgeführt. Ein Teil der Bilder ist mit KI erzeugt und im Shop als „KI-generiert“ gekennzeichnet (siehe auch <a href="imprint.html#ai-images">Impressum</a>).</p>
+<div class="table-responsive"><table class="table table-stack align-middle"><caption class="visually-hidden">Herkunft und Lizenz der Bilder</caption>
+<thead><tr><th scope="col">Motiv</th><th scope="col">Herkunft</th><th scope="col">Urheber/in</th><th scope="col">Lizenz</th><th scope="col">Link</th><th scope="col">Dateien</th></tr></thead>
+<tbody>
+{rows}</tbody></table></div>
+<p class="small mt-3">Angaben in [eckigen Klammern] sind noch zu ergänzen. Alle Produktdaten dieses Prototyps sind erfundene Demo-Daten.</p>'''
+
 def static_body(f):
     title, short = STATIC[f]
     bc = f'<nav aria-label="Brotkrümelnavigation" class="mb-3"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="index.html">Start</a></li><li class="breadcrumb-item active" aria-current="page">{short}</li></ol></nav>'
@@ -267,6 +313,8 @@ def static_body(f):
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
 <h2 class="h4 mt-4" id="ai-images">KI-generierte Bilder</h2>
 <p>Ein Teil der Bilder auf dieser Website (Produkt-, Teaser- und Hintergrundbilder) wurde mit Hilfe von künstlicher Intelligenz (KI) erzeugt. Diese Bilder zeigen keine echten Aufnahmen und können vom tatsächlichen Produkt abweichen. Maßgeblich sind die Produktangaben im Text und die Angaben auf der Verpackung.</p>'''
+    elif f == "credits.html":
+        inner = credits_body()
     else:
         inner = f'<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes.get(f, "[PLATZHALTER]")}</p>'
     return f'<main id="main"><div class="container ai-section">{bc}<h1 class="mb-4">{title}</h1><div class="ai-wide">{inner}</div></div></main>'
@@ -322,3 +370,4 @@ if __name__ == "__main__":
         render(f, body); n += 1
     print(n, "Seiten erzeugt")
     write_seo_files()
+    check_image_credits()

@@ -352,7 +352,7 @@ img { max-width: 100%; height: auto; }
 /* ---------- Geschenkkorb: Parallax, volle Breite ---------- */
 /* background-attachment: fixed = Bild bleibt stehen, die Seite scrollt darüber (Parallax-Effekt ohne JavaScript) */
 .gift-parallax { position: relative; display: flex; align-items: center; min-height: clamp(520px, 56vw, 860px); padding-block: 4rem; color: var(--c-white);
-  background: linear-gradient(90deg, rgba(22, 24, 29, .82) 0%, rgba(22, 24, 29, .55) 40%, rgba(22, 24, 29, 0) 70%), url("../img/geschenkkorb-gross.webp") center / cover no-repeat fixed, var(--c-ink); }
+  background: linear-gradient(90deg, rgba(22, 24, 29, .82) 0%, rgba(22, 24, 29, .55) 40%, rgba(22, 24, 29, 0) 70%), url("../img/geschenkkorb-gross.webp?v=2") center / cover no-repeat fixed, var(--c-ink); }
 .gift-parallax-box { max-width: 32rem; }
 .gift-parallax h2 { color: var(--c-white); font-size: clamp(2rem, 1.4rem + 2.5vw, 3.25rem); margin-bottom: 1rem; }
 .gift-parallax p { color: var(--c-white); font-size: 1.125rem; margin-bottom: 2rem; }
@@ -360,7 +360,7 @@ img { max-width: 100%; height: auto; }
 /* Handy/Tablet (kein fixed-Hintergrund auf iOS) und „Bewegung reduzieren“: normaler Hintergrund, Text unten lesbar */
 @media (hover: none), (max-width: 991.98px), (prefers-reduced-motion: reduce) { .gift-parallax { background-attachment: scroll; } }
 @media (max-width: 767.98px) {
-  .gift-parallax { align-items: flex-end; background: linear-gradient(0deg, rgba(22, 24, 29, .9) 0%, rgba(22, 24, 29, .6) 45%, rgba(22, 24, 29, 0) 75%), url("../img/geschenkkorb-gross.webp") center / cover no-repeat, var(--c-ink); }
+  .gift-parallax { align-items: flex-end; background: linear-gradient(0deg, rgba(22, 24, 29, .9) 0%, rgba(22, 24, 29, .6) 45%, rgba(22, 24, 29, 0) 75%), url("../img/geschenkkorb-gross.webp?v=2") center / cover no-repeat, var(--c-ink); }
 }
 
 /* ---------- Teaser / Newsletter / Footer ---------- */
@@ -438,3 +438,4 @@ img { max-width: 100%; height: auto; }
 .qv-media { position: relative; }
 .ai-badge[hidden] { display: none; }
 .teaser-media { position: relative; }
+.ai-badge-right { left: auto; right: .6rem; }

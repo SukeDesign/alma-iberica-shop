@@ -4,7 +4,7 @@ Statischer Prototyp eines Online-Shops für iberische Feinkost (Portugal/Spanien
 
 ## Wichtigste Regel: HTML-Dateien im Stammordner sind ERZEUGT
 
-`index.html`, `shop.html`, `product.html`, `cart.html`, `checkout.html`, `search.html`, `gifts.html`, `account.html`, `terms.html`, `privacy.html`, `imprint.html`, `withdrawal.html`, `shipping.html`, `faq.html`, `contact.html`, `accessibility.html` werden von `build.py` überschrieben. **Änderungen nie dort machen**, sondern in `src/` bzw. `build.py`, danach neu bauen.
+`index.html`, `shop.html`, `product.html`, `cart.html`, `checkout.html`, `search.html`, `gifts.html`, `account.html`, `terms.html`, `privacy.html`, `imprint.html`, `withdrawal.html`, `shipping.html`, `faq.html`, `contact.html`, `accessibility.html`, `credits.html` (Bildnachweis) werden von `build.py` überschrieben. **Änderungen nie dort machen**, sondern in `src/` bzw. `build.py`, danach neu bauen.
 
 Ebenso erzeugt: `assets/js/products.js` (nicht von Hand ändern).
 
@@ -58,6 +58,16 @@ docs/DOKUMENTATION.md    Design-Rationale, Komponenten, Checklisten, Handover
 - Sprachumschalter (DE/PT/EN/ES) im Header ist nur vorbereitet, Inhalte sind nur Deutsch.
 - Keine Geheimnisse (API-Schlüssel, Passwörter) im Code; bei späterer Backend-Anbindung `.env` + `.gitignore` nutzen.
 - Das Projekt ist (noch) kein Git-Repository – Arbeitsstände regelmäßig sichern (`git init`, Commits).
+
+## Bilder: Herkunft und Lizenz
+
+- **Jedes Bild in `assets/img` braucht einen Eintrag in `IMAGE_CREDITS` (`build.py`)** – Motiv, Herkunft, Urheber, Lizenz, Link. Daraus entsteht die Seite `credits.html` („Bildnachweis“, im Fuß jeder Seite verlinkt). `python build.py` warnt bei `Bilder ohne Eintrag` und bei offenen Einträgen.
+- Neue Bilder nur mit **geklärter Lizenz**: eigene Aufnahme, selbst erzeugt, Pexels/Unsplash/Pixabay (Lizenz-Seite prüfen) oder Creative Commons. Nicht verwenden: Bilder aus Google-Suche, fremden Shops oder Social Media; „Quelle unbekannt“ gilt als nicht verwendbar.
+- **CC BY (und BY-SA) verlangt Namensnennung im Shop**: Urheber, Titel, Lizenz (mit Version) und Link zur Quelle/Lizenz im Eintrag angeben – der Build warnt, wenn Urheber oder Link fehlen. Bei BY-SA zusätzlich die Lizenzfolgen für Bearbeitungen beachten; Lizenzen mit „NC“ oder „ND“ sind für einen Shop nicht geeignet.
+- **KI-generierte Bilder** in `AI_IMGS` (`build.py`) eintragen (zeigt das Badge „KI-generiert“) und im Nachweis das Werkzeug nennen. Keine KI-Bilder von echten Personen, Marken oder Logos.
+- Beim Bearbeiten (zuschneiden, `-s`-Variante, WebP) den Nachweis des Originals übernehmen; Größenvarianten (`name.webp`, `name-s.webp`) teilen sich einen Eintrag.
+- Herkunft nie raten oder erfinden: Ist sie unklar, Eintrag mit `offen=True` und Platzhalter in `[ ]` anlegen und nachfragen. Ungenutzte Bilder nicht liegen lassen, sondern löschen.
+- Immer sinnvollen Alt-Text vergeben; reine Dekoration mit `alt=""`. Keine echten Personen auf Bildern (Datenschutz/Recht am eigenen Bild).
 
 ## Bekannte Grenzen
 
