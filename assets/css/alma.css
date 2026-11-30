@@ -186,8 +186,8 @@ img { max-width: 100%; height: auto; }
 .hero-slide.is-active { opacity: 1; visibility: visible; transition: opacity 1s ease, visibility 0s; z-index: 1; }
 .hero-slide img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hero-dots { position: absolute; left: 0; right: 0; bottom: .5rem; z-index: 3; display: flex; justify-content: center; }
-.hero-dot { width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
-.hero-dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 0 1px rgba(22,24,29,.6); transition: transform .2s, background .2s; }
+.hero-dot { width: 44px; height: 44px; margin: 0 -9px; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.hero-dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.55); transition: transform .2s, background .2s; }
 .hero-dot[aria-current="true"]::before { background: #fff; transform: scale(1.25); }
 .hero-dot:focus-visible { outline: 3px solid #fff; outline-offset: -4px; box-shadow: 0 0 0 3px var(--c-ink); border-radius: 50%; }
 /* Steuerung nur bei Mouseover (und Tastaturfokus, damit sie bedienbar bleibt) */
@@ -242,7 +242,7 @@ img { max-width: 100%; height: auto; }
 .p-actions { margin-top: auto; padding-top: 1rem; display: flex; gap: .5rem; position: relative; z-index: 1; }
 .p-actions .btn-primary { flex: 1; padding-inline: .5rem; }
 /* Warenkorb-Button: runder Icon-Button unten rechts im Bild, weiße „Kerbe“ als Rahmen */
-.p-add-wrap { position: absolute; right: 0; bottom: 0; z-index: 1; padding: .5rem 0 0 .5rem; background: var(--c-white); border-top-left-radius: 1.25rem; }
+.p-add-wrap { position: absolute; right: 0; bottom: 0; z-index: 1; padding: .75rem .75rem .25rem .75rem; background: var(--c-white); border-top-left-radius: 1.75rem; }
 .p-add { --bs-btn-padding-x: 0; --bs-btn-padding-y: 0; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--c-azulejo); color: var(--c-white); font-size: 1.35rem; display: inline-flex; align-items: center; justify-content: center; transition: background-color .2s ease, color .2s ease, transform .15s ease; }
 .p-add:hover, .p-add:focus-visible { background: #5A6570; color: var(--c-white); transform: scale(1.06); }
 .p-add:active { background: #4A545E; color: var(--c-white); }

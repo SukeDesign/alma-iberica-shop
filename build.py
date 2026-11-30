@@ -40,7 +40,7 @@ BATCH = 8  # Produkte pro "Mehr laden"
 # ===================== PRODUKTDATEN (Demo, erfundene Marken) =====================
 # unit: "kg" oder "l"; amount in g bzw. ml
 PRODUCTS = [
- dict(id="bacalhau-graudo", name="Bacalhau Graúdo, Stockfisch getrocknet", brand="Casa do Mar", cat="bacalhau", region="minho", price=24.90, amount=1000, unit="kg", rating=4.8, count=212, stock=14, badges=["bestseller","import"], cool=False, img="bacalhau", bio=False, trad=True,
+ dict(id="bacalhau-graudo", name="Bacalhau Graúdo, Stockfisch getrocknet", brand="Casa do Mar", cat="bacalhau", region="minho", price=24.90, amount=1000, unit="kg", rating=4.8, count=212, stock=14, badges=["import"], cool=False, img="bacalhau", bio=False, trad=True,
       desc="Handverlesener Gadus morhua, nach traditioneller Art gesalzen und luftgetrocknet. Vor der Zubereitung 36–48 Std. wässern.", allergens="Fisch (Dorsch)", origin="Portugal"),
  dict(id="azeite-alentejo", name="Azeite Virgem Extra, Alentejo 0,5 l", brand="Herdade Aurora", cat="oel", region="alentejo", price=11.90, amount=500, unit="l", rating=4.9, count=167, stock=40, badges=["bestseller"], cool=False, img="olivenoel", bio=True, trad=True,
       desc="Fruchtiges, leicht pfeffriges Olivenöl aus Cobrançosa- und Picual-Oliven, kalt extrahiert.", allergens="keine", origin="Portugal"),
@@ -52,29 +52,29 @@ PRODUCTS = [
       desc="Tempranillo-Cuvée, 24 Monate im Eichenfass gereift – Vanille, Leder und rote Frucht.", allergens="Sulfite", origin="Spanien"),
  dict(id="porto-tawny-10", name="Vinho do Porto Tawny 10 Anos, 0,75 l", brand="Quinta da Serra", cat="wein", region="douro", price=21.90, amount=750, unit="l", rating=4.8, count=121, stock=9, badges=["import"], cool=False, img="portwein", bio=False, trad=True,
       desc="Nussig-karamelliger Tawny im Fass gereift – ideal zu Käse und Schokolade.", allergens="Sulfite", origin="Portugal"),
- dict(id="jamon-iberico-bellota", name="Jamón Ibérico de Bellota, handgeschnitten, 100 g", brand="Dehesa Real", cat="schinken", region="andalusien", price=12.90, amount=100, unit="kg", rating=4.9, count=88, stock=22, badges=["new","cool"], cool=True, img="jamon", bio=False, trad=True,
+ dict(id="jamon-iberico-bellota", name="Jamón Ibérico de Bellota, handgeschnitten, 100 g", brand="Dehesa Real", cat="schinken", region="andalusien", price=12.90, amount=100, unit="kg", rating=4.9, count=88, stock=22, badges=["cool"], cool=True, img="jamon", bio=False, trad=True,
       desc="Eichel-gemästeter Ibérico-Schinken, 36 Monate gereift, hauchdünn aufgeschnitten und vakuumiert.", allergens="keine", origin="Spanien"),
  dict(id="manchego-curado", name="Queso Manchego Curado D.O.P., 250 g", brand="Finca Llanura", cat="kaese", region="kastilien", price=8.90, amount=250, unit="kg", rating=4.7, count=134, stock=31, badges=["cool"], cool=True, img="manchego", bio=False, trad=True,
       desc="Schafskäse aus Rohmilch, 6 Monate gereift, kräftig-nussig im Geschmack.", allergens="Milch", origin="Spanien"),
- dict(id="chourico-carne", name="Chouriço de Carne, geräuchert, 250 g", brand="Casa do Monte", cat="schinken", region="alentejo", price=5.90, amount=250, unit="kg", rating=4.6, count=159, stock=45, badges=["bestseller"], cool=False, img="chourico", bio=False, trad=True,
+ dict(id="chourico-carne", name="Chouriço de Carne, geräuchert, 250 g", brand="Casa do Monte", cat="schinken", region="alentejo", price=5.90, amount=250, unit="kg", rating=4.6, count=159, stock=45, badges=[], cool=False, img="chourico", bio=False, trad=True,
       desc="Paprikawurst nach Hausrezept, über Eichenholz geräuchert – perfekt für Feijoada und Grill.", allergens="keine", origin="Portugal"),
  dict(id="sardinhas-azeite", name="Sardinhas em Azeite, 120 g", brand="Conservas Atlântico", cat="konserven", region="minho", price=3.90, amount=120, unit="kg", rating=4.8, count=203, stock=120, badges=["import"], cool=False, img="sardinhas", bio=False, trad=True,
       desc="Sardinen von der Atlantikküste, von Hand verpackt und in Olivenöl eingelegt.", allergens="Fisch", origin="Portugal"),
  dict(id="cafe-torrado", name="Café Torrado em Grão, 500 g", brand="Torra Lusa", cat="kaffee", region="alentejo", price=9.90, amount=500, unit="kg", rating=4.5, count=64, stock=0, badges=[], cool=False, img="delta-cafe", bio=False, trad=True,
       desc="Mittelkräftige Röstung nach portugiesischer Art, mit Schokoladennote und wenig Säure.", allergens="keine", origin="Portugal"),
- dict(id="ginja-licor", name="Ginja Likör mit Sauerkirschen, 0,7 l", brand="Casa Óbidos", cat="spirituosen", region="alentejo", price=13.90, amount=700, unit="l", rating=4.7, count=57, stock=16, badges=["new"], cool=False, img="ginja", bio=False, trad=True,
+ dict(id="ginja-licor", name="Ginja Likör mit Sauerkirschen, 0,7 l", brand="Casa Óbidos", cat="spirituosen", region="alentejo", price=13.90, amount=700, unit="l", rating=4.7, count=57, stock=16, badges=[], cool=False, img="ginja", bio=False, trad=True,
       desc="Sauerkirschlikör nach klassischem Rezept – traditionell im Schokoladenbecher serviert.", allergens="keine", origin="Portugal"),
- dict(id="moscatel-setubal", name="Moscatel de Setúbal, Süßwein, 0,75 l", brand="Adega da Arrábida", cat="wein", region="setubal", price=14.90, amount=750, unit="l", rating=4.7, count=42, stock=21, badges=["new","import"], cool=False, img="moscatel", bio=False, trad=True,
+ dict(id="moscatel-setubal", name="Moscatel de Setúbal, Süßwein, 0,75 l", brand="Adega da Arrábida", cat="wein", region="setubal", price=14.90, amount=750, unit="l", rating=4.7, count=42, stock=21, badges=["import"], cool=False, img="moscatel", bio=False, trad=True,
       desc="Goldgelber, aromatischer Süßwein von der Halbinsel Setúbal mit Noten von Orangenblüte, Honig und getrockneten Aprikosen – schön zu Käse, Mandelgebäck und Desserts.", allergens="Sulfite", origin="Portugal"),
  dict(id="vinho-verde-doc", name="Vinho Verde DOC Branco, 0,75 l", brand="Quinta do Lima", cat="wein", region="minho", price=8.90, amount=750, unit="l", rating=4.6, count=91, stock=38, badges=[], cool=False, img="vinho-verde", bio=False, trad=False,
       desc="Leichter, spritziger Weißwein aus dem Minho mit Zitrus- und Apfelnoten – ideal zu Fisch und Meeresfrüchten.", allergens="Sulfite", origin="Portugal"),
- dict(id="queijo-de-cabra", name="Queijo de Cabra, Ziegenkäse, 250 g", brand="Serra Verde", cat="kaese", region="alentejo", price=7.50, amount=250, unit="kg", rating=4.7, count=63, stock=12, badges=["new","cool"], cool=True, img="queijo-cabra", bio=False, trad=True,
+ dict(id="queijo-de-cabra", name="Queijo de Cabra, Ziegenkäse, 250 g", brand="Serra Verde", cat="kaese", region="alentejo", price=7.50, amount=250, unit="kg", rating=4.7, count=63, stock=12, badges=["cool"], cool=True, img="queijo-cabra", bio=False, trad=True,
       desc="Cremig-milder Ziegenkäse mit feiner Säure, nach traditionellem Rezept gereift.", allergens="Milch", origin="Portugal"),
  dict(id="queijo-da-ilha", name="Queijo da Ilha, Schnittkäse, 300 g", brand="Ilha Azul", cat="kaese", region="azoren", price=9.90, amount=300, unit="kg", rating=4.8, count=72, stock=15, badges=["import","cool"], cool=True, img="queijo-ilha", bio=False, trad=True,
       desc="Würziger Kuhmilchkäse von den Azoren mit kräftigem Aroma und goldgelber Rinde.", allergens="Milch", origin="Portugal (Azoren)"),
  dict(id="farinheira", name="Farinheira, portugiesische Mehlwurst, 200 g", brand="Casa do Monte", cat="schinken", region="alentejo", price=4.90, amount=200, unit="kg", rating=4.5, count=48, stock=33, badges=[], cool=False, img="farinheira", bio=False, trad=True,
       desc="Geräucherte Wurst aus Weizenmehl und Schweinefett, gewürzt mit Paprika – klassisch gebraten oder im Eintopf.", allergens="Weizen, Gluten", origin="Portugal"),
- dict(id="mel-de-portugal", name="Mel de Portugal, Blütenhonig, 500 g", brand="Apiário Serra", cat="suess", region="alentejo", price=8.90, amount=500, unit="kg", rating=4.9, count=86, stock=52, badges=["new"], cool=False, img="mel", bio=False, trad=True,
+ dict(id="mel-de-portugal", name="Mel de Portugal, Blütenhonig, 500 g", brand="Apiário Serra", cat="suess", region="alentejo", price=8.90, amount=500, unit="kg", rating=4.9, count=86, stock=52, badges=[], cool=False, img="mel", bio=False, trad=True,
       desc="Milder Blütenhonig aus portugiesischer Imkerei mit Lavendelnote.", allergens="keine", origin="Portugal"),
 ]
 CATS = {"wein":"Wein","bacalhau":"Bacalhau","oel":"Olivenöl","brot":"Brot & Gebäck","schinken":"Schinken & Wurst","kaese":"Käse","konserven":"Konserven","kaffee":"Kaffee","spirituosen":"Spirituosen","suess":"Süßes & Gebäck"}
@@ -122,7 +122,7 @@ def colcard(p, hidden=False):
 
 def cards(sel):
     if sel == "all": ps = PRODUCTS
-    elif sel == "bestseller": ps = [p for p in PRODUCTS if "bestseller" in p["badges"]] + [p for p in PRODUCTS if "new" in p["badges"]][:3]
+    elif sel == "bestseller": ps = [p for p in PRODUCTS if p["id"] in ("bacalhau-graudo","azeite-alentejo","pasteis-de-nata","chourico-carne","alentejo-tinto","jamon-iberico-bellota","ginja-licor")]
     elif sel == "related": ps = [PRODUCTS[i] for i in (1, 9, 3, 8)]
     elif sel == "cross": ps = [PRODUCTS[i] for i in (1, 9, 8)]
     else: ps = [p for p in PRODUCTS if p["id"] in sel.split(",")]
