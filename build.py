@@ -269,7 +269,7 @@ def credits_body():
     from html import escape as e
     rows = ""
     for c in IMAGE_CREDITS:
-        lnk = f'<a href="{c["link"]}" rel="noopener">Quelle ansehen<span class="visually-hidden"> ({e(c["motiv"])})</span></a>' if c["link"] else "–"
+        lnk = f'<a href="{c["link"]}" target="_blank" rel="noopener">Quelle ansehen<span class="visually-hidden"> ({e(c["motiv"])}, öffnet in neuem Tab)</span></a>' if c["link"] else "–"
         dat = ", ".join(f"<code>{e(d)}</code>" for d in c["dateien"])
         rows += (f'<tr><th scope="row">{e(c["motiv"])}</th><td data-label="Herkunft">{e(c["herkunft"])}</td><td data-label="Urheber/in">{e(c["urheber"])}</td>'
                  f'<td data-label="Lizenz">{e(c["lizenz"])}</td><td data-label="Link">{lnk}</td><td data-label="Dateien" class="small">{dat}</td></tr>\n')
