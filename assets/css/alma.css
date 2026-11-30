@@ -92,8 +92,6 @@ img { max-width: 100%; height: auto; }
 /* ---------- Fokus (3px, ≥3:1) ---------- */
 :focus-visible { outline: 3px solid var(--c-vinho); outline-offset: 3px; border-radius: 4px; }
 .on-dark :focus-visible, .footer-ai :focus-visible { outline-color: var(--c-white); }
-.skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 2000; background: var(--c-ink); color: var(--c-white); padding: .75rem 1.25rem; border-radius: var(--ai-radius-btn); }
-.skip-link:focus { top: 1rem; color: var(--c-white); }
 
 /* ---------- Buttons (≥44px) ---------- */
 .btn { --bs-btn-border-radius: var(--ai-radius-btn); --bs-btn-padding-y: .65rem; --bs-btn-padding-x: 1.25rem; min-height: 44px; min-width: 44px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }

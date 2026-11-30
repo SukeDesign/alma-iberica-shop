@@ -588,8 +588,6 @@
       if (startY > 0) {
         if (reduceMotion) { window.scrollTo(0, 0); } else { requestAnimationFrame(step); }
       }
-      var skip = $('.skip-link, a[href="#main"]');
-      if (skip) { skip.focus({ preventScroll: true }); }
     });
   });
 
