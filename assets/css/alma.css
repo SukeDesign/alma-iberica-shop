@@ -323,6 +323,7 @@ img { max-width: 100%; height: auto; }
 .thumb { border: 2px solid transparent; border-radius: 8px; padding: 0; background: none; width: 64px; flex: none; overflow: hidden; }
 .thumb[aria-current="true"] { border-color: var(--c-vinho); }
 .thumb img { aspect-ratio: 3 / 4; object-fit: cover; width: 100%; display: block; }
+.thumb-placeholder { aspect-ratio: 3 / 4; background: #dbeafe; border-color: #bfdbfe; }  /* Platzhalter für weitere Bilder, nicht klickbar */
 .buy-box { border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1.25rem; background: var(--c-white); }
 .buy-box-grey { background: var(--surface); }
 .pdp-price { font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); font-family: var(--ai-font-head); }
@@ -441,7 +442,8 @@ img { max-width: 100%; height: auto; }
 @media (prefers-reduced-motion: no-preference) {
   .hero .fx-fade-left { opacity: 0; animation: aiFadeInLeft 1s ease-out both; }
   .hero .fx-delay-1 { animation-delay: .8s; }   /* Titel startet nach der Eyebrow-Zeile */
-  .hero .fx-swing { transform-origin: top center; animation: aiSwing 1s ease-in-out 3.5s both; } /* nach Lesezeit */
+  .hero .fx-swing { transform-origin: top center; }
+  .hero .fx-swing.is-swinging { animation: aiSwing 1s ease-in-out; } /* Klasse setzt alma.js: nach Lesezeit + bei Hover/Fokus */
 }
 
 /* Hinweis auf KI-generierte Bilder (schwarz, weiße Schrift: Kontrast 21:1) */

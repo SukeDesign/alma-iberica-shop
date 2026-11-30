@@ -378,7 +378,7 @@
       var pim = $('[data-pdp-img]'); pim.src = 'assets/img/' + pp.img + '.webp' + IMG_V; pim.alt = pp.name; $('[data-ai-badge]').hidden = !pp.ai;
       $$('[data-add]', document).forEach(function (b) { if (b.hasAttribute('data-pdp-add')) { b.dataset.add = pp.id; b.disabled = pp.stock === 0; } });
       $$('[data-pdp] [data-wish], .sticky-buy [data-wish]').forEach(function (b) { b.dataset.wish = pp.id; });
-      $('[data-thumb="bacalhau"]').dataset.thumb = pp.img;
+      var th = $('[data-thumb="bacalhau"]'); th.dataset.thumb = pp.img; $('img', th).src = 'assets/img/' + pp.img + '-s.webp' + IMG_V;
       var stk = $('[data-pdp-stock]'); stk.textContent = pp.stock === 0 ? 'Derzeit nicht verfügbar' : (pp.stock <= 5 ? 'Nur noch ' + pp.stock + '× verfügbar' : 'Auf Lager');
     }
     var gm = $('[data-gallery-main]'), gi = $('img', gm);
@@ -468,6 +468,16 @@
       if (a === 'save') { consent({ stat: $('#ck-stat').checked, mkt: $('#ck-mkt').checked }); bootstrap.Modal.getInstance($('#cookieModal')).hide(); }
     }); });
     $$('[data-cookie-settings]').forEach(function (b) { b.addEventListener('click', function () { var c = store('ai_consent') || {}; $('#ck-stat').checked = !!c.stat; $('#ck-mkt').checked = !!c.mkt; bootstrap.Modal.getOrCreateInstance($('#cookieModal')).show(); }); });
+  }
+
+  /* ---------- Hero-Button „Zum Shop“: swing nach Lesezeit und bei Hover/Fokus ---------- */
+  var swingBtn = $('.hero .fx-swing');
+  if (swingBtn && !reduceMotion) {
+    var swing = function () { swingBtn.classList.remove('is-swinging'); void swingBtn.offsetWidth; swingBtn.classList.add('is-swinging'); };
+    swingBtn.addEventListener('animationend', function () { swingBtn.classList.remove('is-swinging'); });
+    swingBtn.addEventListener('mouseenter', swing);
+    swingBtn.addEventListener('focus', swing);
+    setTimeout(swing, 3500);
   }
 
   /* ---------- Hero-Slider: Fade, Autostart, einmal durchlaufen; Punkte + Pause (WCAG 2.2.2) ---------- */
