@@ -562,6 +562,15 @@
   });
   render(); syncWish();
 
+  /* ---------- „Nach oben“-Button im Footer: sanft scrollen (ohne Animation bei reduzierter Bewegung) ---------- */
+  $$('[data-to-top]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+      var skip = $('.skip-link, a[href="#main"]');
+      if (skip) { skip.focus({ preventScroll: true }); }
+    });
+  });
+
   /* ---------- Anker-Sprünge: Ziel nicht unter dem festen Header verstecken ---------- */
   function fixAnchorOffset() {
     var h = $('.site-header');

@@ -51,6 +51,11 @@
   /* ---- Bootstrap-Brücke ---- */
   --bs-primary: var(--c-vinho);
   --bs-primary-rgb: 127, 29, 35;
+  --bs-danger: #7F1D23;
+  --bs-danger-rgb: 127, 29, 35;
+  --bs-danger-text-emphasis: #7F1D23;
+  --bs-form-invalid-color: #7F1D23;
+  --bs-form-invalid-border-color: #7F1D23;
   --bs-body-color: var(--c-gray);
   --bs-body-bg: var(--c-white);
   --bs-body-font-family: var(--ai-font-body);
@@ -319,6 +324,7 @@ img { max-width: 100%; height: auto; }
 .thumb[aria-current="true"] { border-color: var(--c-vinho); }
 .thumb img { aspect-ratio: 3 / 4; object-fit: cover; width: 100%; display: block; }
 .buy-box { border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1.25rem; background: var(--c-white); }
+.buy-box-grey { background: var(--surface); }
 .pdp-price { font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); font-family: var(--ai-font-head); }
 .qty { display: inline-flex; border: 1px solid var(--c-gray); border-radius: var(--ai-radius-btn); overflow: hidden; background: var(--c-white); }
 .qty button { width: 44px; min-height: 44px; border: 0; background: var(--surface); color: var(--c-ink); font-size: 1.1rem; }
@@ -374,6 +380,9 @@ img { max-width: 100%; height: auto; }
 /* Button, der wie ein Footer-Link aussieht (z. B. „Cookie-Einstellungen“) */
 .footer-link-btn { background: none; border: 0; padding: 0; font: inherit; line-height: inherit; color: #D3D8DE; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .footer-link-btn:hover { color: var(--c-white); text-decoration-color: var(--c-azulejo); text-decoration-thickness: 3px; }
+/* „Nach oben“-Button im Footer: Tap-Ziel ≥ 44 px, Text sichtbar, Fokusring weiß (.footer-ai :focus-visible) */
+.btn-to-top { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .5rem 1.1rem; background: transparent; color: var(--c-white); border: 2px solid var(--c-white); border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
+.btn-to-top:hover { background: var(--c-white); color: var(--c-vinho); }
 .footer-ai ul { list-style: none; padding: 0; margin: 0; }
 .footer-ai li a { display: inline-block; padding: .35rem 0; min-height: 36px; }
 .pay-icons { display: flex; gap: .6rem; flex-wrap: wrap; font-size: 1.9rem; }
