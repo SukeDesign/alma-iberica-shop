@@ -565,9 +565,9 @@
   /* ---------- „Nach oben“-Button im Footer: sanft scrollen (ohne Animation bei reduzierter Bewegung) ---------- */
   $$('[data-to-top]').forEach(function (b) {
     b.addEventListener('click', function () {
-      /* Eigene, kurze Animation (ca. 0,7 s): funktioniert auch, wenn Windows „Animationen“ abgeschaltet hat
+      /* Eigene, kurze Animation (max. 0,25 s): funktioniert auch, wenn Windows „Animationen“ abgeschaltet hat
          und das native smooth-Scrolling deshalb sofort springt. Nur einmal, nur nach Klick. */
-      var startY = window.pageYOffset, t0 = null, dur = Math.min(500, 250 + startY / 20);
+      var startY = window.pageYOffset, t0 = null, dur = Math.min(250, 120 + startY / 50);
       function step(t) {
         if (t0 === null) { t0 = t; }
         /* Ease-out: schnellster Start direkt nach dem Klick, sanftes Abbremsen am Ende */
