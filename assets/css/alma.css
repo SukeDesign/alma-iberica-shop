@@ -373,15 +373,17 @@ img { max-width: 100%; height: auto; }
 .teaser-img { border-radius: var(--ai-radius-card); aspect-ratio: 4 / 3; object-fit: cover; width: 100%; }
 .newsletter { background: var(--c-vinho); color: var(--c-white); }
 .newsletter h2, .newsletter label { color: var(--c-white); }
-.footer-ai { background: var(--c-ink); color: #D3D8DE; }
+.footer-ai { background: var(--c-ink); color: var(--c-white); }
+.footer-ai .footer-copy { color: #D3D8DE; } /* einzige Zeile in Grau */
 .footer-ai h2 { font-family: var(--ai-font-body); font-size: .875rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c-white); }
-.footer-ai a { color: #D3D8DE; }
+.footer-ai a { color: var(--c-white); }
 .footer-ai a:hover { color: var(--c-white); text-decoration-color: var(--c-azulejo); }
 /* Button, der wie ein Footer-Link aussieht (z. B. „Cookie-Einstellungen“) */
-.footer-link-btn { background: none; border: 0; padding: 0; font: inherit; line-height: inherit; color: #D3D8DE; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.footer-link-btn { background: none; border: 0; padding: 0; font: inherit; line-height: inherit; color: var(--c-white); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .footer-link-btn:hover { color: var(--c-white); text-decoration-color: var(--c-azulejo); text-decoration-thickness: 3px; }
 /* „Nach oben“-Button im Footer: Tap-Ziel ≥ 44 px, Text sichtbar, Fokusring weiß (.footer-ai :focus-visible) */
-.btn-to-top { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: .5rem 1.1rem; background: transparent; color: var(--c-white); border: 2px solid var(--c-white); border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
+.btn-to-top { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; font-size: 1.25rem; background: transparent; color: var(--c-white); border: 2px solid var(--c-white); border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
+.btn-to-top { font-size: 1.25rem; }
 .btn-to-top:hover { background: var(--c-white); color: var(--c-vinho); }
 .footer-ai ul { list-style: none; padding: 0; margin: 0; }
 .footer-ai li a { display: inline-block; padding: .35rem 0; min-height: 36px; }
