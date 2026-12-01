@@ -53,6 +53,7 @@ assets/
   img/  fonts/           Bilder (WebP), Flaggen, Schrift
 tools/make_images.py     Platzhalterbilder erzeugen
 docs/DOKUMENTATION.md    Design-Entscheidungen, Komponenten, Checklisten
+docs/datenmodell/         Datenmodell als HTML-Seite (Diagramm, Tabellen, Legende)
 *.html (Hauptordner)     GENERIERT – nicht von Hand bearbeiten
 ```
 
@@ -66,6 +67,8 @@ Die `.html`-Dateien im Hauptordner und `assets/js/products.js` werden bei jedem 
 - **Marke und Kontaktdaten:** Block `BRAND` in `build.py`.
 - **Farben und Schrift:** Variablen im Block `:root` in `assets/css/alma.css`.
 - **Neue Seite:** `meta(...)`-Eintrag in `build.py` plus Datei in `src/pages/`.
+
+Datenmodell der geplanten Datenbank: [datenmodell.md](datenmodell.md) (Bauplan) und als übersichtliche Seite mit interaktivem Diagramm: [Datenmodell online ansehen](https://sukedesign.github.io/alma-iberica-shop/docs/datenmodell/datenmodell.html).
 
 Ausführlich: [docs/DOKUMENTATION.md](docs/DOKUMENTATION.md). Hinweise für Claude Code: [CLAUDE.md](CLAUDE.md).
 

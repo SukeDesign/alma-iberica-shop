@@ -31,6 +31,7 @@ assets/fonts/amatic/     lokal gehostete Schrift Amatic
 tools/make_images.py     Platzhalterbilder (überschreibt nie echte Fotos)
 docs/DOKUMENTATION.md    Design-Rationale, Komponenten, Checklisten, Handover
 datenmodell.md           Datenmodell der geplanten Datenbank (Tabellen, ER-Diagramm, Rollen, Beispieldaten)
+docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Legende); online: https://sukedesign.github.io/alma-iberica-shop/docs/datenmodell/datenmodell.html
 ```
 
 ## Wie der Build funktioniert (`build.py`)
@@ -58,7 +59,7 @@ datenmodell.md           Datenmodell der geplanten Datenbank (Tabellen, ER-Diagr
 - Rechtstexte sind `[PLATZHALTER]`; keine echten Firmen-/Personendaten eintragen, nur erfundene Testdaten.
 - Sprachumschalter (DE/PT/EN/ES) im Header ist nur vorbereitet, Inhalte sind nur Deutsch.
 - Keine Geheimnisse (API-Schlüssel, Passwörter) im Code; bei späterer Backend-Anbindung `.env` + `.gitignore` nutzen.
-- **Datenmodell:** Änderungen am Datenmodell erst in `datenmodell.md`, dann in Datenbank und Code umsetzen. Geld in Cent, Zeit mit Zeitzone, keine Passwörter in Tabellen.
+- **Datenmodell:** Änderungen am Datenmodell erst in `datenmodell.md`, dann in Datenbank und Code umsetzen. Danach die HTML-Ansicht `docs/datenmodell/datenmodell.html` angleichen (sie ist von Hand/Skript erzeugt, nicht von `build.py`). Geld in Cent, Zeit mit Zeitzone, keine Passwörter in Tabellen.
 - Das Projekt ist (noch) kein Git-Repository – Arbeitsstände regelmäßig sichern (`git init`, Commits).
 
 ## Bilder: Herkunft und Lizenz
