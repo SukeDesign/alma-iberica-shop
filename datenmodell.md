@@ -14,7 +14,9 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Geschenkkörbe | nur Teaser auf `gifts.html`, im Warenkorb ohne Produkt-ID (`x-…`) | echte Produkte vom Typ „Set“ |
 | Warenkorb | Browser (`ai_cart`) | bleibt im Browser, bis bestellt wird |
 | Bestellung | Demo ohne Speicherung | Tabellen `orders` und `order_items` |
-| Konto | nur Formulare | Login-Dienst + Tabelle `profiles` |
+| Konto | nur Formulare | Login-Dienst + Tabelle `profiles` (mit Kundenstatus und Rabatt) |
+| Rabatte | keine | Tabelle `discounts`, Zuweisung im Profil |
+| Bewertungen | Demo-Werte `rating` / `count` in `build.py` | Tabelle `reviews` (Titel, Text, Autor, Link zur Plattform) |
 
 ## 2. Entscheidungen
 
@@ -22,14 +24,24 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 |---|---|---|
 | Gastbestellung ohne Konto? | **Ja** | `orders.customer_id` darf leer sein; E-Mail steht in der Bestellung |
 | Lieferadresse je Bestellung? | **Ja**; die Adresse im Profil darf später überschrieben werden | Name und Adresse werden in `orders` festgehalten (Wert zum Kaufzeitpunkt) |
-| Bewertungen? | **Ja, als Demo-Daten** | `products.rating` und `products.rating_count` |
+| Bewertungen? | **Eigene Tabelle** mit Titel, Text, Autor und Link zur Bewertungsplattform; die Demo-Werte bleiben vorerst als Zwischenspeicher | `reviews` (4.12); `products.rating` und `rating_count` nur Demo |
 | Maximale Menge | 1–99 wie im Shop (Erklärung siehe 4.9) | Prüfregel `quantity` 1 bis 99 |
 | Geschenkkörbe | **eigene Produkte** (z. B. Lisboa, Porto, Faro) mit unterschiedlichem Inhalt | `products.is_bundle` + Tabelle `bundle_items` |
 | Lagerbestand | **sinkt bei jeder Bestellung**; die Verwaltung soll wissen, wann nachbestellt wird | Bestellung ändert `stock`; Spalte `reorder_level` (Meldebestand) |
 | Kategorien / Regionen | **eigene Tabellen** | `categories`, `regions` |
 | Bilder | **eigene Tabelle** | `images` + Zwischentabelle `product_images` |
+| Rabatte | **Eigene Tabelle** mit 5 %, 10 % und 15 %; Kundenstatus (VIP, Premium, Standard, Neu) und Rabatt werden getrennt am Profil gepflegt | `discounts` (4.11), `profiles.customer_status`, `profiles.discount_id` |
+| Gratisversand mit Rabatt | Die 69-€-Grenze gilt für den Warenwert **nach** Rabatt | Rechenweg in 4.10 |
+| Wertgutschein, Firmengeschenk-Staffelpreis | **weglassen**; Staffelpreise später über Rabatte | kein Gutschein-Typ im Modell |
+| Wunschliste | bleibt **im Browser** | keine Tabelle |
+| Importservice | keine Tabelle; nur der Text im Shop ändert sich („Wir überprüfen, ob es möglich ist.“) | – |
+| Lagerverlauf | `reorder_level` reicht | kein `stock_movements` |
+| Versandwerte in einer Tabelle | **später** | bleiben vorerst in `build.py` |
+| Gäste | Daten werden gespeichert und für die Steuererklärung aufbewahrt | `orders`, siehe Abschnitt 11 |
+| Bestellnummer | fortlaufend **ab 1** | `orders.id` startet bei 1 |
+| CMS | noch offen, wahrscheinlich Winter CMS oder WordPress | siehe Abschnitt 7 |
 
-## 3. Überblick: neun Tabellen
+## 3. Überblick: elf Tabellen
 
 | Tabelle | Zweck |
 |---|---|
@@ -39,9 +51,11 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | `bundle_items` | Inhalt eines Geschenkkorbs (Set → enthaltene Produkte) |
 | `images` | Bilddateien mit Alt-Text und Bildnachweis |
 | `product_images` | Zuordnung Produkt ↔ Bilder (Hauptbild, Reihenfolge) |
-| `profiles` | Kundenprofile (Konto beim Login-Dienst) |
+| `profiles` | Kundenprofile (Konto beim Login-Dienst) mit Kundenstatus und Rabatt |
 | `orders` | Bestellungen (mit Kontakt- und Lieferdaten zum Kaufzeitpunkt) |
 | `order_items` | Bestellpositionen |
+| `discounts` | Rabattstufen (5 %, 10 %, 15 %) |
+| `reviews` | Bewertungen zu Produkten (Titel, Text, Autor, Link zur Plattform) |
 
 Namen: klein, ohne Umlaute, Wörter mit Unterstrich. Geld immer in **Cent** (ganze Zahl), Zeit immer als **timestamptz**, Postleitzahl als **Text**.
 
@@ -91,12 +105,12 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschni
 | Fakten | `allergens` | text | Standard: „keine“ | Fisch (Dorsch) |
 | | `bio`, `trad` | boolean | Standard: falsch | `trad` = wahr |
 | Auszeichnung | `badges` | text[] | Standard: leer; erlaubt: `bestseller`, `new`, `import` (das Badge „Kühlpflichtig“ kommt aus `cool`) | `{import}` |
-| Bewertung (Demo) | `rating` | numeric(2,1) | 0 bis 5, darf leer sein; **Demo-Wert** | `4.8` |
-| | `rating_count` | integer | mindestens 0, Standard 0; **Demo-Wert** | `212` |
+| Bewertung (Demo) | `rating` | numeric(2,1) | 0 bis 5, darf leer sein; **Demo-Wert**, später aus `reviews` berechnet | `4.8` |
+| | `rating_count` | integer | mindestens 0, Standard 0; **Demo-Wert**, später aus `reviews` berechnet | `212` |
 
-Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel). Bilder stehen nicht hier, sondern in `images` / `product_images` (4.6, 4.7).
+Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel). Bilder stehen nicht hier, sondern in `images` / `product_images` (4.5, 4.6).
 Nicht gespeichert, weil berechnet: **Grundpreis** (`price_cents / amount * 1000`) und **Herkunftsland** (aus der Region).
-Bewertungen sind hier Demo-Daten; mit echten Bewertungen kommt später eine Tabelle `reviews`, und `rating`/`rating_count` werden daraus berechnet.
+Bewertungen: Die einzelnen Bewertungen stehen in `reviews` (4.12). `rating` und `rating_count` sind nur Demo-Werte, damit im Shop schon Sterne erscheinen. Sobald echte Bewertungen importiert sind, entfallen beide Spalten und werden als Durchschnitt und Anzahl der freigegebenen Bewertungen berechnet (keine doppelte Speicherung).
 
 ### 4.4 `bundle_items` (Inhalt der Geschenkkörbe)
 
@@ -153,33 +167,39 @@ Das Konto (E-Mail, Passwort) verwaltet der **Login-Dienst**; hier steht nur, was
 | `postal_code` | text | Pflichtfeld; genau fünf Ziffern (`^[0-9]{5}$`) | `01099` |
 | `city` | text | Pflichtfeld | Dresden |
 | `role` | text | erlaubt: `kunde`, `admin`; Standard `kunde`; ändern darf nur der Admin | `kunde` |
+| `customer_status` | text | erlaubt: `vip`, `premium`, `standard`, `neu`; Standard `neu`; ändern darf nur der Admin | `premium` |
+| `discount_id` | bigint | **darf leer sein** (= kein Rabatt); Fremdschlüssel → `discounts.id`, beim Löschen der Rabattstufe **leeren**; ändern darf nur der Admin | `2` |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
 
 Bewusst **nicht** gespeichert: Geburtsdatum, Telefonnummer, Passwort (Datenminimierung).
+
+**Status und Rabatt sind unabhängig voneinander.** Der Status (VIP, Premium, Standard, Neu) ist ein Etikett; welche Rabattstufe ein Kunde bekommt, weist der Admin frei zu (Tabelle `discounts`, 4.11). Neue Profile starten mit Status `neu` und ohne Rabatt. Der Kunde selbst darf Status, Rabatt und Rolle nicht ändern.
 
 ### 4.8 `orders` (Bestellungen)
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
-| `id` | bigint | Primärschlüssel, fortlaufend ab 1001 | `1001` |
+| `id` | bigint | Primärschlüssel, fortlaufend **ab 1** (so entschieden; verrät ungefähr, wie viele Bestellungen es gibt) | `1` |
 | `customer_id` | uuid | **darf leer sein (Gastbestellung)**; Fremdschlüssel → `profiles.id`, beim Löschen des Profils **leeren** | Mia |
 | `status` | text | erlaubt: `eingegangen`, `versendet`, `storniert`; Standard `eingegangen` | `eingegangen` |
 | `delivery_mode` | text | erlaubt: `versand`, `abholung` (wie `cart.mode` im Shop) | `versand` |
 | `email` | text | Pflicht (Bestätigung, auch bei Gästen) | mia@example.org |
 | `first_name`, `last_name` | text | Pflicht; **Stand zum Bestellzeitpunkt** | Mia, Beispiel |
 | `street`, `postal_code`, `city` | text | Pflicht bei `versand`, bei `abholung` leer erlaubt; PLZ genau fünf Ziffern; **Stand zum Bestellzeitpunkt** | Musterweg 1, 01099, Dresden |
+| `discount_percent` | integer | Pflicht, Standard 0, 0 bis 100; **Rabatt in Prozent zum Bestellzeitpunkt** (aus dem Profil, bei Gästen 0) | `0` |
+| `discount_cents` | integer | Pflicht, Standard 0, mindestens 0; Rabattbetrag zum Bestellzeitpunkt | `0` |
 | `shipping_cents` | integer | Pflicht, mindestens 0; Versand inkl. Kühlaufschlag zum Bestellzeitpunkt | `590` |
-| `total_cents` | integer | Pflicht; Warenwert plus Versand | `5460` |
+| `total_cents` | integer | Pflicht; Warenwert minus Rabatt plus Versand | `5460` |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
 
-Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus dem Profil vorbelegt) in die Bestellung **kopiert**. Das ist keine unnötige Doppelung, sondern wie der Preis ein Wert zum Kaufzeitpunkt. Aufbewahrungsfristen und Löschpflichten für Bestelldaten sind noch zu klären (keine Rechtsberatung).
+Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus dem Profil vorbelegt) in die Bestellung **kopiert**. Das ist keine unnötige Doppelung, sondern wie der Preis ein Wert zum Kaufzeitpunkt. Auch Gastbestellungen werden vollständig gespeichert und aufbewahrt, weil die Daten für die Steuererklärung gebraucht werden (siehe Abschnitt 11). Der Rabatt wird wie Preis und Adresse **zum Bestellzeitpunkt festgehalten**: Ändert der Admin später den Rabatt eines Kunden, bleiben alte Bestellungen unverändert.
 
 ### 4.9 `order_items` (Bestellpositionen, Zwischentabelle)
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
 | `id` | bigint | Primärschlüssel | `1` |
-| `order_id` | bigint | Fremdschlüssel → `orders.id`, **Kaskade** (Positionen werden mitgelöscht) | `1001` |
+| `order_id` | bigint | Fremdschlüssel → `orders.id`, **Kaskade** (Positionen werden mitgelöscht) | `1` |
 | `product_id` | text | Fremdschlüssel → `products.id` (auch Sets), **Löschen verhindern** | `azeite-alentejo` |
 | `quantity` | integer | Pflicht, **1 bis 99** | `2` |
 | `unit_price_cents` | integer | Pflicht, mindestens 0; **Preis zum Kaufzeitpunkt** | `1190` |
@@ -192,12 +212,45 @@ Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus de
 Die Bestellung läuft später über **eine Datenbank-Funktion** in einem Zug:
 
 1. Preise und Bestand aus `products` lesen (**nicht** aus dem Browser).
-2. Warenwert, Versand (ab 69 € gratis, sonst 5,90 €; Kühlaufschlag 4,90 €; Abholung 0 €) und Summe berechnen.
-3. Bestellung und Positionen speichern, Name und Adresse festhalten.
-4. `stock` um die bestellte Menge verringern (bei Sets: Bestand der enthaltenen Produkte).
-5. Reicht der Bestand nicht (`stock` würde unter 0), wird **die ganze Bestellung abgelehnt**.
+2. Rabatt aus dem Profil lesen (bei Gästen 0 %) und rechnen: Warenwert = Summe aus Menge × Preis; Rabatt = Warenwert × Prozent ÷ 100, auf ganze Cent gerundet; Warenwert nach Rabatt = Warenwert − Rabatt.
+3. Versand auf Grundlage des Warenwerts **nach Rabatt**: ab 69 € gratis, sonst 5,90 €; Kühlaufschlag 4,90 € bei Kühlware (auch bei Gratisversand); Abholung 0 €. Summe = Warenwert nach Rabatt + Versand.
+4. Bestellung und Positionen speichern, Name, Adresse und Rabatt festhalten.
+5. `stock` um die bestellte Menge verringern (bei Sets: Bestand der enthaltenen Produkte).
+6. Reicht der Bestand nicht (`stock` würde unter 0), wird **die ganze Bestellung abgelehnt**.
 
-**Nachbestellen:** Die Verwaltung bekommt eine Liste der Produkte mit `stock` ≤ `reorder_level` (im Admin-Bereich bzw. CMS). Ein Verlaufsprotokoll der Lagerbewegungen (`stock_movements`) wäre später möglich (siehe offene Fragen).
+Beispiel zur Versandgrenze: Warenwert 72,00 €, Rabatt 10 % = 7,20 €, nach Rabatt 64,80 €. Das liegt unter 69 €, also fallen 5,90 € Versand an.
+
+**Nachbestellen:** Die Verwaltung bekommt eine Liste der Produkte mit `stock` ≤ `reorder_level` (im Admin-Bereich bzw. CMS). Ein Verlaufsprotokoll der Lagerbewegungen gibt es bewusst nicht; `reorder_level` reicht.
+
+### 4.11 `discounts` (Rabattstufen)
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `id` | bigint | Primärschlüssel | `2` |
+| `name` | text | Pflicht, eindeutig | Rabatt 10 % |
+| `percent` | integer | Pflicht, eindeutig, 1 bis 100 | `10` |
+
+Es gibt drei Stufen: 5 %, 10 % und 15 %. Der Admin weist sie einzelnen Kunden zu (`profiles.discount_id`). Der Rabatt gilt für den Warenwert (alle Produkte inklusive Sets), nicht für den Versand. Gäste bekommen keinen Rabatt. Weitere Stufen lassen sich später als neue Zeile eintragen, ohne die Struktur zu ändern.
+
+### 4.12 `reviews` (Bewertungen)
+
+Bewertungen werden von einer Bewertungsplattform übernommen; jede Zeile verweist mit einem Link auf die Originalbewertung.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `id` | bigint | Primärschlüssel | `1` |
+| `product_id` | text | Pflicht; Fremdschlüssel → `products.id`, **Kaskade** (Bewertungen werden mit dem Produkt gelöscht) | `bacalhau-graudo` |
+| `rating` | integer | Pflicht, 1 bis 5 | `5` |
+| `title` | text | Pflicht | Wie in Portugal |
+| `body` | text | Pflicht; Text der Bewertung | Gut gewässert und sehr aromatisch. |
+| `author_name` | text | Pflicht; nur der Anzeigename wie auf der Plattform | Ana M. |
+| `source_name` | text | Pflicht; Name der Bewertungsplattform | Beispiel-Bewertungsportal |
+| `source_url` | text | Pflicht; direkter Link zur Bewertung auf der Plattform | `https://example.org/bewertungen/101` |
+| `reviewed_at` | date | Pflicht; Datum der Bewertung | `2026-11-20` |
+| `published` | boolean | Standard: falsch; der Admin gibt frei, erst dann ist sie im Shop sichtbar | wahr |
+| `created_at` | timestamptz | Standard: jetzt | automatisch |
+
+Aus den freigegebenen Bewertungen werden Durchschnitt und Anzahl pro Produkt berechnet (Sterne im Shop). Bewertungen schreiben im Shop nicht die Kunden selbst; sie werden importiert und vom Admin freigegeben. Sollen Kunden später im Shop bewerten, kommen `customer_id` und ein Bezug zur Bestellung dazu.
 
 ## 5. Beziehungen
 
@@ -209,6 +262,8 @@ Die Bestellung läuft später über **eine Datenbank-Funktion** in einem Zug:
 - Bestellung ↔ Produkt ist **n : m**, aufgelöst über `order_items`
 - Set ↔ enthaltenes Produkt ist **n : m**, aufgelöst über `bundle_items`
 - Produkt ↔ Bild ist **n : m**, aufgelöst über `product_images`
+- Rabattstufe **1 : n** Profile (ein Profil hat keine oder eine Rabattstufe)
+- Produkt **1 : n** Bewertungen
 
 ## 6. ER-Diagramm
 
@@ -224,6 +279,8 @@ erDiagram
     PRODUCTS ||--o{ BUNDLE_ITEMS : "ist Inhalt von"
     PRODUCTS ||--o{ PRODUCT_IMAGES : "zeigt"
     IMAGES ||--o{ PRODUCT_IMAGES : "wird gezeigt bei"
+    DISCOUNTS |o--o{ PROFILES : "wird zugewiesen"
+    PRODUCTS ||--o{ REVIEWS : "hat"
 
     LOGIN_KONTO {
         uuid id PK
@@ -238,10 +295,12 @@ erDiagram
         text postal_code
         text city
         text role "kunde oder admin"
+        text customer_status "vip, premium, standard, neu"
+        bigint discount_id FK "leer = kein Rabatt"
         timestamptz created_at
     }
     ORDERS {
-        bigint id PK "ab 1001"
+        bigint id PK "ab 1"
         uuid customer_id FK "leer bei Gast"
         text status
         text delivery_mode
@@ -251,6 +310,8 @@ erDiagram
         text street
         text postal_code
         text city
+        integer discount_percent
+        integer discount_cents
         integer shipping_cents
         integer total_cents
         timestamptz created_at
@@ -318,6 +379,23 @@ erDiagram
         boolean is_main
         integer sort_order
     }
+    DISCOUNTS {
+        bigint id PK
+        text name
+        integer percent "5, 10 oder 15"
+    }
+    REVIEWS {
+        bigint id PK
+        text product_id FK
+        integer rating "1 bis 5"
+        text title
+        text body
+        text author_name
+        text source_name
+        text source_url
+        date reviewed_at
+        boolean published
+    }
 ```
 
 Lesehilfe: Am Kasten steht das Höchstens, davor das Mindestens. Beispiel: „Eine Bestellung hat eine oder viele Positionen; jede Position gehört zu genau einer Bestellung.“ Und: „Ein Profil hat keine oder viele Bestellungen; eine Bestellung gehört zu keinem oder einem Profil (Gast).“
@@ -335,15 +413,17 @@ Weil das Theme später in ein CMS kommt, ist die Frage berechtigt: **Ja, die Fel
 
 Beispiel Produktseite: Titel = `name`, Preis = `price_cents`, Grundpreis = berechnet, Bild = Hauptbild aus `product_images`, Beschreibung = `description`, Allergene = `allergens`, Herkunft = `regions.name` und `regions.country`, Lagerstatus = aus `stock` (Text, nie nur Farbe).
 
-Noch offen: **Welches CMS** genau? Je nach System (z. B. ein Headless-CMS wie Directus oder Strapi, oder WordPress) bringt es ein eigenes Datenmodell mit, auf das dieses Modell dann abgebildet wird. Der Bauplan hier bleibt die Grundlage.
+Noch offen: **Welches CMS** genau? Im Gespräch sind **Winter CMS** oder **WordPress**. Beide bringen ihr eigenes Datenmodell mit (nach unserem Kenntnisstand: Winter CMS über Plugins mit eigenen Tabellen und Backend-Formularen; WordPress über Beiträge bzw. eigene Beitragstypen mit Zusatzfeldern, mit WooCommerce zusätzlich eigene Produkt- und Bestelltabellen; das vor der Entscheidung prüfen). Dieses Modell ist deshalb der **fachliche Bauplan**: Welche Felder, Regeln und Beziehungen braucht der Shop? Je nach CMS wird er dort nachgebaut oder abgebildet.
+
+Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kurs (Supabase / PostgreSQL) oder die des CMS (meist MySQL / MariaDB)? Produkte, Bestellungen, Rabatte, Bewertungen und Lagerbestand sollten nur an **einer** Stelle gepflegt werden, nie doppelt.
 
 ## 8. Normalisierung (kurz begründet)
 
 1. **1. Normalform:** In einer Zelle steht genau ein Wert. Keine Produktlisten in der Bestellung (dafür `order_items`), Name getrennt in Vor- und Nachname, Straße / PLZ / Ort getrennt.
 2. **2. Normalform:** Alles in `order_items`, `bundle_items` und `product_images` hängt vom ganzen Schlüssel ab; Produktname und Marke stehen nur in `products`.
 3. **3. Normalform:** Kategorienamen und Regionsnamen stehen nur in `categories` bzw. `regions` (nicht in jedem Produkt); das Herkunftsland hängt an der Region, nicht am Produkt; Bildnachweise stehen einmal in `images`.
-4. **Bewusst festgehalten (Wert zum Kaufzeitpunkt):** Preis, Versand und Summe sowie Name und Adresse in `orders`, damit alte Bestellungen richtig bleiben.
-5. **Bewusste Ausnahmen:** `badges` als Liste (text[]), weil nur drei feste Werte; `rating` und `rating_count` als gespeicherte Demo-Werte (später aus `reviews` berechnet).
+4. **Bewusst festgehalten (Wert zum Kaufzeitpunkt):** Preis, Rabatt, Versand und Summe sowie Name und Adresse in `orders` bzw. `order_items`, damit alte Bestellungen richtig bleiben.
+5. **Bewusste Ausnahmen:** `badges` als Liste (text[]), weil nur drei feste Werte; `rating` und `rating_count` als gespeicherte Demo-Werte (später aus `reviews` berechnet). Status und Rabatt im Profil sind getrennt, damit der Admin sie frei zuweisen kann.
 
 ## 9. Was nicht in die Datenbank gehört
 
@@ -354,7 +434,9 @@ Noch offen: **Welches CMS** genau? Je nach System (z. B. ein Headless-CMS wie Di
 | Bilddateien | Dateien im Projekt (oder später Speicher des CMS); in der Datenbank nur Pfad, Alt-Text und Nachweis |
 | Passwörter | nur beim Login-Dienst, als Hashwert |
 | Zahlungsdaten | im Kurs wird nicht bezahlt; im echten Shop ein Zahlungsdienst |
-| Wunschliste, zuletzt angesehen | Browser (`ai_wish`, `ai_recent`), siehe offene Fragen |
+| Wunschliste, zuletzt angesehen | Browser (`ai_wish`, `ai_recent`), **keine Tabelle** (so entschieden) |
+| Importservice-Anfragen | keine Tabelle; Anfragen laufen über WhatsApp, E-Mail oder Kontaktformular |
+| Wertgutscheine | nicht im Modell (kein Lager, kein Versand) |
 | Statistik-Ereignisse | kommen am Donnerstag als eigene Tabelle `events`, ohne Kundenbezug |
 
 ## 10. Rollen-Matrix: Wer darf was?
@@ -364,9 +446,11 @@ Noch offen: **Welches CMS** genau? Je nach System (z. B. ein Headless-CMS wie Di
 | `categories`, `regions` | lesen | lesen | lesen, anlegen, ändern |
 | `products`, `bundle_items` | aktive lesen | aktive lesen | alle lesen, anlegen, ändern |
 | `images`, `product_images` | lesen | lesen | lesen, anlegen, ändern |
-| `profiles` | – | eigenes lesen und ändern, **ohne Rolle** | alle lesen |
+| `profiles` | – | eigenes lesen und ändern, **ohne Rolle, Status und Rabatt** | alle lesen, Status und Rabatt zuweisen |
 | `orders` | **anlegen** nur über die Bestell-Funktion, nicht lesen | eigene lesen; anlegen nur über die Bestell-Funktion | alle lesen, Status ändern |
 | `order_items` | wie `orders` (nur mit der Bestellung) | eigene lesen | alle lesen |
+| `discounts` | – | nur den eigenen Rabatt (über das Profil) | lesen, anlegen, ändern |
+| `reviews` | freigegebene lesen | freigegebene lesen | alle lesen, anlegen, ändern, freigeben |
 
 `stock` ändert niemand direkt, nur die Bestell-Funktion und der Admin (Wareneingang).
 
@@ -375,7 +459,9 @@ Noch offen: **Welches CMS** genau? Je nach System (z. B. ein Headless-CMS wie Di
 ## 11. Datenschutz im Modell
 
 - **Datenminimierung:** nur Spalten, die der Shop braucht; kein Geburtsdatum, keine Telefonnummer.
-- **Gäste:** nur E-Mail, Name und Lieferadresse, nichts darüber hinaus.
+- **Gäste:** nur E-Mail, Name und Lieferadresse, nichts darüber hinaus. Die Daten werden in `orders` gespeichert.
+- **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht, wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
+- **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.
 - **Sicherheit:** Passwörter nur als Hashwert beim Login-Dienst; Zugriff nur über Regeln in der Datenbank.
 - **Testdaten:** nur erfundene Personen, E-Mail-Adressen mit `example.org`.
@@ -435,7 +521,7 @@ Kategorie `geschenke`, `is_bundle` wahr, `stock` leer, keine Region. Die Preise 
 | geschenkkorb-porto | Geschenkkorb Porto | 3890 | 1 × porto-tawny-10, 1 × queijo-da-ilha, 1 × mel-de-portugal | 4070 | ja (Käse) |
 | geschenkkorb-faro | Geschenkkorb Faro | 3390 | 1 × moscatel-setubal, 1 × azeite-alentejo, 2 × sardinhas-azeite | 3460 | nein |
 
-Die vier bisherigen Teaser auf `gifts.html` (Sabor de Portugal, Natal Ibérico, Firmengeschenk Premium, Wertgutschein) müssten beim Umstieg ebenfalls als Produkte angelegt werden; der Wertgutschein ist ein Sonderfall (siehe offene Fragen).
+Die bisherigen Teaser „Sabor de Portugal“, „Natal Ibérico“ und „Firmengeschenk Premium“ auf `gifts.html` lassen sich beim Umstieg genauso als Sets anlegen; den Staffelpreis beim Firmengeschenk ersetzt später ein Rabatt. Der **Wertgutschein** kommt bewusst **nicht** ins Modell (kein Lager, kein Versand) und bleibt vorerst ein Teaser; sein Warenkorb-Eintrag `x-…` muss beim Umstieg entfernt werden.
 
 ### 12.4 Bilder (Auszug)
 
@@ -447,30 +533,48 @@ Die vier bisherigen Teaser auf `gifts.html` (Sabor de Portugal, Natal Ibérico, 
 
 `product_images` (Auszug): (`bacalhau-graudo`, 1, Hauptbild, 0), (`azeite-alentejo`, 2, Hauptbild, 0), (`geschenkkorb-lisboa`, 3, Hauptbild, 0). Autor, Lizenz und Herkunft würden aus `IMAGE_CREDITS` (`build.py`) übernommen. Ob ein Bild KI-generiert ist, steht dort (`AI_IMGS`); die Werte oben sind gegen `build.py` geprüft (Alt-Text = Produktname, wie im Shop).
 
-### 12.5 Kunden und Admin (erfunden)
+### 12.5 Rabattstufen
 
-| id (uuid) | first_name | last_name | street | postal_code | city | role | E-Mail (nur beim Login-Dienst) |
-|---|---|---|---|---|---|---|---|
-| 3f8c2b1e-7a4d-4c9e-9b2f-5d6e8a1c0f47 | Mia | Beispiel | Neuer Weg 5 | 04109 | Leipzig | kunde | mia@example.org |
-| 9b1d4e72-0c3a-4f58-8a6e-2c7f91b3d5a0 | Jonas | Muster | Beispielstraße 7 | 80331 | München | kunde | jonas@example.org |
-| c4a7e1f9-5b28-4d36-a0c1-7e93f6b8d214 | Alex | Admin | Teststraße 1 | 45128 | Essen | admin | admin@example.org |
+| id | name | percent |
+|---|---|---|
+| 1 | Rabatt 5 % | 5 |
+| 2 | Rabatt 10 % | 10 |
+| 3 | Rabatt 15 % | 15 |
 
-Mia ist am 01.12.2026 umgezogen und hat ihre Adresse im Profil überschrieben (vorher Musterweg 1, 01099 Dresden). Bestellung 1001 behält die alte Adresse.
+### 12.6 Kunden und Admin (erfunden)
 
-### 12.6 Bestellungen mit geprüften Summen
+| id (uuid) | first_name | last_name | street | postal_code | city | role | customer_status | discount_id | E-Mail (nur beim Login-Dienst) |
+|---|---|---|---|---|---|---|---|---|---|
+| 3f8c2b1e-7a4d-4c9e-9b2f-5d6e8a1c0f47 | Mia | Beispiel | Neuer Weg 5 | 04109 | Leipzig | kunde | premium | 2 (10 %) | mia@example.org |
+| 9b1d4e72-0c3a-4f58-8a6e-2c7f91b3d5a0 | Jonas | Muster | Beispielstraße 7 | 80331 | München | kunde | neu | – | jonas@example.org |
+| c4a7e1f9-5b28-4d36-a0c1-7e93f6b8d214 | Alex | Admin | Teststraße 1 | 45128 | Essen | admin | standard | – | admin@example.org |
 
-Versandregel (aus `cart.shipping` in `alma.js`, Werte aus `BRAND` in `build.py`): Warenwert ab 69,00 € ⇒ Standardversand 0 €, sonst 5,90 €. Bei Kühlware **zusätzlich** 4,90 € Kühlaufschlag (auch bei Gratisversand). Bei Abholung 0 €.
+Mia ist am 01.12.2026 umgezogen und hat ihre Adresse im Profil überschrieben (vorher Musterweg 1, 01099 Dresden). Am selben Tag hat der Admin ihr den Status Premium und die Rabattstufe 10 % gegeben. Bestellung 1 behält die alte Adresse und hat keinen Rabatt.
 
-| Bestellung | Kunde | Datum | Lieferung an | Positionen (Menge × Preis) | Warenwert | Versand | Summe |
-|---|---|---|---|---|---|---|---|
-| 1001 | Mia (Konto) | 28.11.2026 | Mia Beispiel, Musterweg 1, 01099 Dresden | bacalhau-graudo 1 × 2490; azeite-alentejo 2 × 1190 | 4870 | 590 | **5460** |
-| 1002 | Jonas (Konto) | 29.11.2026 | Jonas Muster, Beispielstraße 7, 80331 München | jamon-iberico-bellota 2 × 1290 (kühl); manchego-curado 1 × 890 (kühl) | 3470 | 590 + 490 = 1080 | **4550** |
-| 1003 | **Gast** Paula Probe (`customer_id` leer, paula@example.org) | 30.11.2026 | Paula Probe, Probeweg 3, 20095 Hamburg | porto-tawny-10 2 × 2190; rioja-reserva 2 × 1650; queijo-de-cabra 1 × 750 (kühl) | 8430 | 0 + 490 = 490 | **8920** |
-| 1004 | Mia (Konto) | 01.12.2026 | Mia Beispiel, Neuer Weg 5, 04109 Leipzig | geschenkkorb-lisboa 1 × 3490 | 3490 | 590 | **4080** |
+### 12.7 Bewertungen (erfunden, Demo)
 
-(Alle Beträge in Cent. Die Summen wurden mit einem Python-Skript nachgerechnet.) Alle Bestellungen: `status` = `eingegangen`, `delivery_mode` = `versand`. Das sind 7 Positionen in 4 Bestellungen.
+| id | product_id | rating | title | body | author_name | source_name | source_url | reviewed_at | published |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | bacalhau-graudo | 5 | Wie in Portugal | Gut gewässert und sehr aromatisch. | Ana M. | Beispiel-Bewertungsportal | https://example.org/bewertungen/101 | 2026-11-20 | wahr |
+| 2 | azeite-alentejo | 5 | Mein Alltagsöl | Fruchtig und leicht pfeffrig. | Jonas M. | Beispiel-Bewertungsportal | https://example.org/bewertungen/102 | 2026-11-22 | wahr |
+| 3 | pasteis-de-nata | 4 | Fast wie in Belém | Nach 12 Minuten herrlich knusprig, die Packung dürfte größer sein. | Lena P. | Beispiel-Bewertungsportal | https://example.org/bewertungen/103 | 2026-11-25 | falsch (noch nicht freigegeben) |
 
-**Wirkung auf das Lager** (Beispiel Bestellung 1004): Der Korb Lisboa verringert `ginja-licor` um 1, `sardinhas-azeite` um 2, `chourico-carne` um 1 und `mel-de-portugal` um 1.
+Diese drei Zeilen stimmen bewusst nicht mit den Demo-Werten `rating` / `rating_count` in 12.2 überein; die Demo-Werte entfallen, sobald echte Bewertungen importiert sind.
+
+### 12.8 Bestellungen mit geprüften Summen
+
+Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versand nach dem **Warenwert nach Rabatt**: ab 69,00 € 0 €, sonst 5,90 €. Bei Kühlware **zusätzlich** 4,90 € Kühlaufschlag (auch bei Gratisversand). Bei Abholung 0 €. Summe = Warenwert − Rabatt + Versand. Werte aus `cart.shipping` in `alma.js` bzw. `BRAND` in `build.py`.
+
+| Bestellung | Kunde | Datum | Lieferung an | Positionen (Menge × Preis) | Warenwert | Rabatt | Versand | Summe |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Mia (Konto) | 28.11.2026 | Mia Beispiel, Musterweg 1, 01099 Dresden | bacalhau-graudo 1 × 2490; azeite-alentejo 2 × 1190 | 4870 | 0 | 590 | **5460** |
+| 2 | Jonas (Konto) | 29.11.2026 | Jonas Muster, Beispielstraße 7, 80331 München | jamon-iberico-bellota 2 × 1290 (kühl); manchego-curado 1 × 890 (kühl) | 3470 | 0 | 590 + 490 = 1080 | **4550** |
+| 3 | **Gast** Paula Probe (`customer_id` leer, paula@example.org) | 30.11.2026 | Paula Probe, Probeweg 3, 20095 Hamburg | porto-tawny-10 2 × 2190; rioja-reserva 2 × 1650; queijo-de-cabra 1 × 750 (kühl) | 8430 | 0 | 0 + 490 = 490 | **8920** |
+| 4 | Mia (Konto) | 01.12.2026 | Mia Beispiel, Neuer Weg 5, 04109 Leipzig | geschenkkorb-lisboa 1 × 3490 | 3490 | 10 % = 349 | 590 | **3731** |
+
+(Alle Beträge in Cent. Die Summen wurden mit einem Python-Skript nachgerechnet.) Bestellung 4: 3490 − 349 = 3141 nach Rabatt, das liegt unter 6900, also 590 Versand; 3141 + 590 = 3731. Alle Bestellungen: `status` = `eingegangen`, `delivery_mode` = `versand`. Das sind 7 Positionen in 4 Bestellungen. Die Bestellung der Gästin (3) ist vollständig gespeichert, nur sie selbst hat kein Konto.
+
+**Wirkung auf das Lager** (Beispiel Bestellung 4): Der Korb Lisboa verringert `ginja-licor` um 1, `sardinhas-azeite` um 2, `chourico-carne` um 1 und `mel-de-portugal` um 1.
 
 ## 13. Prüfliste vor Tag 48
 
@@ -480,17 +584,15 @@ Versandregel (aus `cart.shipping` in `alma.js`, Werte aus `BRAND` in `build.py`)
 - [x] Normalisiert: jede Information an einer Stelle (Ausnahmen in Abschnitt 8 begründet)
 - [x] Keine Passwörter in den Tabellen
 - [x] Für jede Tabelle sind die Rechte festgelegt (Abschnitt 10)
-- [x] Fragen 1 bis 7 entschieden (Abschnitt 2)
-- [ ] Noch offene Fragen unten klären
+- [x] Frühere offene Fragen entschieden (Abschnitt 2)
+- [ ] Noch offene Punkte unten klären (keiner davon blockiert den Start in der Datenbank)
 
 ## 14. Noch offen
 
-1. **Welches CMS** kommt später zum Einsatz? Daran hängt, wie die Tabellen dort abgebildet werden.
-2. **Wertgutschein und Firmengeschenk (Staffelpreis):** Ein Gutschein ist kein Versandprodukt (kein Lager, kein Versand, Code per E-Mail). Eigener Produkttyp oder weglassen?
-3. **Versandwerte** (69 € Grenze, 5,90 €, 4,90 €) stehen heute in `build.py`. Sollen sie in eine Tabelle `shop_settings`, damit die Verwaltung sie im CMS ändern kann?
-4. **Lagerverlauf:** Reicht `reorder_level` oder soll jede Bewegung in `stock_movements` protokolliert werden (wer, wann, warum)?
-5. **Echte Bewertungen:** Wann ersetzt eine Tabelle `reviews` die Demo-Werte `rating` und `rating_count`?
-6. **Wunschliste:** Im Browser lassen oder pro Kunde speichern (dann Tabelle `wishlist_items`)?
-7. **Gastbestellungen einsehen:** Gäste haben kein Konto, sehen ihre Bestellung also nur in der Bestätigung per E-Mail. Reicht das?
-8. **Bestellnummern:** Fortlaufend ab 1001 verrät, wie viele Bestellungen es gibt; für einen Demo-Shop in Ordnung.
-9. **Aufbewahrung und Löschen** von Bestelldaten (Adresse in `orders`) rechtlich klären.
+1. **CMS:** Winter CMS oder WordPress? Davon hängt ab, wer die Daten hält (siehe Abschnitt 7).
+2. **Versandwerte** (69 €, 5,90 €, 4,90 €) in eine Tabelle `shop_settings`? Bewusst **später**.
+3. **Echte Bewertungen:** Wann werden die Demo-Spalten `rating` / `rating_count` entfernt? Sollen Kunden später auch direkt im Shop bewerten (dann `customer_id` und Bezug zur Bestellung)?
+4. **Gäste:** Sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein; die Daten sind gespeichert.
+5. **Aufbewahrungsdauer** der Bestelldaten mit einer Steuerberatung klären (keine Rechtsberatung) und in der Datenschutzerklärung nennen.
+6. **Bestellnummer:** fortlaufend ab 1 verrät die Anzahl der Bestellungen. Später evtl. eine zweite, öffentliche Nummer.
+7. **Rabatt:** Wechselt der Status „Neu“ automatisch zu „Standard“ (z. B. nach der ersten Bestellung) oder nur von Hand? Gilt der Rabatt auch auf reduzierte Aktionspreise?
