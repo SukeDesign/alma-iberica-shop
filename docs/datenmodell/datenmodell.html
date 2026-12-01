@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenmodell Alma Ibérica</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta name="description" content="Übersicht über die Datenbank des Alma-Ibérica-Shops: Diagramm, Erklärung je Tabelle und Legende.">
+<style>
+:root{
+  /* Markenfarben wie im Shop (alma.css) */
+  --c-vinho:#7F1D23; --c-vinho-dark:#6E171C; --c-vinho-tint:#F8ECEC;
+  --c-azulejo:#5EB1BF; --c-teal:#1F6F7C; /* Azulejo abgedunkelt für Text/Kontrast */
+  --c-ink:#16181D; --c-gray:#5A6570; --c-black:#000;
+  --bg:#FFFFFF; --soft:rgba(90,101,112,.07); --card:#FFFFFF;
+  --ink:var(--c-ink); --muted:var(--c-gray); --line:rgba(22,24,29,.10); --line2:#CBD0D6;
+  --vinho:var(--c-vinho); --vinho-tint:var(--c-vinho-tint); --teal:var(--c-teal); --gray:var(--c-gray);
+  --code-bg:rgba(90,101,112,.12); --hole:#FFFFFF; --focus:var(--c-teal);
+  --head-bg:#FFFFFF; --intro-bg:#7F1D23; --soft-solid:#F4F4F5;
+  --font-body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-head:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --radius-card:12px; --radius-btn:8px;
+  --pattern:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%235EB1BF' stroke-width='1.5'%3E%3Cpath d='M32 4 60 32 32 60 4 32z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M32 22v20M22 32h20'/%3E%3C/g%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14161A; --card:#1D2025; --soft:rgba(255,255,255,.05);
+    --ink:#EEEAE4; --muted:#B3B9C0; --line:rgba(255,255,255,.12); --line2:#3A3F47;
+    --vinho:#E59AA0; --vinho-tint:#2B1D1F; --teal:#7CC4D0; --gray:#9AA4AE;
+    --code-bg:rgba(255,255,255,.1); --hole:#1D2025; --focus:#7CC4D0;
+    --head-bg:#1D2025; --intro-bg:#5B1217; --soft-solid:#1F2227;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--muted);font:16px/1.6 var(--font-body)}
+.wrap{max-width:1140px;margin:0 auto;padding:0 16px}
+a{color:var(--vinho)}
+a:hover{color:var(--ink)}
+a:focus-visible,summary:focus-visible,.diagram:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+code{font:.88em ui-monospace,Consolas,monospace;background:var(--code-bg);color:var(--ink);padding:.1em .35em;border-radius:4px}
+h1,h2,h3{font-family:var(--font-head);color:var(--ink);line-height:1.2}
+h2{font-size:clamp(1.5rem,1.1rem + 1.6vw,2.25rem);margin:0 0 .4rem}
+h3{font-size:1.15rem;margin:0}
+section{padding:2.5rem 0 .5rem}
+.lead{max-width:68ch;margin:.2rem 0 1.2rem}
+strong{color:var(--ink)}
+
+/* Top-Bar, Header, Logo wie im Shop */
+.topbar{background:var(--c-black);color:#fff;font-size:.875rem;padding:.4rem 0}
+.site-header{position:sticky;top:0;z-index:20;background:var(--head-bg);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:.5rem 1.5rem;flex-wrap:wrap;padding-top:.5rem;padding-bottom:.5rem;min-height:72px}
+.logo{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--vinho);font-family:var(--font-head);font-size:1.5rem;font-weight:700;line-height:1}
+.logo:hover{color:var(--c-vinho-dark)}
+.logo svg{width:40px;height:40px;flex:none}
+.logo small{display:block;font-family:var(--font-body);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:.25rem}
+nav.toc{margin-left:auto}
+nav.toc ul{display:flex;gap:.1rem;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+nav.toc a{display:inline-flex;align-items:center;padding:0 .8rem;min-height:44px;text-decoration:none;color:var(--ink);border-radius:var(--radius-btn);font-size:.95rem;font-weight:600}
+nav.toc a:hover{background:var(--soft);color:var(--vinho)}
+
+/* Intro mit Azulejo-Muster */
+.intro{background:var(--intro-bg);color:#fff;padding:2.6rem 0 2.2rem;position:relative;isolation:isolate}
+.intro::before{content:"";position:absolute;inset:0;background-image:var(--pattern);opacity:.13;z-index:-1;pointer-events:none}
+.intro .eyebrow{letter-spacing:.14em;text-transform:uppercase;font-size:.75rem;font-weight:600;margin:0}
+.intro h1{font-size:clamp(1.9rem,1.2rem + 3vw,3.25rem);color:#fff;margin:.4rem 0 .7rem}
+.intro p{max-width:66ch;margin:.2rem 0;color:#fff}
+.intro strong{color:#fff}
+.intro .meta{opacity:.92;font-size:.92rem;margin-top:.9rem}
+
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:.8rem;margin:1rem 0}
+.fact{background:var(--soft);border:1px solid transparent;border-radius:var(--radius-card);padding:.9rem 1rem}
+.fact b{display:block;font-family:var(--font-head);font-size:1.5rem;color:var(--vinho);line-height:1.2}
+.fact span{font-size:.93rem}
+
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);padding:.6rem;overflow-x:auto}
+.diagram .hint{display:none;font-size:.85rem;margin:.2rem .4rem}
+.erd{display:block;width:100%;min-width:760px;height:auto}
+.erd .eb{fill:var(--card);stroke:var(--line2);stroke-width:1.2}
+.erd .sep{stroke:var(--line2);stroke-width:1}
+.erd .en{fill:#fff;font:700 13px ui-monospace,Consolas,monospace}
+.erd .cn{fill:var(--ink);font:12.5px ui-monospace,Consolas,monospace}
+.erd .ck{fill:var(--muted);font:700 10.5px var(--font-body)}
+.erd .rel line,.erd .rel polyline,.lg .rel line{stroke:var(--ink);stroke-width:1.6;fill:none}
+.erd .hole,.lg .hole{fill:var(--hole);stroke:var(--ink);stroke-width:1.6}
+.erd .rl{fill:var(--muted);font:12px var(--font-body)}
+.erd .rl2{font-size:11px;font-style:italic}
+.lg .eb{fill:var(--line2);stroke:none}
+.erd-note{font-size:.9rem;margin:.6rem 0 0}
+.groups{display:flex;gap:1rem;flex-wrap:wrap;margin:.8rem 0 0;font-size:.92rem}
+.groups span::before{content:"";display:inline-block;width:.9rem;height:.9rem;border-radius:3px;margin-right:.4rem;vertical-align:-2px;background:var(--c)}
+
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.8rem;margin:1rem 0}
+.lcard{background:var(--soft);border:1px solid transparent;transition:box-shadow .2s ease,border-color .2s ease;border-radius:var(--radius-card);padding:.8rem 1rem}
+.lcard svg{width:120px;height:40px;display:block;margin-bottom:.2rem}
+.lcard h3{font-size:1.05rem}
+.lcard p{margin:.25rem 0 0;font-size:.93rem}
+.read{background:var(--vinho-tint);border-left:4px solid var(--vinho);padding:.8rem 1rem;border-radius:var(--radius-btn);margin:1rem 0}
+.read p{margin:.25rem 0}
+
+.tgrid{display:flex;flex-direction:column;gap:1.2rem}
+.tcard{position:relative;overflow:hidden;background:var(--soft-solid);border:1px solid transparent;border-radius:var(--radius-card);padding:1.3rem 1.5rem 1rem;transition:box-shadow .2s ease,border-color .2s ease}
+.tcard header{display:flex;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap;align-items:center}
+.tcard h3{font-size:1.4rem;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.tcard h3 code{font-size:.78rem;font-weight:600;color:var(--muted)}
+.tag{font-size:.78rem;font-weight:600;color:var(--muted);background:var(--card);border-radius:99px;padding:.2rem .7rem}
+.tcard p{margin:.6rem 0;max-width:72ch}
+.tcard .bez{font-size:.95rem;background:var(--card);border-radius:var(--radius-btn);padding:.55rem .8rem;max-width:none}
+details{margin-top:.6rem}
+summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:.65rem 1.25rem;border:1px solid #000;border-radius:var(--radius-btn);background:#000;color:#fff;font-weight:600;font-size:.95rem}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+details[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+summary:hover{background:var(--c-gray);border-color:var(--c-gray)}
+.tw{overflow-x:auto;margin-top:.6rem}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:520px}
+th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:2px solid var(--line2)}
+tbody tr:hover{background:var(--card)}
+tbody th{font-weight:400;white-space:nowrap;color:var(--ink)}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1rem}
+.rcard{background:var(--soft);border:1px solid transparent;transition:box-shadow .2s ease,border-color .2s ease;border-radius:var(--radius-card);padding:1rem 1.2rem}
+.rcard h3{margin-bottom:.3rem}
+.rcard p,.rcard ol,.rcard ul{margin:.3rem 0;font-size:.95rem}
+.rcard ol,.rcard ul{padding-left:1.2rem}
+ul.open{padding-left:1.2rem}
+ul.open li{margin:.25rem 0}
+
+/* Footer wie im Shop */
+.footer-ai{margin-top:3rem;background:var(--c-ink);color:#D3D8DE;padding:1.8rem 0 2.2rem;font-size:.9rem}
+.footer-ai .logo{color:#fff;margin-bottom:.8rem}
+.footer-ai .logo small{color:#D3D8DE}
+.footer-ai code{background:rgba(255,255,255,.12);color:#fff}
+.footer-ai p{margin:.3rem 0;max-width:80ch}
+
+/* Interaktives Diagramm */
+.erd .hit{stroke:transparent;stroke-width:16;fill:none;pointer-events:stroke}
+.erd .rel,.erd .ent{cursor:pointer;outline:none}
+.erd .ent,.erd .rel{transition:opacity .15s}
+.erd.has-active .ent:not(.on){opacity:.28}
+.erd.has-active .rel:not(.on){opacity:.18}
+.erd .rel.on line:not(.hit),.erd .rel.on polyline:not(.hit){stroke:var(--vinho);stroke-width:3}
+.erd .rel.on .hole{stroke:var(--vinho);stroke-width:3}
+.erd .rel.on .rl{fill:var(--vinho);font-weight:700}
+.erd .ent.on .eb{stroke:var(--vinho);stroke-width:2.2}
+.erd .rel:focus-visible .hit{stroke:var(--focus);stroke-opacity:.35}
+.erd .ent:focus-visible .eb{stroke:var(--focus);stroke-width:3}
+.erd-info{min-height:3.4em;margin:.6rem .4rem .2rem;padding:.6rem .9rem;border-left:4px solid transparent;border-radius:var(--radius-btn);font-size:.95rem;color:var(--ink)}
+.erd-info.active{border-left-color:var(--vinho);background:var(--soft)}
+@media (prefers-reduced-motion:reduce){.erd .ent,.erd .rel{transition:none}html{scroll-behavior:auto}}
+@media (max-width:640px){.diagram .hint{display:block}nav.toc{margin-left:0}}
+@media print{.topbar,.site-header{display:none}.intro{background:#fff;color:#000}.intro h1,.intro p{color:#000}.intro::before{display:none}.diagram{overflow:visible}.erd{min-width:0}}
+
+.tcard:hover,.tcard:focus-within,.lcard:hover,.rcard:hover{box-shadow:0 8px 24px rgba(22,24,29,.10);border-color:rgba(127,29,35,.35)}
+.lcard svg .eb{fill:var(--line2)}
+@media (prefers-color-scheme: dark){.tcard:hover,.tcard:focus-within,.lcard:hover,.rcard:hover{box-shadow:0 8px 24px rgba(0,0,0,.4);border-color:rgba(229,154,160,.45)}}
+@media (prefers-reduced-motion:reduce){.tcard,.lcard,.rcard{transition:none}}
+
+/* Überlappende Karten: beim Scrollen bleibt jede Karte oben "kleben", die nächste schiebt sich darüber */
+@media (min-width:768px) and (min-height:560px){
+  .tcard{position:sticky;top:96px;box-shadow:0 -4px 14px rgba(22,24,29,.07)}
+  .tcard:has(details[open]){position:relative;top:auto}
+}
+
+.pknote{background:var(--card);border-radius:var(--radius-btn);padding:.8rem 1rem;margin:.6rem 0}
+.pknote h4{font-family:var(--font-body);font-size:.95rem;margin:0 0 .3rem;color:var(--ink)}
+.pknote p{margin:.3rem 0;font-size:.95rem;max-width:none}
+table.mini{min-width:560px;font-size:.85rem}
+table.mini td{font-family:ui-monospace,Consolas,monospace;color:var(--ink)}
+table.mini td.yes,table.mini td.no{font-family:var(--font-body)}
+table.mini td.yes{color:var(--teal)}
+table.mini td.no{color:var(--vinho);font-weight:600}
+table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+
+.pknote .cap{font-size:.8rem;color:var(--muted);margin:.4rem 0 0}
+
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="wrap">Interne Dokumentation · alle Beispieldaten sind erfunden</div></div>
+<header class="site-header" id="top">
+  <div class="wrap hrow">
+    <a class="logo" href="#top" aria-label="Alma Ibérica – Datenmodell, nach oben">
+      <svg viewBox="0 0 40 40" role="img" aria-label="Alma-Ibérica-Kachelsymbol"><rect width="40" height="40" rx="8" fill="#7F1D23"/><path d="M20 5 35 20 20 35 5 20z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5EB1BF"/></svg>
+      <span>Alma Ibérica<small>Datenmodell</small></span>
+    </a>
+    <nav class="toc" aria-label="Seitenübersicht"><ul>
+      <li><a href="#ueberblick">Überblick</a></li>
+      <li><a href="#diagramm">Diagramm</a></li>
+      <li><a href="#legende">Legende</a></li>
+      <li><a href="#tabellen">Tabellen</a></li>
+      <li><a href="#regeln">Regeln</a></li>
+      <li><a href="#rechte">Rechte</a></li>
+      <li><a href="#offen">Noch offen</a></li>
+    </ul></nav>
+  </div>
+</header>
+<div class="intro">
+  <div class="wrap">
+    <p class="eyebrow">Alma Ibérica Online Shop · Datenbank-Bauplan</p>
+    <h1>Datenmodell im Überblick</h1>
+    <p>Diese Seite zeigt, welche Daten der Shop speichert und wie sie zusammenhängen. Sie richtet sich an neue Teammitglieder, externe Entwickler und Partner, die schnell verstehen wollen, <strong>was wo liegt</strong>.</p>
+    <p class="meta">Stand: 01.12.2026 · geplante Umsetzung mit Supabase / PostgreSQL · alle Beispiele sind erfundene Demo-Daten</p>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="ueberblick">
+  <h2>Überblick</h2>
+  <p class="lead">Der Shop verwaltet <strong>Produkte</strong> (auch Geschenkkörbe), ihre <strong>Bilder</strong>, <strong>Kunden</strong> und <strong>Bestellungen</strong>. Dazu kommen <strong>Rabatte</strong> und <strong>Bewertungen</strong>. Das ergibt elf Tabellen; nur das Login-Konto liegt außerhalb und gehört dem Login-Dienst.</p>
+  <div class="facts">
+    <div class="fact"><b>11 Tabellen</b><span>7 für den Katalog (Kategorien, Regionen, Produkte, Körbe, Bilder, Bewertungen), 4 für Kunden, Rabatte und Bestellungen</span></div>
+    <div class="fact"><b>Geld in Cent</b><span>immer als ganze Zahl, z. B. 2490 für 24,90 €</span></div>
+    <div class="fact"><b>Zeit mit Zeitzone</b><span>immer <code>timestamptz</code>; Postleitzahlen als Text (führende Null!)</span></div>
+    <div class="fact"><b>Gäste möglich</b><span>Bestellen geht ohne Konto; dann bleibt <code>customer_id</code> leer. Bestellnummern laufen ab 1</span></div>
+  </div>
+  <p>Namen sind klein geschrieben, ohne Umlaute, Wörter mit Unterstrich (<code>price_cents</code>). Die verbindliche Quelle ist die Datei <code>datenmodell.md</code> im Projekt; Änderungen werden dort zuerst eingetragen.</p>
+</section>
+
+<section id="diagramm">
+  <h2>Diagramm</h2>
+  <p class="lead">Jeder Kasten ist eine Tabelle, jede Linie eine Beziehung. Gezeigt werden nur die wichtigsten Spalten; <em>PK</em> = Primärschlüssel, <em>FK</em> = Fremdschlüssel. Stehen bei einer Tabelle zwei <em>PK</em>, bilden sie <strong>zusammen</strong> den Schlüssel: Das Paar ist eindeutig, nicht jede Spalte einzeln. Alle Spalten stehen bei den Tabellen weiter unten.</p>
+  <div class="diagram" tabindex="0" role="region" aria-label="ER-Diagramm, bei Bedarf seitlich scrollbar">
+    <p class="hint">Tipp: Diagramm seitlich wischen, um alles zu sehen.</p>
+    <svg viewBox="0 0 900 870" role="group" aria-labelledby="erd-t erd-d" class="erd"><title id="erd-t">ER-Diagramm der Alma-Ibérica-Datenbank</title><desc id="erd-d">Zwölf Kästen (elf Tabellen plus das externe Login-Konto) mit Linien für die Beziehungen. Linien und Tabellen sind per Maus oder Tastatur anwählbar; der Text unter dem Diagramm erklärt die gewählte Beziehung.</desc><g class="rel" tabindex="0" data-a="LOGIN_KONTO" data-b="PROFILES" data-info="LOGIN_KONTO – hat genau ein – PROFILES. Zu einem Eintrag in PROFILES gehören genau 1 Eintrag in LOGIN_KONTO. Zu einem Eintrag in LOGIN_KONTO gehören genau 1 Eintrag in PROFILES." aria-label="LOGIN_KONTO – hat genau ein – PROFILES. Zu einem Eintrag in PROFILES gehören genau 1 Eintrag in LOGIN_KONTO. Zu einem Eintrag in LOGIN_KONTO gehören genau 1 Eintrag in PROFILES."><line x1="220" y1="99" x2="330" y2="99"/><line class="hit" x1="220" y1="99" x2="330" y2="99"/><line x1="229.0" y1="92.0" x2="229.0" y2="106.0"/><line x1="235.0" y1="92.0" x2="235.0" y2="106.0"/><line x1="321.0" y1="106.0" x2="321.0" y2="92.0"/><line x1="315.0" y1="106.0" x2="315.0" y2="92.0"/><text class="rl" x="275.0" y="91" text-anchor="middle">hat genau ein</text></g><g class="rel" tabindex="0" data-a="DISCOUNTS" data-b="PROFILES" data-info="DISCOUNTS – wird zugewiesen – PROFILES. Zu einem Eintrag in PROFILES gehören 0 oder 1 Eintrag in DISCOUNTS. Zu einem Eintrag in DISCOUNTS gehören 0 oder viele Einträge in PROFILES." aria-label="DISCOUNTS – wird zugewiesen – PROFILES. Zu einem Eintrag in PROFILES gehören 0 oder 1 Eintrag in DISCOUNTS. Zu einem Eintrag in DISCOUNTS gehören 0 oder viele Einträge in PROFILES."><line x1="220" y1="225" x2="330" y2="225"/><line class="hit" x1="220" y1="225" x2="330" y2="225"/><line x1="229.0" y1="218.0" x2="229.0" y2="232.0"/><circle cx="239.0" cy="225.0" r="5" class="hole"/><line x1="316.0" y1="225.0" x2="330.0" y2="232.0"/><line x1="316.0" y1="225.0" x2="330.0" y2="218.0"/><line x1="316.0" y1="225.0" x2="330.0" y2="225.0"/><circle cx="309.0" cy="225.0" r="5" class="hole"/><text class="rl" x="275.0" y="217" text-anchor="middle">wird zugewiesen</text></g><g class="rel" tabindex="0" data-a="PROFILES" data-b="ORDERS" data-info="PROFILES – gibt auf – ORDERS. Zu einem Eintrag in ORDERS gehören 0 oder 1 Eintrag in PROFILES. Zu einem Eintrag in PROFILES gehören 0 oder viele Einträge in ORDERS." aria-label="PROFILES – gibt auf – ORDERS. Zu einem Eintrag in ORDERS gehören 0 oder 1 Eintrag in PROFILES. Zu einem Eintrag in PROFILES gehören 0 oder viele Einträge in ORDERS."><line x1="570" y1="121" x2="680" y2="121"/><line class="hit" x1="570" y1="121" x2="680" y2="121"/><line x1="579.0" y1="114.0" x2="579.0" y2="128.0"/><circle cx="589.0" cy="121.0" r="5" class="hole"/><line x1="666.0" y1="121.0" x2="680.0" y2="128.0"/><line x1="666.0" y1="121.0" x2="680.0" y2="114.0"/><line x1="666.0" y1="121.0" x2="680.0" y2="121.0"/><circle cx="659.0" cy="121.0" r="5" class="hole"/><text class="rl" x="625.0" y="113" text-anchor="middle">gibt auf</text><text class="rl rl2" x="625.0" y="137" text-anchor="middle">(Gast: keins)</text></g><g class="rel" tabindex="0" data-a="ORDERS" data-b="ORDER_ITEMS" data-info="ORDERS – enthält – ORDER_ITEMS. Zu einem Eintrag in ORDER_ITEMS gehören genau 1 Eintrag in ORDERS. Zu einem Eintrag in ORDERS gehören 1 oder viele Einträge in ORDER_ITEMS." aria-label="ORDERS – enthält – ORDER_ITEMS. Zu einem Eintrag in ORDER_ITEMS gehören genau 1 Eintrag in ORDERS. Zu einem Eintrag in ORDERS gehören 1 oder viele Einträge in ORDER_ITEMS."><line x1="780" y1="264" x2="780" y2="320"/><line class="hit" x1="780" y1="264" x2="780" y2="320"/><line x1="787.0" y1="273.0" x2="773.0" y2="273.0"/><line x1="787.0" y1="279.0" x2="773.0" y2="279.0"/><line x1="780.0" y1="306.0" x2="773.0" y2="320.0"/><line x1="780.0" y1="306.0" x2="787.0" y2="320.0"/><line x1="780.0" y1="306.0" x2="780.0" y2="320.0"/><line x1="773.0" y1="301.0" x2="787.0" y2="301.0"/><text class="rl" x="789" y="296.0" text-anchor="start">enthält</text></g><g class="rel" tabindex="0" data-a="PRODUCTS" data-b="ORDER_ITEMS" data-info="PRODUCTS – steckt in – ORDER_ITEMS. Zu einem Eintrag in ORDER_ITEMS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in ORDER_ITEMS." aria-label="PRODUCTS – steckt in – ORDER_ITEMS. Zu einem Eintrag in ORDER_ITEMS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in ORDER_ITEMS."><line x1="570" y1="403" x2="680" y2="403"/><line class="hit" x1="570" y1="403" x2="680" y2="403"/><line x1="579.0" y1="396.0" x2="579.0" y2="410.0"/><line x1="585.0" y1="396.0" x2="585.0" y2="410.0"/><line x1="666.0" y1="403.0" x2="680.0" y2="410.0"/><line x1="666.0" y1="403.0" x2="680.0" y2="396.0"/><line x1="666.0" y1="403.0" x2="680.0" y2="403.0"/><circle cx="659.0" cy="403.0" r="5" class="hole"/><text class="rl" x="625.0" y="395" text-anchor="middle">steckt in</text></g><g class="rel" tabindex="0" data-a="CATEGORIES" data-b="PRODUCTS" data-info="CATEGORIES – ordnet ein – PRODUCTS. Zu einem Eintrag in PRODUCTS gehören genau 1 Eintrag in CATEGORIES. Zu einem Eintrag in CATEGORIES gehören 0 oder viele Einträge in PRODUCTS." aria-label="CATEGORIES – ordnet ein – PRODUCTS. Zu einem Eintrag in PRODUCTS gehören genau 1 Eintrag in CATEGORIES. Zu einem Eintrag in CATEGORIES gehören 0 oder viele Einträge in PRODUCTS."><line x1="220" y1="370" x2="330" y2="370"/><line class="hit" x1="220" y1="370" x2="330" y2="370"/><line x1="229.0" y1="363.0" x2="229.0" y2="377.0"/><line x1="235.0" y1="363.0" x2="235.0" y2="377.0"/><line x1="316.0" y1="370.0" x2="330.0" y2="377.0"/><line x1="316.0" y1="370.0" x2="330.0" y2="363.0"/><line x1="316.0" y1="370.0" x2="330.0" y2="370.0"/><circle cx="309.0" cy="370.0" r="5" class="hole"/><text class="rl" x="275.0" y="362" text-anchor="middle">ordnet ein</text></g><g class="rel" tabindex="0" data-a="REGIONS" data-b="PRODUCTS" data-info="REGIONS – stammt aus – PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder 1 Eintrag in REGIONS. Zu einem Eintrag in REGIONS gehören 0 oder viele Einträge in PRODUCTS." aria-label="REGIONS – stammt aus – PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder 1 Eintrag in REGIONS. Zu einem Eintrag in REGIONS gehören 0 oder viele Einträge in PRODUCTS."><line x1="220" y1="480" x2="330" y2="480"/><line class="hit" x1="220" y1="480" x2="330" y2="480"/><line x1="229.0" y1="473.0" x2="229.0" y2="487.0"/><circle cx="239.0" cy="480.0" r="5" class="hole"/><line x1="316.0" y1="480.0" x2="330.0" y2="487.0"/><line x1="316.0" y1="480.0" x2="330.0" y2="473.0"/><line x1="316.0" y1="480.0" x2="330.0" y2="480.0"/><circle cx="309.0" cy="480.0" r="5" class="hole"/><text class="rl" x="275.0" y="472" text-anchor="middle">stammt aus</text><text class="rl rl2" x="275.0" y="496" text-anchor="middle">(Sets: keine)</text></g><g class="rel" tabindex="0" data-a="PRODUCTS" data-b="BUNDLE_ITEMS" data-info="PRODUCTS – ist Set mit – BUNDLE_ITEMS. Zu einem Eintrag in BUNDLE_ITEMS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in BUNDLE_ITEMS." aria-label="PRODUCTS – ist Set mit – BUNDLE_ITEMS. Zu einem Eintrag in BUNDLE_ITEMS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in BUNDLE_ITEMS."><line x1="390" y1="548" x2="390" y2="630"/><line class="hit" x1="390" y1="548" x2="390" y2="630"/><line x1="397.0" y1="557.0" x2="383.0" y2="557.0"/><line x1="397.0" y1="563.0" x2="383.0" y2="563.0"/><line x1="390.0" y1="616.0" x2="383.0" y2="630.0"/><line x1="390.0" y1="616.0" x2="397.0" y2="630.0"/><line x1="390.0" y1="616.0" x2="390.0" y2="630.0"/><circle cx="390.0" cy="609.0" r="5" class="hole"/><text class="rl" x="399" y="593.0" text-anchor="start">ist Set mit</text></g><g class="rel" tabindex="0" data-a="PRODUCTS" data-b="BUNDLE_ITEMS" data-info="PRODUCTS – ist Inhalt von – BUNDLE_ITEMS. Zu einem Eintrag in BUNDLE_ITEMS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in BUNDLE_ITEMS." aria-label="PRODUCTS – ist Inhalt von – BUNDLE_ITEMS. Zu einem Eintrag in BUNDLE_ITEMS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in BUNDLE_ITEMS."><line x1="510" y1="548" x2="510" y2="630"/><line class="hit" x1="510" y1="548" x2="510" y2="630"/><line x1="517.0" y1="557.0" x2="503.0" y2="557.0"/><line x1="517.0" y1="563.0" x2="503.0" y2="563.0"/><line x1="510.0" y1="616.0" x2="503.0" y2="630.0"/><line x1="510.0" y1="616.0" x2="517.0" y2="630.0"/><line x1="510.0" y1="616.0" x2="510.0" y2="630.0"/><circle cx="510.0" cy="609.0" r="5" class="hole"/><text class="rl" x="519" y="593.0" text-anchor="start">ist Inhalt von</text></g><g class="rel" tabindex="0" data-a="PRODUCTS" data-b="PRODUCT_IMAGES" data-info="PRODUCTS – zeigt – PRODUCT_IMAGES. Zu einem Eintrag in PRODUCT_IMAGES gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in PRODUCT_IMAGES." aria-label="PRODUCTS – zeigt – PRODUCT_IMAGES. Zu einem Eintrag in PRODUCT_IMAGES gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in PRODUCT_IMAGES."><line x1="570" y1="529" x2="680" y2="529"/><line class="hit" x1="570" y1="529" x2="680" y2="529"/><line x1="579.0" y1="522.0" x2="579.0" y2="536.0"/><line x1="585.0" y1="522.0" x2="585.0" y2="536.0"/><line x1="666.0" y1="529.0" x2="680.0" y2="536.0"/><line x1="666.0" y1="529.0" x2="680.0" y2="522.0"/><line x1="666.0" y1="529.0" x2="680.0" y2="529.0"/><circle cx="659.0" cy="529.0" r="5" class="hole"/><text class="rl" x="625.0" y="521" text-anchor="middle">zeigt</text></g><g class="rel" tabindex="0" data-a="IMAGES" data-b="PRODUCT_IMAGES" data-info="IMAGES – wird gezeigt bei – PRODUCT_IMAGES. Zu einem Eintrag in PRODUCT_IMAGES gehören genau 1 Eintrag in IMAGES. Zu einem Eintrag in IMAGES gehören 0 oder viele Einträge in PRODUCT_IMAGES." aria-label="IMAGES – wird gezeigt bei – PRODUCT_IMAGES. Zu einem Eintrag in PRODUCT_IMAGES gehören genau 1 Eintrag in IMAGES. Zu einem Eintrag in IMAGES gehören 0 oder viele Einträge in PRODUCT_IMAGES."><line x1="780" y1="680" x2="780" y2="606"/><line class="hit" x1="780" y1="680" x2="780" y2="606"/><line x1="773.0" y1="671.0" x2="787.0" y2="671.0"/><line x1="773.0" y1="665.0" x2="787.0" y2="665.0"/><line x1="780.0" y1="620.0" x2="787.0" y2="606.0"/><line x1="780.0" y1="620.0" x2="773.0" y2="606.0"/><line x1="780.0" y1="620.0" x2="780.0" y2="606.0"/><circle cx="780.0" cy="627.0" r="5" class="hole"/><text class="rl" x="789" y="647.0" text-anchor="start">wird gezeigt bei</text></g><g class="rel" tabindex="0" data-a="PRODUCTS" data-b="REVIEWS" data-info="PRODUCTS – hat – REVIEWS. Zu einem Eintrag in REVIEWS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in REVIEWS." aria-label="PRODUCTS – hat – REVIEWS. Zu einem Eintrag in REVIEWS gehören genau 1 Eintrag in PRODUCTS. Zu einem Eintrag in PRODUCTS gehören 0 oder viele Einträge in REVIEWS."><polyline points="330,525 275,525 275,700 220,700" fill="none"/><polyline class="hit" points="330,525 275,525 275,700 220,700" fill="none"/><line x1="321.0" y1="532.0" x2="321.0" y2="518.0"/><line x1="315.0" y1="532.0" x2="315.0" y2="518.0"/><line x1="234.0" y1="700.0" x2="220.0" y2="693.0"/><line x1="234.0" y1="700.0" x2="220.0" y2="707.0"/><line x1="234.0" y1="700.0" x2="220.0" y2="700.0"/><circle cx="241.0" cy="700.0" r="5" class="hole"/><text class="rl" x="283" y="620" text-anchor="start">hat</text></g><g class="ent" tabindex="0" data-name="LOGIN_KONTO" aria-label="Tabelle LOGIN_KONTO"><rect x="20" y="60" width="200" height="94" rx="6" class="eb"/><path d="M20 88 V66 a6 6 0 0 1 6 -6 H214 a6 6 0 0 1 6 6 V88 Z" fill="#5A6570"/><text x="30" y="79" class="en">LOGIN_KONTO</text><text x="30" y="103" class="cn">id</text><text x="212" y="103" text-anchor="end" class="ck">PK</text><line x1="20" y1="110" x2="220" y2="110" class="sep"/><text x="30" y="125" class="cn">email</text><line x1="20" y1="132" x2="220" y2="132" class="sep"/><text x="30" y="147" class="cn">passwort_hash</text></g><g class="ent" tabindex="0" data-name="DISCOUNTS" aria-label="Tabelle DISCOUNTS"><rect x="20" y="180" width="200" height="94" rx="6" class="eb"/><path d="M20 208 V186 a6 6 0 0 1 6 -6 H214 a6 6 0 0 1 6 6 V208 Z" fill="#7F1D23"/><text x="30" y="199" class="en">DISCOUNTS</text><text x="30" y="223" class="cn">id</text><text x="212" y="223" text-anchor="end" class="ck">PK</text><line x1="20" y1="230" x2="220" y2="230" class="sep"/><text x="30" y="245" class="cn">name</text><line x1="20" y1="252" x2="220" y2="252" class="sep"/><text x="30" y="267" class="cn">percent</text></g><g class="ent" tabindex="0" data-name="PROFILES" aria-label="Tabelle PROFILES"><rect x="330" y="60" width="240" height="182" rx="6" class="eb"/><path d="M330 88 V66 a6 6 0 0 1 6 -6 H564 a6 6 0 0 1 6 6 V88 Z" fill="#7F1D23"/><text x="340" y="79" class="en">PROFILES</text><text x="340" y="103" class="cn">id</text><text x="562" y="103" text-anchor="end" class="ck">PK</text><line x1="330" y1="110" x2="570" y2="110" class="sep"/><text x="340" y="125" class="cn">first_name</text><line x1="330" y1="132" x2="570" y2="132" class="sep"/><text x="340" y="147" class="cn">last_name</text><line x1="330" y1="154" x2="570" y2="154" class="sep"/><text x="340" y="169" class="cn">city</text><line x1="330" y1="176" x2="570" y2="176" class="sep"/><text x="340" y="191" class="cn">role</text><line x1="330" y1="198" x2="570" y2="198" class="sep"/><text x="340" y="213" class="cn">customer_status</text><line x1="330" y1="220" x2="570" y2="220" class="sep"/><text x="340" y="235" class="cn">discount_id</text><text x="562" y="235" text-anchor="end" class="ck">FK</text></g><g class="ent" tabindex="0" data-name="ORDERS" aria-label="Tabelle ORDERS"><rect x="680" y="60" width="200" height="204" rx="6" class="eb"/><path d="M680 88 V66 a6 6 0 0 1 6 -6 H874 a6 6 0 0 1 6 6 V88 Z" fill="#7F1D23"/><text x="690" y="79" class="en">ORDERS</text><text x="690" y="103" class="cn">id</text><text x="872" y="103" text-anchor="end" class="ck">PK</text><line x1="680" y1="110" x2="880" y2="110" class="sep"/><text x="690" y="125" class="cn">customer_id</text><text x="872" y="125" text-anchor="end" class="ck">FK</text><line x1="680" y1="132" x2="880" y2="132" class="sep"/><text x="690" y="147" class="cn">status</text><line x1="680" y1="154" x2="880" y2="154" class="sep"/><text x="690" y="169" class="cn">delivery_mode</text><line x1="680" y1="176" x2="880" y2="176" class="sep"/><text x="690" y="191" class="cn">email</text><line x1="680" y1="198" x2="880" y2="198" class="sep"/><text x="690" y="213" class="cn">discount_percent</text><line x1="680" y1="220" x2="880" y2="220" class="sep"/><text x="690" y="235" class="cn">discount_cents</text><line x1="680" y1="242" x2="880" y2="242" class="sep"/><text x="690" y="257" class="cn">total_cents</text></g><g class="ent" tabindex="0" data-name="ORDER_ITEMS" aria-label="Tabelle ORDER_ITEMS"><rect x="680" y="320" width="200" height="138" rx="6" class="eb"/><path d="M680 348 V326 a6 6 0 0 1 6 -6 H874 a6 6 0 0 1 6 6 V348 Z" fill="#7F1D23"/><text x="690" y="339" class="en">ORDER_ITEMS</text><text x="690" y="363" class="cn">id</text><text x="872" y="363" text-anchor="end" class="ck">PK</text><line x1="680" y1="370" x2="880" y2="370" class="sep"/><text x="690" y="385" class="cn">order_id</text><text x="872" y="385" text-anchor="end" class="ck">FK</text><line x1="680" y1="392" x2="880" y2="392" class="sep"/><text x="690" y="407" class="cn">product_id</text><text x="872" y="407" text-anchor="end" class="ck">FK</text><line x1="680" y1="414" x2="880" y2="414" class="sep"/><text x="690" y="429" class="cn">quantity</text><line x1="680" y1="436" x2="880" y2="436" class="sep"/><text x="690" y="451" class="cn">unit_price_cents</text></g><g class="ent" tabindex="0" data-name="PRODUCTS" aria-label="Tabelle PRODUCTS"><rect x="330" y="300" width="240" height="248" rx="6" class="eb"/><path d="M330 328 V306 a6 6 0 0 1 6 -6 H564 a6 6 0 0 1 6 6 V328 Z" fill="#1F6F7C"/><text x="340" y="319" class="en">PRODUCTS</text><text x="340" y="343" class="cn">id</text><text x="562" y="343" text-anchor="end" class="ck">PK</text><line x1="330" y1="350" x2="570" y2="350" class="sep"/><text x="340" y="365" class="cn">name</text><line x1="330" y1="372" x2="570" y2="372" class="sep"/><text x="340" y="387" class="cn">brand</text><line x1="330" y1="394" x2="570" y2="394" class="sep"/><text x="340" y="409" class="cn">is_bundle</text><line x1="330" y1="416" x2="570" y2="416" class="sep"/><text x="340" y="431" class="cn">active</text><line x1="330" y1="438" x2="570" y2="438" class="sep"/><text x="340" y="453" class="cn">category_id</text><text x="562" y="453" text-anchor="end" class="ck">FK</text><line x1="330" y1="460" x2="570" y2="460" class="sep"/><text x="340" y="475" class="cn">region_id</text><text x="562" y="475" text-anchor="end" class="ck">FK</text><line x1="330" y1="482" x2="570" y2="482" class="sep"/><text x="340" y="497" class="cn">price_cents</text><line x1="330" y1="504" x2="570" y2="504" class="sep"/><text x="340" y="519" class="cn">stock</text><line x1="330" y1="526" x2="570" y2="526" class="sep"/><text x="340" y="541" class="cn">cool</text></g><g class="ent" tabindex="0" data-name="CATEGORIES" aria-label="Tabelle CATEGORIES"><rect x="20" y="320" width="200" height="94" rx="6" class="eb"/><path d="M20 348 V326 a6 6 0 0 1 6 -6 H214 a6 6 0 0 1 6 6 V348 Z" fill="#1F6F7C"/><text x="30" y="339" class="en">CATEGORIES</text><text x="30" y="363" class="cn">id</text><text x="212" y="363" text-anchor="end" class="ck">PK</text><line x1="20" y1="370" x2="220" y2="370" class="sep"/><text x="30" y="385" class="cn">name</text><line x1="20" y1="392" x2="220" y2="392" class="sep"/><text x="30" y="407" class="cn">sort_order</text></g><g class="ent" tabindex="0" data-name="REGIONS" aria-label="Tabelle REGIONS"><rect x="20" y="440" width="200" height="94" rx="6" class="eb"/><path d="M20 468 V446 a6 6 0 0 1 6 -6 H214 a6 6 0 0 1 6 6 V468 Z" fill="#1F6F7C"/><text x="30" y="459" class="en">REGIONS</text><text x="30" y="483" class="cn">id</text><text x="212" y="483" text-anchor="end" class="ck">PK</text><line x1="20" y1="490" x2="220" y2="490" class="sep"/><text x="30" y="505" class="cn">name</text><line x1="20" y1="512" x2="220" y2="512" class="sep"/><text x="30" y="527" class="cn">country</text></g><g class="ent" tabindex="0" data-name="REVIEWS" aria-label="Tabelle REVIEWS"><rect x="20" y="640" width="200" height="182" rx="6" class="eb"/><path d="M20 668 V646 a6 6 0 0 1 6 -6 H214 a6 6 0 0 1 6 6 V668 Z" fill="#1F6F7C"/><text x="30" y="659" class="en">REVIEWS</text><text x="30" y="683" class="cn">id</text><text x="212" y="683" text-anchor="end" class="ck">PK</text><line x1="20" y1="690" x2="220" y2="690" class="sep"/><text x="30" y="705" class="cn">product_id</text><text x="212" y="705" text-anchor="end" class="ck">FK</text><line x1="20" y1="712" x2="220" y2="712" class="sep"/><text x="30" y="727" class="cn">rating</text><line x1="20" y1="734" x2="220" y2="734" class="sep"/><text x="30" y="749" class="cn">title</text><line x1="20" y1="756" x2="220" y2="756" class="sep"/><text x="30" y="771" class="cn">author_name</text><line x1="20" y1="778" x2="220" y2="778" class="sep"/><text x="30" y="793" class="cn">source_url</text><line x1="20" y1="800" x2="220" y2="800" class="sep"/><text x="30" y="815" class="cn">published</text></g><g class="ent" tabindex="0" data-name="BUNDLE_ITEMS" aria-label="Tabelle BUNDLE_ITEMS"><rect x="330" y="630" width="240" height="94" rx="6" class="eb"/><path d="M330 658 V636 a6 6 0 0 1 6 -6 H564 a6 6 0 0 1 6 6 V658 Z" fill="#1F6F7C"/><text x="340" y="649" class="en">BUNDLE_ITEMS</text><text x="340" y="673" class="cn">bundle_id</text><text x="562" y="673" text-anchor="end" class="ck">PK FK</text><line x1="330" y1="680" x2="570" y2="680" class="sep"/><text x="340" y="695" class="cn">product_id</text><text x="562" y="695" text-anchor="end" class="ck">PK FK</text><line x1="330" y1="702" x2="570" y2="702" class="sep"/><text x="340" y="717" class="cn">quantity</text></g><g class="ent" tabindex="0" data-name="PRODUCT_IMAGES" aria-label="Tabelle PRODUCT_IMAGES"><rect x="680" y="490" width="200" height="116" rx="6" class="eb"/><path d="M680 518 V496 a6 6 0 0 1 6 -6 H874 a6 6 0 0 1 6 6 V518 Z" fill="#1F6F7C"/><text x="690" y="509" class="en">PRODUCT_IMAGES</text><text x="690" y="533" class="cn">product_id</text><text x="872" y="533" text-anchor="end" class="ck">PK FK</text><line x1="680" y1="540" x2="880" y2="540" class="sep"/><text x="690" y="555" class="cn">image_id</text><text x="872" y="555" text-anchor="end" class="ck">PK FK</text><line x1="680" y1="562" x2="880" y2="562" class="sep"/><text x="690" y="577" class="cn">is_main</text><line x1="680" y1="584" x2="880" y2="584" class="sep"/><text x="690" y="599" class="cn">sort_order</text></g><g class="ent" tabindex="0" data-name="IMAGES" aria-label="Tabelle IMAGES"><rect x="680" y="680" width="200" height="160" rx="6" class="eb"/><path d="M680 708 V686 a6 6 0 0 1 6 -6 H874 a6 6 0 0 1 6 6 V708 Z" fill="#1F6F7C"/><text x="690" y="699" class="en">IMAGES</text><text x="690" y="723" class="cn">id</text><text x="872" y="723" text-anchor="end" class="ck">PK</text><line x1="680" y1="730" x2="880" y2="730" class="sep"/><text x="690" y="745" class="cn">path</text><line x1="680" y1="752" x2="880" y2="752" class="sep"/><text x="690" y="767" class="cn">alt</text><line x1="680" y1="774" x2="880" y2="774" class="sep"/><text x="690" y="789" class="cn">author</text><line x1="680" y1="796" x2="880" y2="796" class="sep"/><text x="690" y="811" class="cn">license</text><line x1="680" y1="818" x2="880" y2="818" class="sep"/><text x="690" y="833" class="cn">ai_generated</text></g></svg>
+    <p id="erd-info" class="erd-info" aria-live="polite"></p>
+  </div>
+  <div class="groups" aria-label="Farben der Tabellenköpfe">
+    <span style="--c:#7F1D23">Kunden und Bestellungen</span>
+    <span style="--c:#1F6F7C">Katalog (Produkte, Bilder, Körbe)</span>
+    <span style="--c:#5A6570">Extern (Login-Dienst)</span>
+  </div>
+  <p class="erd-note">Das Login-Konto ist keine Tabelle des Shops: E-Mail und Passwort (nur als Hashwert) verwaltet der Login-Dienst. Das Profil nutzt dieselbe ID.</p>
+</section>
+
+<section id="legende">
+  <h2>Legende der Linienenden</h2>
+  <p class="lead">Die Enden einer Linie sagen, <strong>wie viele</strong> Einträge der anderen Tabelle zu einem Eintrag gehören können.</p>
+  <div class="legend">
+    <div class="lcard"><svg viewBox="0 0 120 40" class="lg" aria-hidden="true"><rect x="0" y="6" width="14" height="28" rx="3" class="eb"/><g class="rel"><line x1="14" y1="20" x2="118" y2="20"/><line x1="23.0" y1="13.0" x2="23.0" y2="27.0"/><line x1="29.0" y1="13.0" x2="29.0" y2="27.0"/></g></svg><h3>Genau einer</h3><p>Zwei Striche. Pflicht, nie mehr und nie weniger. Beispiel: Jede Position gehört zu genau einer Bestellung.</p></div>
+    <div class="lcard"><svg viewBox="0 0 120 40" class="lg" aria-hidden="true"><rect x="0" y="6" width="14" height="28" rx="3" class="eb"/><g class="rel"><line x1="14" y1="20" x2="118" y2="20"/><line x1="23.0" y1="13.0" x2="23.0" y2="27.0"/><circle cx="33.0" cy="20.0" r="5" class="hole"/></g></svg><h3>Keiner oder einer</h3><p>Kreis und Strich. Optional. Beispiel: Eine Bestellung hat höchstens ein Profil; ohne Profil ist es eine Gastbestellung.</p></div>
+    <div class="lcard"><svg viewBox="0 0 120 40" class="lg" aria-hidden="true"><rect x="0" y="6" width="14" height="28" rx="3" class="eb"/><g class="rel"><line x1="14" y1="20" x2="118" y2="20"/><line x1="28.0" y1="20.0" x2="14.0" y2="13.0"/><line x1="28.0" y1="20.0" x2="14.0" y2="27.0"/><line x1="28.0" y1="20.0" x2="14.0" y2="20.0"/><line x1="33.0" y1="13.0" x2="33.0" y2="27.0"/></g></svg><h3>Einer oder viele</h3><p>Gabel und Strich. Mindestens einer. Beispiel: Eine Bestellung hat mindestens eine Position.</p></div>
+    <div class="lcard"><svg viewBox="0 0 120 40" class="lg" aria-hidden="true"><rect x="0" y="6" width="14" height="28" rx="3" class="eb"/><g class="rel"><line x1="14" y1="20" x2="118" y2="20"/><line x1="28.0" y1="20.0" x2="14.0" y2="13.0"/><line x1="28.0" y1="20.0" x2="14.0" y2="27.0"/><line x1="28.0" y1="20.0" x2="14.0" y2="20.0"/><circle cx="35.0" cy="20.0" r="5" class="hole"/></g></svg><h3>Keiner oder viele</h3><p>Gabel und Kreis. Beliebig viele, auch keine. Beispiel: Ein Profil kann noch keine oder viele Bestellungen haben.</p></div>
+  </div>
+  <div class="read">
+    <p><strong>So liest man eine Linie:</strong> Direkt am Kasten steht das <em>Höchstens</em> (Strich = eins, Gabel = viele), dahinter das <em>Mindestens</em> (Strich = mindestens eins, Kreis = auch null).</p>
+    <p>Beispiel: Zwischen <code>categories</code> und <code>products</code> steht am Produkt „Gabel und Kreis“: Eine Kategorie kann viele Produkte haben, auch noch keines. Umgekehrt steht an der Kategorie „zwei Striche“: Jedes Produkt hat genau eine Kategorie.</p>
+    <p><strong>n : m-Beziehungen</strong> (z. B. Bestellung ↔ Produkt) lösen die Zwischentabellen <code>order_items</code>, <code>bundle_items</code> und <code>product_images</code> auf; im Diagramm erkennt man sie an zwei Gabeln.</p>
+  </div>
+</section>
+
+<section id="tabellen">
+  <h2>Die Tabellen</h2>
+  <p class="lead">Je Tabelle: wozu sie dient, wie sie mit anderen verbunden ist, und (aufklappbar) alle Spalten mit Datentyp und Regel.</p>
+  <div class="tgrid">
+<article class="tcard g-katalog" id="t-categories" style="--i:0">
+  <header><h3>Kategorien <code>categories</code></h3><span class="tag">Katalog</span></header>
+  <p>Die Produktgruppen des Shops: Wein, Käse, Bacalhau … und seit Neuestem „Geschenkkörbe“. Reihenfolge im Shop über <code>sort_order</code>.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Jedes Produkt gehört zu genau einer Kategorie (1 : n).</p>
+  
+  <details><summary><span>Alle Spalten (3)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>text</td><td>Primärschlüssel, klein, ohne Umlaute (<code>kaese</code>)</td></tr><tr><th scope="row"><code>name</code></th><td>text</td><td>Pflicht, eindeutig; Anzeigename (Käse)</td></tr><tr><th scope="row"><code>sort_order</code></th><td>integer</td><td>Standard 0; Reihenfolge im Shop</td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-katalog" id="t-regions" style="--i:1">
+  <header><h3>Regionen <code>regions</code></h3><span class="tag">Katalog</span></header>
+  <p>Herkunftsregionen mit Land (z. B. Alentejo – Portugal, Rioja – Spanien). Das Herkunftsland eines Produkts wird daraus abgeleitet und nicht noch einmal im Produkt gespeichert.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Ein Produkt hat keine oder eine Region (Geschenkkörbe: keine).</p>
+  
+  <details><summary><span>Alle Spalten (3)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>text</td><td>Primärschlüssel (<code>alentejo</code>)</td></tr><tr><th scope="row"><code>name</code></th><td>text</td><td>Pflicht; Anzeigename</td></tr><tr><th scope="row"><code>country</code></th><td>text</td><td>Pflicht; erlaubt: <code>Portugal</code>, <code>Spanien</code></td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-katalog" id="t-products" style="--i:2">
+  <header><h3>Produkte und Geschenkkörbe <code>products</code></h3><span class="tag">Katalog</span></header>
+  <p>Das Herzstück: alle Artikel des Shops, <strong>auch die Geschenkkörbe</strong> (<code>is_bundle</code> = wahr). Die Spalten sind nach Aufgabe gruppiert (Stammdaten, Preis, Lager, Texte …), damit sie später im CMS als eigene Felder pflegbar sind.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Gehört zu einer Kategorie und optional zu einer Region; hat Bilder und Bewertungen, steckt in Bestellpositionen und – bei Körben – in <code>bundle_items</code>.</p>
+  
+  <details><summary><span>Alle Spalten (17)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>text</td><td>Primärschlüssel = Artikelnummer und URL-Name (<code>bacalhau-graudo</code>); ändert sich nie</td></tr><tr><th scope="row"><code>name, brand</code></th><td>text</td><td>Pflicht</td></tr><tr><th scope="row"><code>is_bundle</code></th><td>boolean</td><td>Standard falsch; wahr = Geschenkkorb</td></tr><tr><th scope="row"><code>active</code></th><td>boolean</td><td>Standard wahr; im Shop sichtbar</td></tr><tr><th scope="row"><code>category_id</code></th><td>text</td><td>Pflicht; → <code>categories.id</code></td></tr><tr><th scope="row"><code>region_id</code></th><td>text</td><td>darf leer sein (Sets); → <code>regions.id</code></td></tr><tr><th scope="row"><code>price_cents</code></th><td>integer</td><td>Pflicht, ≥ 0; Preis in Cent</td></tr><tr><th scope="row"><code>amount, unit</code></th><td>integer, text</td><td>Menge in g/ml und Einheit (<code>kg</code> oder <code>l</code>) für den Grundpreis</td></tr><tr><th scope="row"><code>stock</code></th><td>integer</td><td>≥ 0; Pflicht bei Einzelprodukten, leer bei Sets</td></tr><tr><th scope="row"><code>reorder_level</code></th><td>integer</td><td>≥ 0, Standard 5; Meldebestand zum Nachbestellen</td></tr><tr><th scope="row"><code>cool</code></th><td>boolean</td><td>Standard falsch; kühlpflichtig (bei Sets aus dem Inhalt abgeleitet)</td></tr><tr><th scope="row"><code>description</code></th><td>text</td><td>Beschreibungstext</td></tr><tr><th scope="row"><code>allergens</code></th><td>text</td><td>Standard „keine“</td></tr><tr><th scope="row"><code>bio, trad</code></th><td>boolean</td><td>Standard falsch</td></tr><tr><th scope="row"><code>badges</code></th><td>text[]</td><td>erlaubt: <code>bestseller</code>, <code>new</code>, <code>import</code></td></tr><tr><th scope="row"><code>rating, rating_count</code></th><td>numeric, integer</td><td>nur Demo-Werte (0–5 bzw. ≥ 0), damit schon Sterne erscheinen; später aus <code>reviews</code> berechnet und dann entfernt</td></tr><tr><th scope="row"><code>created_at</code></th><td>timestamptz</td><td>Standard: jetzt</td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-katalog" id="t-bundle_items" style="--i:3">
+  <header><h3>Inhalt der Geschenkkörbe <code>bundle_items</code></h3><span class="tag">Katalog</span></header>
+  <p>Verrät, was in einem Geschenkkorb steckt: Korb → enthaltene Produkte mit Menge. Ein Korb hat keinen eigenen Bestand; verfügbar sind so viele Körbe, wie die Inhalte hergeben.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Zwischentabelle Produkt ↔ Produkt (n : m). Wird der Korb gelöscht, verschwindet sein Inhalt; ein enthaltenes Produkt lässt sich nicht löschen.</p>
+  <div class="pknote"><h4>Warum stehen hier zwei PK?</h4>
+<p>Ein Primärschlüssel muss die <strong>Zeile</strong> eindeutig machen, nicht jede Spalte für sich. Hier bilden <code>bundle_id</code> und <code>product_id</code> <strong>zusammen</strong> den Schlüssel („zusammengesetzter Schlüssel“): Jede Kombination darf nur einmal vorkommen, die einzelnen Werte dürfen sich wiederholen.</p>
+<div class="tw"><table class="mini"><thead><tr><th scope="col">bundle_id</th><th scope="col">product_id</th><th scope="col">quantity</th><th scope="col">erlaubt?</th></tr></thead><tbody>
+<tr><td>geschenkkorb-lisboa</td><td>ginja-licor</td><td>1</td><td class="yes">ja</td></tr>
+<tr><td>geschenkkorb-lisboa</td><td>sardinhas-azeite</td><td>2</td><td class="yes">ja – Korb wiederholt sich</td></tr>
+<tr><td>geschenkkorb-faro</td><td>sardinhas-azeite</td><td>2</td><td class="yes">ja – Produkt wiederholt sich</td></tr>
+<tr><td>geschenkkorb-lisboa</td><td>sardinhas-azeite</td><td>1</td><td class="no">nein – dieses Paar gibt es schon (Menge steht in <code>quantity</code>)</td></tr>
+</tbody></table></div></div>
+  <details><summary><span>Alle Spalten (4)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>bundle_id</code></th><td>text</td><td>→ <code>products.id</code> (der Korb, muss <code>is_bundle</code> sein); Kaskade</td></tr><tr><th scope="row"><code>product_id</code></th><td>text</td><td>→ <code>products.id</code> (Inhalt, selbst kein Set); Löschen verhindern</td></tr><tr><th scope="row"><code>quantity</code></th><td>integer</td><td>Pflicht, 1 bis 99</td></tr><tr><th scope="row"><code>Schlüssel</code></th><td>–</td><td>Primärschlüssel aus <code>bundle_id</code> + <code>product_id</code></td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-katalog" id="t-images" style="--i:4">
+  <header><h3>Bilder <code>images</code></h3><span class="tag">Katalog</span></header>
+  <p>Verzeichnis der Bilddateien mit Alt-Text und <strong>Bildnachweis</strong> (Urheber, Lizenz, Herkunft). Die Datei selbst bleibt im Projekt; hier stehen nur Pfad und Angaben dazu.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Ein Bild kann zu mehreren Produkten gehören, ein Produkt kann mehrere Bilder haben (über <code>product_images</code>).</p>
+  
+  <details><summary><span>Alle Spalten (10)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>bigint</td><td>Primärschlüssel</td></tr><tr><th scope="row"><code>path</code></th><td>text</td><td>Pflicht, eindeutig; Hauptdatei</td></tr><tr><th scope="row"><code>path_small</code></th><td>text</td><td>optional; kleine Variante (180×240)</td></tr><tr><th scope="row"><code>alt</code></th><td>text</td><td>Pflicht bei Produktbildern (Barrierefreiheit)</td></tr><tr><th scope="row"><code>author, license</code></th><td>text</td><td>Urheber, Lizenz mit Version</td></tr><tr><th scope="row"><code>source_url</code></th><td>text</td><td>optional; Link zu Quelle/Lizenz</td></tr><tr><th scope="row"><code>origin_note</code></th><td>text</td><td>wie das Bild entstand</td></tr><tr><th scope="row"><code>ai_generated</code></th><td>boolean</td><td>wahr = Badge „KI-generiert“</td></tr><tr><th scope="row"><code>credit_open</code></th><td>boolean</td><td>wahr = Herkunft noch unklar, nachfragen</td></tr><tr><th scope="row"><code>created_at</code></th><td>timestamptz</td><td>Standard: jetzt</td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-katalog" id="t-product_images" style="--i:5">
+  <header><h3>Bilder eines Produkts <code>product_images</code></h3><span class="tag">Katalog</span></header>
+  <p>Verbindet Produkte und Bilder und legt Hauptbild und Galerie-Reihenfolge fest. So muss ein Bild, das mehrere Produkte nutzen, nur einmal mit Nachweis erfasst werden.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Zwischentabelle Produkt ↔ Bild (n : m).</p>
+  <div class="pknote"><h4>Warum stehen hier zwei PK?</h4>
+<p>Ein Primärschlüssel muss die <strong>Zeile</strong> eindeutig machen, nicht jede Spalte für sich. Hier bilden <code>product_id</code> und <code>image_id</code> <strong>zusammen</strong> den Schlüssel („zusammengesetzter Schlüssel“): Ein Produkt kann viele Bilder haben und ein Bild zu vielen Produkten gehören, aber dasselbe Paar steht nur einmal in der Tabelle.</p>
+<div class="tw"><table class="mini"><thead><tr><th scope="col">product_id</th><th scope="col">image_id</th><th scope="col">is_main</th><th scope="col">erlaubt?</th></tr></thead><tbody>
+<tr><td>bacalhau-graudo</td><td>1</td><td>wahr</td><td class="yes">ja</td></tr>
+<tr><td>bacalhau-graudo</td><td>4</td><td>falsch</td><td class="yes">ja – Produkt wiederholt sich (zweites Bild in der Galerie)</td></tr>
+<tr><td>porto-tawny-10</td><td>5</td><td>wahr</td><td class="yes">ja</td></tr>
+<tr><td>ginja-licor</td><td>5</td><td>wahr</td><td class="yes">ja – Bild wiederholt sich (Platzhalterbild des Portweins)</td></tr>
+<tr><td>bacalhau-graudo</td><td>1</td><td>falsch</td><td class="no">nein – dieses Paar gibt es schon (Hauptbild oder nicht steht in <code>is_main</code>)</td></tr>
+</tbody></table></div>
+<p class="cap">Die Bild-IDs 4 und 5 sind nur Beispiele.</p></div>
+  <details><summary><span>Alle Spalten (5)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>product_id</code></th><td>text</td><td>→ <code>products.id</code>; Kaskade</td></tr><tr><th scope="row"><code>image_id</code></th><td>bigint</td><td>→ <code>images.id</code>; Löschen verhindern</td></tr><tr><th scope="row"><code>is_main</code></th><td>boolean</td><td>Standard falsch; höchstens ein Hauptbild je Produkt</td></tr><tr><th scope="row"><code>sort_order</code></th><td>integer</td><td>Standard 0; Reihenfolge der Galerie</td></tr><tr><th scope="row"><code>Schlüssel</code></th><td>–</td><td>Primärschlüssel aus <code>product_id</code> + <code>image_id</code></td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-katalog" id="t-reviews" style="--i:6">
+  <header><h3>Bewertungen <code>reviews</code></h3><span class="tag">Katalog</span></header>
+  <p>Bewertungen, die von einer Bewertungsplattform übernommen werden; jede Zeile verweist per Link auf das Original. Sichtbar ist sie erst nach Freigabe durch den Admin. Aus den freigegebenen Bewertungen entstehen Sterne und Anzahl im Shop. Gespeichert wird nur der Anzeigename (z. B. „Ana M.“), keine E-Mail-Adresse.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Ein Produkt hat keine oder viele Bewertungen; sie werden mit dem Produkt gelöscht.</p>
+  
+  <details><summary><span>Alle Spalten (9)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>bigint</td><td>Primärschlüssel</td></tr><tr><th scope="row"><code>product_id</code></th><td>text</td><td>Pflicht; → <code>products.id</code>; Kaskade</td></tr><tr><th scope="row"><code>rating</code></th><td>integer</td><td>Pflicht, 1 bis 5</td></tr><tr><th scope="row"><code>title, body</code></th><td>text</td><td>Pflicht; Titel und Text</td></tr><tr><th scope="row"><code>author_name</code></th><td>text</td><td>Pflicht; nur der Anzeigename</td></tr><tr><th scope="row"><code>source_name, source_url</code></th><td>text</td><td>Pflicht; Plattform und direkter Link zur Bewertung</td></tr><tr><th scope="row"><code>reviewed_at</code></th><td>date</td><td>Pflicht; Datum der Bewertung</td></tr><tr><th scope="row"><code>published</code></th><td>boolean</td><td>Standard falsch; erst nach Freigabe im Shop sichtbar</td></tr><tr><th scope="row"><code>created_at</code></th><td>timestamptz</td><td>Standard: jetzt</td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-bestellung" id="t-profiles" style="--i:7">
+  <header><h3>Kundenprofile <code>profiles</code></h3><span class="tag">Bestellung & Kunde</span></header>
+  <p>Das, was der Shop über angemeldete Kundinnen und Kunden braucht: Name, Adresse, Rolle, Kundenstatus und Rabatt. Status (nur ein Etikett) und Rabatt sind unabhängig; den Rabatt weist der Admin frei zu. E-Mail und Passwort verwaltet das <strong>Login-System</strong>; das Profil hat dieselbe ID wie das Login-Konto. Bewusst nicht gespeichert: Geburtsdatum, Telefon, Passwort.</p>
+  <p class="bez"><strong>Beziehungen:</strong> 1 : 1 zum Login-Konto; 1 : n zu Bestellungen (optional – Gäste haben kein Profil); hat keine oder eine Rabattstufe.</p>
+  
+  <details><summary><span>Alle Spalten (8)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>uuid</td><td>Primärschlüssel = ID des Login-Kontos</td></tr><tr><th scope="row"><code>first_name, last_name</code></th><td>text</td><td>Pflicht</td></tr><tr><th scope="row"><code>street, city</code></th><td>text</td><td>Pflicht</td></tr><tr><th scope="row"><code>postal_code</code></th><td>text</td><td>Pflicht; genau fünf Ziffern</td></tr><tr><th scope="row"><code>role</code></th><td>text</td><td><code>kunde</code> (Standard) oder <code>admin</code>; ändern darf nur der Admin</td></tr><tr><th scope="row"><code>customer_status</code></th><td>text</td><td><code>vip</code>, <code>premium</code>, <code>standard</code>, <code>neu</code> (Standard); nur der Admin ändert</td></tr><tr><th scope="row"><code>discount_id</code></th><td>bigint</td><td>darf leer sein (kein Rabatt); → <code>discounts.id</code>, beim Löschen der Stufe leeren; nur der Admin ändert</td></tr><tr><th scope="row"><code>created_at</code></th><td>timestamptz</td><td>Standard: jetzt</td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-bestellung" id="t-discounts" style="--i:8">
+  <header><h3>Rabattstufen <code>discounts</code></h3><span class="tag">Bestellung & Kunde</span></header>
+  <p>Die Rabattstufen 5 %, 10 % und 15 %. Der Admin weist sie einzelnen Kunden zu (<code>profiles.discount_id</code>). Der Rabatt gilt für den Warenwert inklusive Sets, nicht für den Versand; Gäste bekommen keinen. Weitere Stufen sind einfach eine neue Zeile.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Eine Stufe kann vielen Profilen zugewiesen sein; ein Profil hat keine oder eine Stufe.</p>
+  
+  <details><summary><span>Alle Spalten (3)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>bigint</td><td>Primärschlüssel</td></tr><tr><th scope="row"><code>name</code></th><td>text</td><td>Pflicht, eindeutig (Rabatt 10 %)</td></tr><tr><th scope="row"><code>percent</code></th><td>integer</td><td>Pflicht, eindeutig, 1 bis 100</td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-bestellung" id="t-orders" style="--i:9">
+  <header><h3>Bestellungen <code>orders</code></h3><span class="tag">Bestellung & Kunde</span></header>
+  <p>Eine Zeile je Bestellung, <strong>auch für Gäste</strong>. Kontakt, Lieferadresse, Rabatt, Versand und Summe werden zum Kaufzeitpunkt festgehalten – spätere Profil- oder Rabattänderungen verändern alte Bestellungen nicht. Gastbestellungen bleiben für die Steuererklärung gespeichert.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Gehört zu keinem oder einem Profil; hat mindestens eine Position.</p>
+  
+  <details><summary><span>Alle Spalten (12)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>bigint</td><td>Primärschlüssel, fortlaufend ab 1</td></tr><tr><th scope="row"><code>customer_id</code></th><td>uuid</td><td>darf leer sein (Gast); → <code>profiles.id</code>, beim Löschen des Profils leeren</td></tr><tr><th scope="row"><code>status</code></th><td>text</td><td><code>eingegangen</code> (Standard), <code>versendet</code>, <code>storniert</code></td></tr><tr><th scope="row"><code>delivery_mode</code></th><td>text</td><td><code>versand</code> oder <code>abholung</code></td></tr><tr><th scope="row"><code>email</code></th><td>text</td><td>Pflicht (Bestätigung, auch bei Gästen)</td></tr><tr><th scope="row"><code>first_name, last_name</code></th><td>text</td><td>Pflicht; Stand zum Bestellzeitpunkt</td></tr><tr><th scope="row"><code>street, postal_code, city</code></th><td>text</td><td>Pflicht bei Versand, bei Abholung leer erlaubt; PLZ fünf Ziffern</td></tr><tr><th scope="row"><code>discount_percent</code></th><td>integer</td><td>Pflicht, Standard 0, 0–100; Rabatt in Prozent zum Bestellzeitpunkt (Gäste: 0)</td></tr><tr><th scope="row"><code>discount_cents</code></th><td>integer</td><td>Pflicht, Standard 0; Rabattbetrag zum Bestellzeitpunkt</td></tr><tr><th scope="row"><code>shipping_cents</code></th><td>integer</td><td>Pflicht, ≥ 0; Versand inkl. Kühlaufschlag</td></tr><tr><th scope="row"><code>total_cents</code></th><td>integer</td><td>Pflicht; Warenwert − Rabatt + Versand</td></tr><tr><th scope="row"><code>created_at</code></th><td>timestamptz</td><td>Standard: jetzt</td></tr></tbody></table></div></details>
+</article>
+<article class="tcard g-bestellung" id="t-order_items" style="--i:10">
+  <header><h3>Bestellpositionen <code>order_items</code></h3><span class="tag">Bestellung & Kunde</span></header>
+  <p>Die einzelnen Zeilen einer Bestellung: welches Produkt, wie oft, zu welchem Preis. Der Preis wird zum Kaufzeitpunkt kopiert, damit spätere Preisänderungen alte Bestellungen nicht verfälschen.</p>
+  <p class="bez"><strong>Beziehungen:</strong> Zwischentabelle Bestellung ↔ Produkt (n : m). Positionen werden mit der Bestellung gelöscht; ein bestelltes Produkt lässt sich nicht löschen.</p>
+  
+  <details><summary><span>Alle Spalten (6)</span></summary>
+  <div class="tw"><table><thead><tr><th scope="col">Spalte</th><th scope="col">Typ</th><th scope="col">Regel</th></tr></thead><tbody><tr><th scope="row"><code>id</code></th><td>bigint</td><td>Primärschlüssel</td></tr><tr><th scope="row"><code>order_id</code></th><td>bigint</td><td>→ <code>orders.id</code>; Kaskade</td></tr><tr><th scope="row"><code>product_id</code></th><td>text</td><td>→ <code>products.id</code> (auch Sets); Löschen verhindern</td></tr><tr><th scope="row"><code>quantity</code></th><td>integer</td><td>Pflicht, 1 bis 99 (gleiche Grenze wie der Warenkorb)</td></tr><tr><th scope="row"><code>unit_price_cents</code></th><td>integer</td><td>Pflicht, ≥ 0; Preis zum Kaufzeitpunkt</td></tr><tr><th scope="row"><code>Eindeutig</code></th><td>–</td><td><code>order_id</code> + <code>product_id</code>: jedes Produkt einmal je Bestellung</td></tr></tbody></table></div></details>
+</article>
+  </div>
+</section>
+
+<section id="regeln">
+  <h2>Wichtige Regeln im Zusammenspiel</h2>
+  <div class="cards">
+    <div class="rcard"><h3>Wert zum Kaufzeitpunkt</h3><p>Preis, Rabatt, Versand, Summe sowie Name und Adresse werden beim Bestellen in <code>orders</code> und <code>order_items</code> <strong>kopiert</strong>. Ändert eine Kundin später ihre Adresse, der Admin ihren Rabatt oder das Produkt seinen Preis, bleiben alte Bestellungen richtig.</p></div>
+    <div class="rcard"><h3>Rabatt und Kundenstatus</h3><p>Der Admin weist jedem Profil eine Rabattstufe zu (5, 10 oder 15 %). Der <strong>Kundenstatus</strong> (VIP, Premium, Standard, Neu) ist davon unabhängig und nur ein Etikett. Der Rabatt gilt für den Warenwert, nicht für den Versand; Gäste bekommen keinen. Kunden selbst dürfen Rolle, Status und Rabatt nicht ändern.</p></div>
+    <div class="rcard"><h3>Bewertungen</h3><p>Bewertungen werden von einer Plattform importiert (mit Link zum Original) und vom Admin freigegeben. Im Shop erscheinen nur freigegebene. Die Demo-Werte <code>rating</code> und <code>rating_count</code> in <code>products</code> fallen später weg; Durchschnitt und Anzahl werden dann berechnet.</p></div>
+    <div class="rcard"><h3>Geschenkkörbe</h3><p>Ein Korb ist ein Produkt mit <code>is_bundle</code> = wahr; sein Inhalt steht in <code>bundle_items</code>. Er hat keinen eigenen Bestand: Verfügbar sind so viele Körbe, wie die Inhalte hergeben. Eine Bestellung senkt den Bestand der <em>enthaltenen</em> Produkte. Kühlaufschlag, sobald ein Inhalt kühlpflichtig ist.</p></div>
+    <div class="rcard"><h3>Bestellen: ganz oder gar nicht</h3><p>Eine Datenbank-Funktion erledigt alles in einem Zug:</p>
+      <ol><li>Preise und Bestand aus der Datenbank lesen (nicht aus dem Browser)</li><li>Rabatt aus dem Profil lesen (Gäste: 0 %) und den Warenwert nach Rabatt berechnen</li><li>Versand und Summe berechnen</li><li>Bestellung und Positionen speichern, Name, Adresse und Rabatt festhalten</li><li>Bestand verringern</li><li>Reicht der Bestand nicht, wird die gesamte Bestellung abgelehnt</li></ol></div>
+    <div class="rcard"><h3>Versandregeln</h3><p>Ab 69,00 € Warenwert <strong>nach Rabatt</strong> kostenloser Standardversand, sonst 5,90 €. Kühlware kostet zusätzlich 4,90 € (auch bei Gratisversand). Abholung kostet 0 €. Beispiel: 72,00 € minus 10 % = 64,80 €, also 5,90 € Versand. Die Werte stehen vorerst noch im Generator <code>build.py</code>.</p></div>
+    <div class="rcard"><h3>Lager und Nachbestellen</h3><p><code>stock</code> sinkt bei jeder Bestellung. Produkte mit <code>stock</code> ≤ <code>reorder_level</code> erscheinen in der Nachbestell-Liste der Verwaltung. <code>stock</code> ändern nur die Bestell-Funktion und der Admin (Wareneingang).</p></div>
+    <div class="rcard"><h3>Nichts Berechnetes speichern</h3><p>Grundpreis (<code>price_cents / amount * 1000</code>), Herkunftsland (aus der Region) und die Verfügbarkeit von Körben werden berechnet, nicht gespeichert. Mengen sind überall auf 1 bis 99 begrenzt – im Warenkorb und in der Datenbank gleich.</p></div>
+    <div class="rcard"><h3>Was nicht in die Datenbank gehört</h3><ul><li>Warenkorb, Wunschliste, „zuletzt angesehen“: bleiben im Browser</li><li>Bilddateien: Dateien im Projekt, hier nur Pfad und Nachweis</li><li>Passwörter: nur beim Login-Dienst, als Hashwert</li><li>Zahlungsdaten: im echten Shop ein Zahlungsdienst</li><li>Wertgutscheine und Importservice-Anfragen: nicht im Modell</li></ul></div>
+    <div class="rcard"><h3>Datenschutz</h3><p>Es wird nur gespeichert, was der Shop braucht: kein Geburtsdatum, keine Telefonnummer; bei Bewertungen nur der Anzeigename. Gäste geben nur E-Mail, Name und Adresse an. Bestellungen (auch von Gästen) bleiben für die Steuererklärung gespeichert, Zugriff nur für Admins; die Dauer ist noch zu klären. Neue Profile haben die Rolle <code>kunde</code>. Testdaten sind erfunden (E-Mail-Adressen mit <code>example.org</code>).</p></div>
+  </div>
+</section>
+
+<section id="rechte">
+  <h2>Wer darf was?</h2>
+  <p class="lead">Schutz bieten nur Regeln in der Datenbank (Row Level Security), nicht versteckte Felder im Code. Die Regeln werden ab Tag 48 eingerichtet.</p>
+  <div class="tw diagram"><table>
+    <thead><tr><th scope="col">Tabelle</th><th scope="col">Besucher ohne Login</th><th scope="col">Kunde</th><th scope="col">Admin</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>categories</code>, <code>regions</code></th><td>lesen</td><td>lesen</td><td>lesen, anlegen, ändern</td></tr>
+      <tr><th scope="row"><code>products</code>, <code>bundle_items</code></th><td>aktive lesen</td><td>aktive lesen</td><td>alle lesen, anlegen, ändern</td></tr>
+      <tr><th scope="row"><code>images</code>, <code>product_images</code></th><td>lesen</td><td>lesen</td><td>lesen, anlegen, ändern</td></tr>
+      <tr><th scope="row"><code>profiles</code></th><td>–</td><td>eigenes lesen und ändern, ohne Rolle, Status und Rabatt</td><td>alle lesen, Status und Rabatt zuweisen</td></tr>
+      <tr><th scope="row"><code>orders</code></th><td>nur über die Bestell-Funktion anlegen, nicht lesen</td><td>eigene lesen; anlegen nur über die Bestell-Funktion</td><td>alle lesen, Status ändern</td></tr>
+      <tr><th scope="row"><code>order_items</code></th><td>nur mit der Bestellung</td><td>eigene lesen</td><td>alle lesen</td></tr>
+      <tr><th scope="row"><code>discounts</code></th><td>–</td><td>nur den eigenen Rabatt (über das Profil)</td><td>lesen, anlegen, ändern</td></tr>
+      <tr><th scope="row"><code>reviews</code></th><td>freigegebene lesen</td><td>freigegebene lesen</td><td>alle lesen, anlegen, ändern, freigeben</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="offen">
+  <h2>Noch offen</h2>
+  <p class="lead">Diese Punkte sind noch nicht entschieden. Wer sie berührt, bitte vorher im Team klären.</p>
+  <ul class="open">
+    <li><strong>CMS:</strong> Winter CMS oder WordPress? Davon hängt ab, wer die Daten hält (Supabase/PostgreSQL oder die CMS-Datenbank). Produkte, Bestellungen, Rabatte, Bewertungen und Lager sollen nur an einer Stelle gepflegt werden.</li>
+    <li><strong>Versandwerte</strong> (69 €, 5,90 €, 4,90 €): bewusst später in eine Tabelle <code>shop_settings</code>.</li>
+    <li><strong>Echte Bewertungen:</strong> wann fallen die Demo-Spalten <code>rating</code> / <code>rating_count</code> weg? Sollen Kunden später direkt im Shop bewerten?</li>
+    <li><strong>Gäste:</strong> sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein.</li>
+    <li><strong>Aufbewahrungsdauer</strong> der Bestelldaten mit einer Steuerberatung klären und in der Datenschutzerklärung nennen (keine Rechtsberatung).</li>
+    <li><strong>Bestellnummer</strong> ab 1 verrät die Anzahl der Bestellungen; später evtl. eine zweite, öffentliche Nummer.</li>
+    <li><strong>Rabatt:</strong> wechselt der Status „Neu“ automatisch zu „Standard“? Gilt der Rabatt auch auf reduzierte Aktionspreise?</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="footer-ai">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Nach oben"><svg viewBox="0 0 40 40" role="img" aria-label="Alma-Ibérica-Kachelsymbol"><rect width="40" height="40" rx="8" fill="#7F1D23"/><path d="M20 5 35 20 20 35 5 20z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5EB1BF"/></svg><span>Alma Ibérica<small>Datenmodell</small></span></a>
+    <p>Stand 01.12.2026 · aus <code>datenmodell.md</code> erstellt; bei Abweichungen gilt die Markdown-Datei.</p>
+    <p>Alle Personen, Adressen, Preise und Bewertungen sind erfundene Demo-Daten.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var svg=document.querySelector('.erd'), info=document.getElementById('erd-info');
+  if(!svg||!info) return;
+  var DEFAULT=info.textContent, pinned=null;
+  var rels=[].slice.call(svg.querySelectorAll('.rel')), ents=[].slice.call(svg.querySelectorAll('.ent'));
+  function byName(n){return ents.filter(function(e){return e.dataset.name===n;})[0];}
+  function clear(){
+    svg.classList.remove('has-active');
+    rels.concat(ents).forEach(function(x){x.classList.remove('on');});
+    info.textContent=DEFAULT; info.classList.remove('active');
+  }
+  function show(el){
+    clear(); svg.classList.add('has-active');
+    if(el.classList.contains('rel')){
+      el.classList.add('on'); byName(el.dataset.a).classList.add('on'); byName(el.dataset.b).classList.add('on');
+      info.textContent=el.dataset.info;
+    } else {
+      var n=el.dataset.name, list=[];
+      el.classList.add('on');
+      rels.forEach(function(r){
+        if(r.dataset.a===n||r.dataset.b===n){
+          r.classList.add('on'); byName(r.dataset.a).classList.add('on'); byName(r.dataset.b).classList.add('on');
+          list.push(r.dataset.a===n?r.dataset.b:r.dataset.a);
+        }
+      });
+      info.textContent=n+' ist verbunden mit: '+(list.length?list.join(', '):'keiner Tabelle')+'.';
+    }
+    info.classList.add('active');
+  }
+  function restore(){ if(pinned) show(pinned); else clear(); }
+  rels.concat(ents).forEach(function(el){
+    el.addEventListener('mouseenter',function(){show(el);});
+    el.addEventListener('mouseleave',restore);
+    el.addEventListener('focus',function(){show(el);});
+    el.addEventListener('blur',restore);
+    el.addEventListener('click',function(ev){ev.stopPropagation(); pinned=(pinned===el)?null:el; restore();});
+    el.addEventListener('keydown',function(ev){ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault(); pinned=(pinned===el)?null:el; restore();} });
+  });
+  svg.addEventListener('click',function(){pinned=null; clear();});
+  document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'){pinned=null; clear();} });
+})();
+</script>
+</body>
+</html>
