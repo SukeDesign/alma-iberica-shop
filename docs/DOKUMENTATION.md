@@ -18,7 +18,7 @@ Stand: Prototyp v1 · HTML5, Bootstrap 5.3.3, Vanilla JS · Sprache: de-DE
 
 **Typografie:** System-Schriften (Fließtext) und eine Serifen-Systemschrift (Überschriften: Iowan Old Style / Palatino / Georgia). Grund: keine Font-Requests (schneller, kein CLS) und DSGVO-sicher – Google-Fonts-CDN ist in Deutschland rechtlich heikel. Wollen Sie Fraunces/Inter, die Dateien selbst hosten und `--ai-font-head` / `--ai-font-body` ändern. 16 px Basis, Zeilenhöhe 1,6, max. 65ch Zeilenlänge.
 
-**UX-Entscheidungen (Zielgruppe 55+):** Tap-Ziele ≥ 44 px, sichtbarer 3-px-Fokusring in Vinho, immer sichtbare Labels, Icons stets mit Text, Lagerstatus mit Icon + Text (nie nur Farbe), Gast-Checkout, Express-Zahlung, Gratisversand-Fortschrittsbalken, Lieferschätzung, „Wir importieren es für Sie“ bei leerer Suche.
+**UX-Entscheidungen (Zielgruppe 55+):** Tap-Ziele ≥ 44 px, sichtbarer 3-px-Fokusring in Vinho, immer sichtbare Labels, Icons stets mit Text, Lagerstatus mit Icon + Text (nie nur Farbe), Gast-Checkout, Express-Zahlung, Gratisversand-Fortschrittsbalken, Lieferschätzung, „Wir überprüfen, ob es möglich ist“ bei leerer Suche.
 
 **Barrierefreiheit:** Landmarks, ein H1 pro Seite, Skip-Link, Mega-Menü per Tastatur (Pfeile, Esc), ARIA-Combobox für die Suche, `aria-live` für Warenkorb/Toasts, Fehlerübersicht im Checkout mit Sprunglinks und `aria-describedby`, `prefers-reduced-motion`, `prefers-contrast`, `forced-colors`.
 

@@ -140,7 +140,7 @@ meta("shop.html", "Feinkost, Wein & Bacalhau aus Portugal & Spanien" + SUF, "Wei
 meta("product.html", "Bacalhau Graúdo, Stockfisch getrocknet, 1 kg" + SUF, "Bacalhau Graúdo (Gadus morhua) aus Portugal, traditionell gesalzen und getrocknet. 24,90 € pro kg. Versand ab Essen oder Abholung.", "has-sticky-buy")
 meta("cart.html", "Warenkorb" + SUF, "Ihr Warenkorb bei Alma Ibérica – Versandart wählen und sicher zur Kasse.", robots=NOINDEX)
 meta("checkout.html", "Kasse – Kontakt, Zahlung, Übersicht" + SUF, "Sicher bestellen als Gast: Kontakt & Lieferart, Zahlung per PayPal, Kreditkarte, Vorkasse oder Rechnung.", robots=NOINDEX)
-meta("search.html", "Suche" + SUF, "Suchergebnisse bei Alma Ibérica – nicht gefunden? Wir importieren es für Sie.", robots=NOINDEX)
+meta("search.html", "Suche" + SUF, "Suchergebnisse bei Alma Ibérica – nicht gefunden? Wir überprüfen, ob es möglich ist.", robots=NOINDEX)
 meta("gifts.html", "Geschenkkörbe mit iberischen Spezialitäten" + SUF, "Geschenkkörbe und Gutscheine mit portugiesischen & spanischen Feinkost-Spezialitäten für Geburtstag, Weihnachten und Firmen – aus Essen.")
 meta("account.html", "Mein Konto – Login, Registrierung, Wunschliste" + SUF, "Anmelden, registrieren oder Wunschliste ansehen.", robots=NOINDEX)
 STATIC = {
@@ -214,7 +214,7 @@ FAQ = [
  ("Was kostet der Versand?", f"Der Standardversand kostet {BRAND['ship_cost'].replace('.', ',')} €. Ab einem Warenwert von {BRAND['free_ship']} € versenden wir innerhalb Deutschlands versandkostenfrei."),
  ("Liefern Sie auch nach Österreich oder in die Schweiz?", "Aktuell liefern wir innerhalb Deutschlands. Für andere EU-Länder fragen Sie uns bitte per E-Mail oder Telefon nach einer individuellen Lösung."),
  ("Kann ich meine Bestellung abholen?", f"Ja, per Click & Collect in {BRAND['pickup']}. Sie wählen beim Bestellen „Click & Collect“ und erhalten eine Benachrichtigung, sobald die Ware bereitliegt. Kühlware bleibt bis zur Abholung gekühlt."),
- ("Mein Produkt fehlt im Sortiment – was tun?", "Schreiben Sie uns per WhatsApp, E-Mail oder Kontaktformular. Wir importieren es für Sie, sofern verfügbar."),
+ ("Mein Produkt fehlt im Sortiment – was tun?", "Schreiben Sie uns per WhatsApp, E-Mail oder Kontaktformular. Wir überprüfen, ob es möglich ist."),
  ("Welche Zahlungsarten gibt es?", "PayPal, Kreditkarte, Vorkasse und Kauf auf Rechnung."),
  ("Woher stammen die Produkte?", "Alle Produkte stammen von ausgewählten Erzeugern aus Portugal und Spanien, z. B. aus dem Alentejo, dem Minho, dem Douro-Tal und aus La Rioja. Herkunft und Allergene stehen bei jedem Artikel."),
 ]
