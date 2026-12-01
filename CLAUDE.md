@@ -30,6 +30,7 @@ assets/img/              *.webp (Produkt: name.webp + name-s.webp 180×240), fla
 assets/fonts/amatic/     lokal gehostete Schrift Amatic
 tools/make_images.py     Platzhalterbilder (überschreibt nie echte Fotos)
 docs/DOKUMENTATION.md    Design-Rationale, Komponenten, Checklisten, Handover
+datenmodell.md           Datenmodell der geplanten Datenbank (Tabellen, ER-Diagramm, Rollen, Beispieldaten)
 ```
 
 ## Wie der Build funktioniert (`build.py`)
@@ -57,6 +58,7 @@ docs/DOKUMENTATION.md    Design-Rationale, Komponenten, Checklisten, Handover
 - Rechtstexte sind `[PLATZHALTER]`; keine echten Firmen-/Personendaten eintragen, nur erfundene Testdaten.
 - Sprachumschalter (DE/PT/EN/ES) im Header ist nur vorbereitet, Inhalte sind nur Deutsch.
 - Keine Geheimnisse (API-Schlüssel, Passwörter) im Code; bei späterer Backend-Anbindung `.env` + `.gitignore` nutzen.
+- **Datenmodell:** Änderungen am Datenmodell erst in `datenmodell.md`, dann in Datenbank und Code umsetzen. Geld in Cent, Zeit mit Zeitzone, keine Passwörter in Tabellen.
 - Das Projekt ist (noch) kein Git-Repository – Arbeitsstände regelmäßig sichern (`git init`, Commits).
 
 ## Bilder: Herkunft und Lizenz
