@@ -40,7 +40,7 @@ BATCH = 8  # Produkte pro "Mehr laden"
 # ===================== PRODUKTDATEN (Demo, erfundene Marken) =====================
 # unit: "kg" oder "l"; amount in g bzw. ml
 PRODUCTS = [
- dict(id="bacalhau-graudo", name="Bacalhau Graúdo, Stockfisch getrocknet", brand="Casa do Mar", cat="bacalhau", region="minho", price=24.90, amount=1000, unit="kg", rating=4.8, count=212, stock=14, badges=["import"], cool=False, img="bacalhau", bio=False, trad=True,
+ dict(id="bacalhau-graudo", name="Bacalhau Graúdo, Stockfisch getrocknet", brand="Casa do Mar", cat="bacalhau", region="douro", price=24.90, amount=1000, unit="kg", rating=4.8, count=212, stock=14, badges=["import"], cool=False, img="bacalhau", bio=False, trad=True,
       desc="Handverlesener Gadus morhua, nach traditioneller Art gesalzen und luftgetrocknet. Vor der Zubereitung 36–48 Std. wässern.", allergens="Fisch (Dorsch)", origin="Portugal"),
  dict(id="azeite-alentejo", name="Azeite Virgem Extra, Alentejo 0,5 l", brand="Herdade Aurora", cat="oel", region="alentejo", price=11.90, amount=500, unit="l", rating=4.9, count=167, stock=40, badges=["bestseller"], cool=False, img="olivenoel", bio=True, trad=True,
       desc="Fruchtiges, leicht pfeffriges Olivenöl aus Cobrançosa- und Picual-Oliven, kalt extrahiert.", allergens="keine", origin="Portugal"),

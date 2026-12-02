@@ -365,6 +365,11 @@
     });
     if (up.get('kuehl')) { $('#v-cool').checked = true; }
     apply(true);
+    // db.js hat Werte (Region, Preis, Bestand …) geändert oder Karten entfernt: Liste neu einlesen und neu filtern
+    document.addEventListener('ai:products-updated', function () {
+      cols = $$('.col', grid).map(function (c) { return { col: c, card: $('.p-card', c) }; }).filter(function (x) { return x.card; });
+      apply(true);
+    });
   }
 
   /* ---------- Produktseite: Galerie, ?id=, Lieferdatum, Zuletzt angesehen ---------- */
