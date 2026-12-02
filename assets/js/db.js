@@ -1,7 +1,8 @@
 /* =========================================================================
    ALMA IBÉRICA – db.js: Produktdaten aus der Datenbank (Supabase)
    =========================================================================
-   Läuft NACH alma.js. Holt Name, Marke, Preis, Bestand, Kurztext aus der
+   Läuft NACH alma.js. Holt Name, Marke, Preis, Bestand, Kurztext und die Filterwerte
+   (Kategorie, Region, Allergene, Bio, Traditionell, Kühlware) aus der
    Tabelle products (nur aktive Produkte) und überschreibt damit die festen
    Werte aus dem HTML und aus products.js.
 
@@ -19,7 +20,7 @@
   'use strict';
   var CFG = window.AI_SUPABASE;
   var PRODUCTS = window.AI_PRODUCTS || [];
-  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens,region_id';
+  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens,region_id,category_id,bio,trad';
   var TIMEOUT_MS = 5000;
   var state = 'loading';   // loading | ok | error
 
@@ -80,7 +81,8 @@
 
   function updateCard(card, p) {
     card.dataset.price = p.price; card.dataset.stock = p.stock === null ? '' : p.stock;
-    card.dataset.cool = p.cool ? '1' : '0'; if (p.region) { card.dataset.region = p.region; } card.dataset.name = p.name; card.dataset.brand = p.brand;
+    card.dataset.cool = p.cool ? '1' : '0'; if (p.region) { card.dataset.region = p.region; } if (p.cat) { card.dataset.cat = p.cat; }
+    card.dataset.bio = p.bio ? '1' : '0'; card.dataset.trad = p.trad ? '1' : '0'; card.dataset.allergens = p.allergens.toLowerCase(); card.dataset.name = p.name; card.dataset.brand = p.brand;
     setText(card, '.p-brand', p.brand);
     var a = $('.p-title a', card); if (a) { a.textContent = p.name; }
     setText(card, '.p-price', eur(p.price));
@@ -97,7 +99,7 @@
     rows.forEach(function (r) {
       var price = r.price_cents / 100;
       byId[r.id] = {
-        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '', allergens: r.allergens || '', region: r.region_id || '', weight: r.amount ? (r.unit === 'l' ? (r.amount >= 1000 ? r.amount / 1000 + ' l' : r.amount + ' ml') : (r.amount >= 1000 ? r.amount / 1000 + ' kg' : r.amount + ' g')) : '',
+        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '', allergens: r.allergens || '', region: r.region_id || '', cat: r.category_id || '', bio: !!r.bio, trad: !!r.trad, weight: r.amount ? (r.unit === 'l' ? (r.amount >= 1000 ? r.amount / 1000 + ' l' : r.amount + ' ml') : (r.amount >= 1000 ? r.amount / 1000 + ' kg' : r.amount + ' g')) : '',
         base: eur(price / r.amount * 1000) + ' / ' + r.unit
       };
     });
@@ -107,7 +109,7 @@
       var db = byId[PRODUCTS[i].id];
       if (!db) { PRODUCTS.splice(i, 1); continue; }           // nicht aktiv / nicht in der Datenbank
       PRODUCTS[i].name = db.name; PRODUCTS[i].brand = db.brand; PRODUCTS[i].price = db.price;
-      if (db.region) { PRODUCTS[i].region = db.region; } PRODUCTS[i].base = db.base; PRODUCTS[i].stock = db.stock; PRODUCTS[i].cool = db.cool;
+      if (db.region) { PRODUCTS[i].region = db.region; } if (db.cat) { PRODUCTS[i].cat = db.cat; } PRODUCTS[i].base = db.base; PRODUCTS[i].stock = db.stock; PRODUCTS[i].cool = db.cool;
       if (db.desc) { PRODUCTS[i].desc = db.desc; }
     }
 
