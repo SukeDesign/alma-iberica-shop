@@ -165,6 +165,15 @@
     return 'ai_wish';
   }
   var WISH_KEY = wishKey();
+  // Angemeldet? Dann Konto-Icon im Header als blauer Kreis mit weißem Icon (CSS .is-signed-in).
+  // An- und Abmelden laden die Seite neu (account.js), daher reicht die Prüfung beim Laden.
+  if (WISH_KEY !== 'ai_wish') {
+    $$('[data-account-link]').forEach(function (a) {
+      a.classList.add('is-signed-in');
+      a.setAttribute('aria-label', 'Mein Konto (angemeldet)');
+      var ic = $('.bi', a); if (ic) { ic.classList.replace('bi-person', 'bi-person-check'); }
+    });
+  }
   var wishes = store(WISH_KEY) || [];
   function syncWish() {
     $$('[data-wish]').forEach(function (b) {
