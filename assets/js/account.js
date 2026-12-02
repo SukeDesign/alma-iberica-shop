@@ -142,8 +142,10 @@
       .eq('id', session.user.id).maybeSingle().then(function (r) {
         if (r.error || !r.data) { say('Dein Profil konnte nicht geladen werden.', 'danger'); return; }
         renderProfile(r.data);
-        loadOrders();
-        if (r.data.role === 'admin') { admin.hidden = false; loadAdmin(); }
+        // Admin bestellt nicht selbst: Bereich "Meine Bestellungen" ausblenden
+        var isAdmin = r.data.role === 'admin';
+        $('#ord-title').closest('section').hidden = isAdmin;
+        if (isAdmin) { admin.hidden = false; loadAdmin(); } else { loadOrders(); }
       });
   }
 
