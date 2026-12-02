@@ -96,8 +96,8 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschni
 | Zuordnung | `category_id` | text | Pflicht; Fremdschlüssel → `categories.id` | `bacalhau` |
 | | `region_id` | text | **darf leer sein** (Sets); Fremdschlüssel → `regions.id` | `minho` |
 | Preis und Einheit | `price_cents` | integer | Pflichtfeld, mindestens 0 | `2490` |
-| | `amount` | integer | Pflichtfeld, größer 0; Gramm bzw. Milliliter (für den Grundpreis) | `1000` |
-| | `unit` | text | Pflichtfeld; erlaubt: `kg`, `l` | `kg` |
+| | `amount` | integer | Pflichtfeld, größer 0; Gramm bzw. Milliliter (für den Grundpreis); **bei Sets leer erlaubt** | `1000` |
+| | `unit` | text | Pflichtfeld; erlaubt: `kg`, `l`; **bei Sets leer erlaubt** | `kg` |
 | Lager | `stock` | integer | mindestens 0; **Pflicht bei Einzelprodukten, leer bei Sets** | `14` |
 | | `reorder_level` | integer | mindestens 0, Standard 5; Meldebestand: ab hier nachbestellen | `5` |
 | Versand | `cool` | boolean | Standard: falsch; kühlpflichtig. Bei Sets nicht gepflegt, sondern aus dem Inhalt abgeleitet | falsch |
@@ -162,10 +162,10 @@ Das Konto (E-Mail, Passwort) verwaltet der **Login-Dienst**; hier steht nur, was
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
 | `id` | uuid | Primärschlüssel; **gleiche ID wie das Login-Konto** (1:1) | `3f8c2b1e-7a4d-4c9e-9b2f-5d6e8a1c0f47` |
-| `first_name`, `last_name` | text | Pflichtfelder | Mia, Beispiel |
-| `street` | text | Pflichtfeld | Musterweg 1 |
-| `postal_code` | text | Pflichtfeld; genau fünf Ziffern (`^[0-9]{5}$`) | `01099` |
-| `city` | text | Pflichtfeld | Dresden |
+| `first_name`, `last_name` | text | Standard leer (`''`); der Trigger übernimmt sie aus den Registrierungsangaben, fehlt ein Name, bleibt das Feld leer (damit keine Registrierung scheitert); höchstens 100 Zeichen (Trigger kürzt) | Mia, Beispiel |
+| `street` | text | Standard leer; wird in „Mein Konto“ nachgetragen | Musterweg 1 |
+| `postal_code` | text | Standard leer; sonst genau fünf Ziffern (`^([0-9]{5})?$`) | `01099` |
+| `city` | text | Standard leer | Dresden |
 | `role` | text | erlaubt: `kunde`, `admin`; Standard `kunde`; ändern darf nur der Admin | `kunde` |
 | `customer_status` | text | erlaubt: `vip`, `premium`, `standard`, `neu`; Standard `neu`; ändern darf nur der Admin | `premium` |
 | `discount_id` | bigint | **darf leer sein** (= kein Rabatt); Fremdschlüssel → `discounts.id`, beim Löschen der Rabattstufe **leeren**; ändern darf nur der Admin | `2` |
@@ -454,6 +454,8 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 
 `stock` ändert niemand direkt, nur die Bestell-Funktion und der Admin (Wareneingang).
 
+`reorder_level` (Meldebestand) ist intern: Besucher und Kunden dürfen die Spalte nicht lesen (Spaltenrecht auf `products`). Der Admin sieht die Nachbestell-Liste über die Funktion `admin_low_stock()`. Die Website fragt `products` deshalb mit Spaltennamen ab, nicht mit `select *`.
+
 **Versteckt ist nicht geschützt:** Der öffentliche Schlüssel der Datenbank steht im Code der Seite. Schützen können nur **Regeln in der Datenbank** (Row Level Security); die richten wir ab Tag 48 ein. Geheime Schlüssel gehören nie in den Code oder auf GitHub, sondern in eine `.env`-Datei (steht in `.gitignore`).
 
 ## 11. Datenschutz im Modell
@@ -511,17 +513,17 @@ Zusätzlich je Produkt: `is_bundle` falsch, `active` wahr, `reorder_level` 5; `b
 
 **Nachbestellen** (`stock` ≤ `reorder_level` 5): `pasteis-de-nata` (3) und `cafe-torrado` (0).
 
-### 12.3 Geschenkkörbe als Produkte (Beispiele, Demo-Preise)
+### 12.3 Geschenkkörbe als Produkte (wie auf `gifts.html`)
 
-Kategorie `geschenke`, `is_bundle` wahr, `stock` leer, keine Region. Die Preise sind frei gesetzt und liegen leicht unter der Summe der Einzelpreise.
+Kategorie `geschenke`, `is_bundle` wahr, `stock` leer, `amount`/`unit` leer, keine Region, Marke „Alma Ibérica“. Namen und Preise stammen von den Karten auf `gifts.html` (die früheren Beispiele Lisboa, Porto, Faro entfallen). Der Inhalt ist eine Zuordnung der Kartentexte zu vorhandenen Produkten (Stand 02.12.2026, vom Shop-Betreiber zu bestätigen).
 
-| id | name | price_cents | Inhalt (Menge × Produkt) | Summe der Einzelpreise | cool |
-|---|---|---|---|---|---|
-| geschenkkorb-lisboa | Geschenkkorb Lisboa | 3490 | 1 × ginja-licor, 2 × sardinhas-azeite, 1 × chourico-carne, 1 × mel-de-portugal | 3650 | nein |
-| geschenkkorb-porto | Geschenkkorb Porto | 3890 | 1 × porto-tawny-10, 1 × queijo-da-ilha, 1 × mel-de-portugal | 4070 | ja (Käse) |
-| geschenkkorb-faro | Geschenkkorb Faro | 3390 | 1 × moscatel-setubal, 1 × azeite-alentejo, 2 × sardinhas-azeite | 3460 | nein |
+| id | name | price_cents | Inhalt (Menge × Produkt) | cool |
+|---|---|---|---|---|
+| korb-sabor-de-portugal | Korb „Sabor de Portugal“ | 3990 | 1 × porto-tawny-10, 1 × chourico-carne, 2 × sardinhas-azeite (Pastéis-Backmischung: kein Produkt, aus dem Kartentext gestrichen) | nein |
+| korb-natal-iberico | Korb „Natal Ibérico“ | 5990 | 1 × porto-tawny-10, 1 × manchego-curado, 1 × jamon-iberico-bellota, 1 × mel-de-portugal | ja (Käse, Schinken) |
+| firmengeschenk-premium | Firmengeschenk Premium | 7900 | 2 × rioja-reserva, 2 × azeite-alentejo, 2 × sardinhas-azeite, 1 × chourico-carne | nein |
 
-Die bisherigen Teaser „Sabor de Portugal“, „Natal Ibérico“ und „Firmengeschenk Premium“ auf `gifts.html` lassen sich beim Umstieg genauso als Sets anlegen; den Staffelpreis beim Firmengeschenk ersetzt später ein Rabatt. Der **Wertgutschein** kommt bewusst **nicht** ins Modell (kein Lager, kein Versand) und bleibt vorerst ein Teaser; sein Warenkorb-Eintrag `x-…` muss beim Umstieg entfernt werden.
+Den Staffelpreis „ab 10 Stück“ beim Firmengeschenk ersetzt später ein Rabatt. Der **Wertgutschein** kommt bewusst **nicht** ins Modell (kein Lager, kein Versand) und bleibt vorerst ein Teaser; sein Warenkorb-Eintrag `x-…` muss beim Umstieg entfernt werden.
 
 ### 12.4 Bilder (Auszug)
 
