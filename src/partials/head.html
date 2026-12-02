@@ -10,6 +10,9 @@
   <link rel="alternate" hreflang="de-DE" href="{{canonical}}">
   <link rel="alternate" hreflang="x-default" href="{{canonical}}">
   <meta name="author" content="{{brand}}">
+  <!-- Content-Security-Policy: erlaubt nur eigene Dateien, Bootstrap (jsDelivr) und die Datenbank (Supabase).
+       Ändert sich die Supabase-URL, hier connect-src UND assets/js/supabase-config.js anpassen. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; media-src 'self'; connect-src 'self' https://ufpfhyhezxyyobyabunx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#7F1D23">
   <!-- GEO / Local SEO: Standort Essen (Werte aus build.py → BRAND) -->
   <meta name="geo.region" content="{{region_code}}">

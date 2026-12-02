@@ -10,6 +10,9 @@
   <link rel="alternate" hreflang="de-DE" href="https://sukedesign.github.io/alma-iberica-shop/contact.html">
   <link rel="alternate" hreflang="x-default" href="https://sukedesign.github.io/alma-iberica-shop/contact.html">
   <meta name="author" content="Alma Ibérica">
+  <!-- Content-Security-Policy: erlaubt nur eigene Dateien, Bootstrap (jsDelivr) und die Datenbank (Supabase).
+       Ändert sich die Supabase-URL, hier connect-src UND assets/js/supabase-config.js anpassen. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; media-src 'self'; connect-src 'self' https://ufpfhyhezxyyobyabunx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#7F1D23">
   <!-- GEO / Local SEO: Standort Essen (Werte aus build.py → BRAND) -->
   <meta name="geo.region" content="DE-NW">
@@ -243,6 +246,9 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous" defer></script>
 <script src="assets/js/products.js" defer></script>
+<script src="assets/js/vendor/supabase.js" defer></script>
+<script src="assets/js/supabase-config.js" defer></script>
 <script src="assets/js/alma.js" defer></script>
+<script src="assets/js/db.js" defer></script>
 </body>
 </html>

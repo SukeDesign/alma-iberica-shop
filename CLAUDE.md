@@ -25,7 +25,10 @@ src/partials/            head.html, header.html, footer.html (auf jeder Seite)
 src/pages/               Inhalt je Seite: index, shop, product, cart, checkout, search, geschenke, account
 assets/css/alma.css      eigenes Theme (Tokens in :root, ca. 370 Zeilen)
 assets/js/alma.js        gesamte Logik in einer IIFE (ca. 490 Zeilen)
-assets/js/products.js    GENERIERT: window.AI_PRODUCTS / AI_CATS
+assets/js/products.js    GENERIERT: window.AI_PRODUCTS / AI_CATS (Rückfall, solange die Datenbank nicht geantwortet hat)
+assets/js/db.js          holt Name, Marke, Preis, Bestand, Kurztext aus Supabase (Tabelle products, nur aktive) und überschreibt HTML/products.js
+assets/js/supabase-config.js  Project URL + Publishable Key (öffentlich); NIE den Secret Key
+assets/js/vendor/        supabase-js 2.119.0 (MIT, fest eingebunden, kein CDN) + Lizenz
 assets/img/              *.webp (Produkt: name.webp + name-s.webp 180×240), flags/*.svg, hero.mp4/.webm
 assets/fonts/amatic/     lokal gehostete Schrift Amatic
 tools/make_images.py     Platzhalterbilder (überschreibt nie echte Fotos)
@@ -51,6 +54,9 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
 - Browser-Speicher (localStorage, immer in try/catch): `ai_cart`, `ai_wish`, `ai_recent`, `ai_consent`, `ai_mode`.
 - Produktkarten tragen `data-*`-Attribute (cat, region, price, stock, cool, bio, trad, allergens, rating), nach denen der Shop filtert.
 - Bezahlung ist nur simuliert; kein Server-Code.
+- **Datenbank-Anbindung (`db.js`, läuft nach `alma.js`):** Das HTML bleibt der Rückfall (Seite funktioniert auch ohne JavaScript und für Suchmaschinen), die Datenbank überschreibt Name, Marke, Preis, Bestand und Kurztext. Bis die Daten da sind und bei Ausfall ist „In den Warenkorb“ gesperrt (bei Ausfall zusätzlich Hinweis nach höchstens 5 s). Nicht aktive Produkte verschwinden aus Shop, Suche und Produktseite. Preise und Bestand im HTML/`build.py` deshalb gleich halten wie in der Datenbank.
+- **Spalten von `products` immer namentlich abfragen, nie `select('*')`:** Besucher dürfen `reorder_level` nicht lesen (spaltenweises `grant` in `supabase/schema.sql`), `select *` endet mit 42501.
+- **Content-Security-Policy** steht als Meta-Tag in `src/partials/head.html` (nur eigene Dateien, jsDelivr für Bootstrap, die Supabase-URL in `connect-src`). Neue externe Adressen dort erlauben. Ändert sich die Supabase-URL: `head.html` **und** `assets/js/supabase-config.js` anpassen, dann `python build.py`.
 
 ## Konventionen
 
@@ -61,7 +67,7 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
 - Keine Geheimnisse (API-Schlüssel, Passwörter) im Code; bei späterer Backend-Anbindung `.env` + `.gitignore` nutzen.
 - **Datenmodell:** Änderungen am Datenmodell erst in `datenmodell.md`, dann in Datenbank und Code umsetzen. Danach die HTML-Ansicht `docs/datenmodell/datenmodell.html` angleichen (sie ist von Hand/Skript erzeugt, nicht von `build.py`). Geld in Cent, Zeit mit Zeitzone, keine Passwörter in Tabellen.
 - Das Projekt ist ein Git-Repository (Branch `main`, GitHub: sukedesign/alma-iberica-shop) – Arbeitsstände regelmäßig committen; gepusht wird nur auf ausdrücklichen Wunsch, nach Prüfung auf Geheimnisse.
-- **Datenbank (Supabase):** `supabase/schema.sql` und `supabase/seed.sql` entstehen aus `datenmodell.md` und laufen im SQL Editor (beide Dateien dürfen mehrfach laufen). Der Publishable Key darf in die Website, der Secret Key (`sb_secret_…`) und das Datenbank-Passwort nie in Code, Repository oder Chat.
+- **Datenbank (Supabase):** `supabase/schema.sql` und `supabase/seed.sql` entstehen aus `datenmodell.md` und laufen im SQL Editor (beide Dateien dürfen mehrfach laufen). Der Publishable Key (`sb_publishable_…`) darf in die Website (`assets/js/supabase-config.js`), der Secret Key (`sb_secret_…`) und das Datenbank-Passwort nie in Code, Repository, Browser oder Chat. Es gibt keine `.env` für die Website; ein Secret Key gehört gar nicht ins Projekt.
 
 ## Bilder: Herkunft und Lizenz
 

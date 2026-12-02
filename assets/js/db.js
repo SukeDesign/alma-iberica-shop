@@ -1,0 +1,158 @@
+/* =========================================================================
+   ALMA IBÉRICA – db.js: Produktdaten aus der Datenbank (Supabase)
+   =========================================================================
+   Läuft NACH alma.js. Holt Name, Marke, Preis, Bestand, Kurztext aus der
+   Tabelle products (nur aktive Produkte) und überschreibt damit die festen
+   Werte aus dem HTML und aus products.js.
+
+   Das HTML bleibt der Rückfall: Die Seite funktioniert auch ohne JavaScript
+   und für Suchmaschinen. Kaufen ist aber erst mit den echten Werten möglich:
+   - solange geladen wird und wenn die Datenbank nicht antwortet, ist
+     "In den Warenkorb" gesperrt (bei Fehler zusätzlich ein Hinweis).
+   - nicht aktive Produkte verschwinden aus Shop, Suche und Produktseite.
+
+   WICHTIG: Spalten immer namentlich abfragen, nie select('*'): Der Besucher
+   darf reorder_level nicht lesen (grant in supabase/schema.sql), "select *"
+   würde mit 42501 abgelehnt.
+   ========================================================================= */
+(function () {
+  'use strict';
+  var CFG = window.AI_SUPABASE;
+  var PRODUCTS = window.AI_PRODUCTS || [];
+  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description';
+  var TIMEOUT_MS = 5000;
+  var state = 'loading';   // loading | ok | error
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function eur(n) { return n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
+
+  /* ---------- Kaufen sperren, solange die Datenbank nicht geantwortet hat ---------- */
+  var BUY = '[data-add], [data-add-gift]';
+  function lockButtons() {
+    $$(BUY).forEach(function (b) {
+      if (b.disabled) { return; }
+      b.disabled = true; b.setAttribute('data-db-locked', '');
+      var t = b.querySelector('.btn-label'); if (t && !b.hasAttribute('data-db-label')) { b.setAttribute('data-db-label', t.textContent); }
+    });
+  }
+  function unlockButtons() {
+    $$('[data-db-locked]').forEach(function (b) { b.disabled = false; b.removeAttribute('data-db-locked'); });
+  }
+  // Sperre auch für später erzeugte Knöpfe (Schnellansicht, Karten aus Vorlagen)
+  document.addEventListener('click', function (e) {
+    if (state !== 'ok' && e.target.closest && e.target.closest(BUY)) {
+      e.stopPropagation(); e.preventDefault();
+    }
+  }, true);
+  lockButtons();
+
+  /* ---------- Hinweis bei Ausfall ---------- */
+  function showError() {
+    state = 'error';
+    var main = $('main'); if (!main || $('[data-db-error]')) { return; }
+    var box = document.createElement('div');
+    box.className = 'alert alert-warning mb-0 rounded-0 text-center';
+    box.setAttribute('role', 'alert'); box.setAttribute('data-db-error', '');
+    box.textContent = 'Die aktuellen Preise und Bestände konnten gerade nicht geladen werden. Bestellen ist vorübergehend nicht möglich. Bitte lade die Seite in einem Moment neu.';
+    main.insertBefore(box, main.firstChild);
+    lockButtons();
+  }
+
+  /* ---------- Hilfen für Karten ---------- */
+  function stockNode(stock) {
+    var s = document.createElement('span'), i = document.createElement('i');
+    i.setAttribute('aria-hidden', 'true');
+    if (stock === 0) { s.className = 'stock stock-out'; i.className = 'bi bi-x-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' Derzeit nicht verfügbar')); }
+    else if (stock !== null && stock <= 5) { s.className = 'stock stock-low'; i.className = 'bi bi-exclamation-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' Nur noch ' + stock + '× verfügbar')); }
+    else { s.className = 'stock stock-ok'; i.className = 'bi bi-check-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' Auf Lager')); }
+    return s;
+  }
+  function setText(root, sel, text) { var x = $(sel, root); if (x) { x.textContent = text; } }
+
+  function addButton(p) {
+    var b = document.createElement('button'), i = document.createElement('i');
+    b.type = 'button'; b.className = 'btn p-add'; i.setAttribute('aria-hidden', 'true');
+    if (p.stock === 0) { b.disabled = true; b.title = 'Nicht verfügbar'; b.setAttribute('aria-label', 'Nicht verfügbar'); i.className = 'bi bi-cart-x-fill'; }
+    else { b.setAttribute('data-add', p.id); b.title = 'In den Warenkorb'; b.setAttribute('aria-label', 'In den Warenkorb: ' + p.name); i.className = 'bi bi-cart-fill'; }
+    b.appendChild(i); return b;
+  }
+
+  function updateCard(card, p) {
+    card.dataset.price = p.price; card.dataset.stock = p.stock === null ? '' : p.stock;
+    card.dataset.cool = p.cool ? '1' : '0'; card.dataset.name = p.name; card.dataset.brand = p.brand;
+    setText(card, '.p-brand', p.brand);
+    var a = $('.p-title a', card); if (a) { a.textContent = p.name; }
+    setText(card, '.p-price', eur(p.price));
+    setText(card, '.p-base', p.base + ' · inkl. MwSt.');
+    var img = $('.p-media img', card); if (img) { img.alt = p.name; }
+    var st = $('.p-body > div:last-child', card);
+    if (st && $('.stock', st)) { st.textContent = ''; st.appendChild(stockNode(p.stock)); }
+    var wrap = $('.p-add-wrap', card); if (wrap) { wrap.textContent = ''; wrap.appendChild(addButton(p)); }
+  }
+
+  /* ---------- Daten anwenden ---------- */
+  function apply(rows) {
+    var byId = {};
+    rows.forEach(function (r) {
+      var price = r.price_cents / 100;
+      byId[r.id] = {
+        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '',
+        base: eur(price / r.amount * 1000) + ' / ' + r.unit
+      };
+    });
+
+    // 1) products.js: gleiche Objekte in place ändern (alma.js hält dieselbe Liste)
+    for (var i = PRODUCTS.length - 1; i >= 0; i--) {
+      var db = byId[PRODUCTS[i].id];
+      if (!db) { PRODUCTS.splice(i, 1); continue; }           // nicht aktiv / nicht in der Datenbank
+      PRODUCTS[i].name = db.name; PRODUCTS[i].brand = db.brand; PRODUCTS[i].price = db.price;
+      PRODUCTS[i].base = db.base; PRODUCTS[i].stock = db.stock; PRODUCTS[i].cool = db.cool;
+      if (db.desc) { PRODUCTS[i].desc = db.desc; }
+    }
+
+    // 2) Karten im Dokument und in der Vorlage #card-tpl
+    var roots = [document]; var tpl = $('#card-tpl'); if (tpl && tpl.content) { roots.push(tpl.content); }
+    roots.forEach(function (root) {
+      $$('.p-card[data-id]', root).forEach(function (card) {
+        var db = byId[card.dataset.id];
+        if (db) { updateCard(card, db); return; }
+        var col = card.closest('.col, li'); (col && col !== root && col.children.length === 1 ? col : card).remove();
+      });
+    });
+
+    // 3) Produktseite
+    var pdp = $('[data-pdp]');
+    if (pdp) {
+      var pid = new URLSearchParams(location.search).get('id') || 'bacalhau-graudo';
+      var d = byId[pid];
+      if (!d) {
+        setText(pdp, '[data-pdp-stock]', 'Dieses Produkt ist nicht mehr verfügbar.');
+        $$('[data-pdp-add]').forEach(function (b) { b.disabled = true; b.removeAttribute('data-db-locked'); });
+      } else {
+        setText(pdp, '[data-pdp-name]', d.name); setText(pdp, '[data-pdp-brand]', d.brand);
+        setText(pdp, '[data-pdp-price]', eur(d.price)); setText(document, '[data-pdp-price-sticky]', eur(d.price));
+        setText(pdp, '[data-pdp-base]', d.base); setText(document, '[data-pdp-crumb]', d.name);
+        if (d.desc) { setText(pdp, '[data-pdp-desc]', d.desc); }
+        document.title = d.name + ' | Alma Ibérica Online Shop';
+        var st = $('[data-pdp-stock]', pdp); if (st) { st.textContent = ''; st.appendChild(stockNode(d.stock)); }
+        $$('[data-pdp-add]').forEach(function (b) { b.dataset.add = d.id; if (d.stock === 0) { b.disabled = true; b.removeAttribute('data-db-locked'); } });
+      }
+    }
+
+    state = 'ok';
+    unlockButtons();
+    // Karten ohne Bestand bleiben gesperrt (addButton hat sie bereits deaktiviert)
+    document.dispatchEvent(new CustomEvent('ai:products-updated'));
+  }
+
+  /* ---------- Laden ---------- */
+  if (!CFG || !window.supabase || !window.supabase.createClient) { showError(); return; }
+  var client = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } });
+  var query = client.from('products').select(COLS).eq('active', true);
+  var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('Zeitüberschreitung')); }, TIMEOUT_MS); });
+  Promise.race([query, timeout]).then(function (res) {
+    if (res.error || !res.data || !res.data.length) { throw (res.error || new Error('keine Daten')); }
+    apply(res.data);
+  }).catch(function () { showError(); });
+})();
