@@ -60,7 +60,8 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
 - Sprachumschalter (DE/PT/EN/ES) im Header ist nur vorbereitet, Inhalte sind nur Deutsch.
 - Keine Geheimnisse (API-Schlüssel, Passwörter) im Code; bei späterer Backend-Anbindung `.env` + `.gitignore` nutzen.
 - **Datenmodell:** Änderungen am Datenmodell erst in `datenmodell.md`, dann in Datenbank und Code umsetzen. Danach die HTML-Ansicht `docs/datenmodell/datenmodell.html` angleichen (sie ist von Hand/Skript erzeugt, nicht von `build.py`). Geld in Cent, Zeit mit Zeitzone, keine Passwörter in Tabellen.
-- Das Projekt ist (noch) kein Git-Repository – Arbeitsstände regelmäßig sichern (`git init`, Commits).
+- Das Projekt ist ein Git-Repository (Branch `main`, GitHub: sukedesign/alma-iberica-shop) – Arbeitsstände regelmäßig committen; gepusht wird nur auf ausdrücklichen Wunsch, nach Prüfung auf Geheimnisse.
+- **Datenbank (Supabase):** `supabase/schema.sql` und `supabase/seed.sql` entstehen aus `datenmodell.md` und laufen im SQL Editor (beide Dateien dürfen mehrfach laufen). Der Publishable Key darf in die Website, der Secret Key (`sb_secret_…`) und das Datenbank-Passwort nie in Code, Repository oder Chat.
 
 ## Bilder: Herkunft und Lizenz
 
