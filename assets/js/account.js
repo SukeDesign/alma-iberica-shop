@@ -157,6 +157,12 @@
     var dl = $('#user-facts'); clear(dl);
     function row(k, v) { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); }
     row('Rolle', ROLE[p.role] || p.role);
+    // Admin ist kein Kunde: kein Kundenstatus, kein Rabatt
+    if (p.role === 'admin') {
+      row('Konto seit', new Date(p.created_at).toLocaleDateString('de-DE'));
+      dl.appendChild(h('dd', { class: 'mt-2 small', text: 'Verwaltungskonto – Kundenstatus und Rabatt gelten nur für Kundenkonten.' }));
+      return;
+    }
     row('Kundenstatus', STATUS[p.customer_status] || p.customer_status);
     var dd = h('dd', { text: p.discount_id ? 'wird geladen …' : 'kein Rabatt' }); dl.appendChild(h('dt', { text: 'Rabatt' })); dl.appendChild(dd);
     row('Kunde seit', new Date(p.created_at).toLocaleDateString('de-DE'));
@@ -218,6 +224,11 @@
       pane.appendChild(h('p', { text: res[0].data.length + ' Konten. Die E-Mail-Adresse liegt nur im Login-System und wird hier bewusst nicht angezeigt.' }));
       pane.appendChild(table('Kunden', ['Name', 'Rolle', 'Seit', 'Status', 'Rabatt', 'Aktion'], res[0].data.map(function (p) {
         var name = ((p.first_name + ' ' + p.last_name).trim() || '(ohne Name)');
+        if (p.role === 'admin') {
+          // für Admins gibt es keinen Kundenstatus und keinen Rabatt
+          var na = function () { return h('span', {}, [h('span', { 'aria-hidden': 'true', text: '–' }), h('span', { class: 'visually-hidden', text: 'nicht zutreffend' })]); };
+          return [name, ROLE[p.role] || p.role, new Date(p.created_at).toLocaleDateString('de-DE'), na(), na(), na()];
+        }
         var st = select('Kundenstatus von ' + name, stati, p.customer_status);
         var di = select('Rabatt von ' + name, discounts, p.discount_id == null ? '' : p.discount_id);
         var b = h('button', { class: 'btn btn-outline-dark', type: 'button', text: 'Speichern' });
