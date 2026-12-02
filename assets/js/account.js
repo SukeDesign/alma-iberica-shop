@@ -301,7 +301,11 @@
   }
 
   /* ---------- Start und Anmelde-Wechsel ---------- */
+  // Wunschliste ist je Konto getrennt (alma.js, wishKey): bei Wechsel der Anmeldung einmal neu laden
+  function uidOf(session) { return session && session.user ? session.user.id : null; }
+  var wishUid = (function () { try { var s = JSON.parse(localStorage.getItem('ai_auth') || 'null'); return s && s.user ? s.user.id : null; } catch (e) { return null; } })();
   function render(session) {
+    if (uidOf(session) !== wishUid) { location.reload(); return; }
     if (session && session.user) { showUser(session); } else { showGuest(); }
   }
   client.auth.onAuthStateChange(function (event, session) {

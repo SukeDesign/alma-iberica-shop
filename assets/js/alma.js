@@ -158,7 +158,14 @@
   });
 
   /* ---------- Wunschliste ---------- */
-  var wishes = store('ai_wish') || [];
+  // Je Konto getrennt (nur im Browser): Gäste 'ai_wish', angemeldete 'ai_wish_<Konto-ID>'.
+  // Die Konto-ID steht in der Supabase-Sitzung (ai_auth, siehe account.js).
+  function wishKey() {
+    try { var s = JSON.parse(localStorage.getItem('ai_auth') || 'null'); var id = s && s.user && s.user.id; if (id && /^[0-9a-f-]{36}$/i.test(id)) { return 'ai_wish_' + id; } } catch (e) { /* ohne Speicher: Gastliste */ }
+    return 'ai_wish';
+  }
+  var WISH_KEY = wishKey();
+  var wishes = store(WISH_KEY) || [];
   function syncWish() {
     $$('[data-wish]').forEach(function (b) {
       var on = wishes.indexOf(b.dataset.wish) > -1; b.setAttribute('aria-pressed', String(on));
@@ -172,7 +179,7 @@
   function toggleWish(id) {
     var i = wishes.indexOf(id); var p = byId(id); var nm = p ? p.name : 'Artikel';
     if (i > -1) { wishes.splice(i, 1); toast(nm + ' von der Wunschliste entfernt', 'bi-info-circle-fill'); } else { wishes.push(id); toast(nm + ' zur Wunschliste hinzugefügt', 'bi-heart-fill'); }
-    store('ai_wish', wishes); syncWish();
+    store(WISH_KEY, wishes); syncWish();
   }
   function cardsFromTemplate(ids) {
     var tpl = $('#card-tpl'); if (!tpl) { return []; }
