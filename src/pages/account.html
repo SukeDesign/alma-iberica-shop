@@ -2,17 +2,67 @@
   <div class="container pt-3 pb-5">
     <nav aria-label="Brotkrümelnavigation"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.html">Start</a></li><li class="breadcrumb-item active" aria-current="page">Mein Konto</li></ol></nav>
     <h1 class="mb-4">Mein Konto</h1>
-    <div class="row g-4">
+
+    <!-- Meldungen (Screenreader werden informiert) -->
+    <div id="acc-status" role="status" aria-live="polite" class="mb-3"></div>
+
+    <!-- 1) Besucher: Anmelden / Registrieren -->
+    <div class="row g-4" id="acc-guest">
       <div class="col-md-6"><section class="buy-box" aria-labelledby="login-title"><h2 class="h4" id="login-title">Anmelden</h2>
-        <form novalidate><div class="mb-3"><label class="form-label" for="l-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="l-mail" autocomplete="username" required></div>
+        <form id="form-login"><div class="mb-3"><label class="form-label" for="l-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="l-mail" autocomplete="username" required></div>
         <div class="mb-3"><label class="form-label" for="l-pw">Passwort <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="l-pw" autocomplete="current-password" required></div>
         <button class="btn btn-primary" type="submit">Anmelden</button> <a class="ms-2" href="contact.html">Passwort vergessen?</a></form></section></div>
       <div class="col-md-6"><section class="buy-box buy-box-grey" aria-labelledby="reg-title"><h2 class="h4" id="reg-title">Neu registrieren</h2>
-        <form novalidate><div class="mb-3"><label class="form-label" for="r-name">Name <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="r-name" autocomplete="name" required></div>
+        <form id="form-register"><div class="row g-3 mb-3"><div class="col-sm-6"><label class="form-label" for="r-first">Vorname <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="r-first" autocomplete="given-name" maxlength="100" required></div>
+        <div class="col-sm-6"><label class="form-label" for="r-last">Nachname <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="r-last" autocomplete="family-name" maxlength="100" required></div></div>
         <div class="mb-3"><label class="form-label" for="r-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="r-mail" autocomplete="email" required></div>
         <div class="mb-3"><label class="form-label" for="r-pw">Passwort (mind. 8 Zeichen) <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="r-pw" autocomplete="new-password" minlength="8" required></div>
-        <button class="btn btn-primary" type="submit">Konto erstellen</button></form></section></div>
+        <button class="btn btn-primary" type="submit">Konto erstellen</button>
+        <p class="small mt-3 mb-0">Mit der Registrierung gelten die <a href="privacy.html">Datenschutzhinweise</a>. Nach dem Anmelden speichert Ihr Browser ein Sitzungs-Token (technisch notwendig).</p></form></section></div>
     </div>
+
+    <!-- 2) Angemeldet: Mein Konto -->
+    <div id="acc-user" hidden>
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div><h2 class="h3 mb-1" id="user-greeting">Hallo!</h2><p class="mb-0" id="user-mail"></p></div>
+        <button class="btn btn-outline-dark" type="button" id="btn-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Abmelden</button>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-7"><section class="buy-box" aria-labelledby="prof-title"><h2 class="h4" id="prof-title">Meine Daten</h2>
+          <form id="form-profile">
+            <div class="row g-3">
+              <div class="col-sm-6"><label class="form-label" for="p-first">Vorname</label><input class="form-control" id="p-first" autocomplete="given-name" maxlength="100"></div>
+              <div class="col-sm-6"><label class="form-label" for="p-last">Nachname</label><input class="form-control" id="p-last" autocomplete="family-name" maxlength="100"></div>
+              <div class="col-12"><label class="form-label" for="p-street">Straße und Hausnummer</label><input class="form-control" id="p-street" autocomplete="street-address" maxlength="200"></div>
+              <div class="col-sm-4"><label class="form-label" for="p-zip">PLZ</label><input class="form-control" id="p-zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-describedby="p-zip-hint"><div class="form-text" id="p-zip-hint">5 Ziffern oder leer lassen</div></div>
+              <div class="col-sm-8"><label class="form-label" for="p-city">Ort</label><input class="form-control" id="p-city" autocomplete="address-level2" maxlength="100"></div>
+            </div>
+            <button class="btn btn-primary mt-3" type="submit">Speichern</button>
+          </form></section></div>
+        <div class="col-lg-5"><section class="buy-box buy-box-grey" aria-labelledby="stat-title"><h2 class="h4" id="stat-title">Mein Status</h2>
+          <dl class="mb-0" id="user-facts"></dl></section></div>
+      </div>
+      <section class="mt-4" aria-labelledby="ord-title"><h2 class="h3 mb-3" id="ord-title">Meine Bestellungen</h2><div id="user-orders"></div></section>
+    </div>
+
+    <!-- 3) Nur Admin: Verwaltung. Gesichert ist das in der Datenbank (RLS), nicht durch das Ausblenden hier. -->
+    <section class="mt-5" id="acc-admin" aria-labelledby="adm-title" hidden>
+      <h2 class="h3 mb-1" id="adm-title">Verwaltung</h2>
+      <p class="mb-3">Nur für Administratoren sichtbar. Die Zugriffsrechte prüft die Datenbank bei jeder Anfrage.</p>
+      <ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-cust" data-bs-toggle="tab" data-bs-target="#pane-cust" type="button" role="tab" aria-controls="pane-cust" aria-selected="true">Kunden</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-ord" data-bs-toggle="tab" data-bs-target="#pane-ord" type="button" role="tab" aria-controls="pane-ord" aria-selected="false">Bestellungen</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-prod" data-bs-toggle="tab" data-bs-target="#pane-prod" type="button" role="tab" aria-controls="pane-prod" aria-selected="false">Produkte</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-low" data-bs-toggle="tab" data-bs-target="#pane-low" type="button" role="tab" aria-controls="pane-low" aria-selected="false">Nachbestellen</button></li>
+      </ul>
+      <div class="tab-content pt-3">
+        <div class="tab-pane fade show active" id="pane-cust" role="tabpanel" aria-labelledby="tab-cust" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-ord" role="tabpanel" aria-labelledby="tab-ord" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-prod" role="tabpanel" aria-labelledby="tab-prod" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-low" role="tabpanel" aria-labelledby="tab-low" tabindex="0"></div>
+      </div>
+    </section>
+
     <section class="mt-5" id="wishlist" aria-labelledby="wl-title"><h2 id="wl-title" class="h3 mb-3">Wunschliste</h2>
       <div class="row row-cols-2 row-cols-md-4 g-3" data-wishlist><p class="col-12" data-wishlist-empty>Ihre Wunschliste ist leer. Klicken Sie bei einem Produkt auf das Herz.</p></div></section>
   </div>
