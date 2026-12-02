@@ -19,7 +19,7 @@
   'use strict';
   var CFG = window.AI_SUPABASE;
   var PRODUCTS = window.AI_PRODUCTS || [];
-  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description';
+  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens';
   var TIMEOUT_MS = 5000;
   var state = 'loading';   // loading | ok | error
 
@@ -97,7 +97,7 @@
     rows.forEach(function (r) {
       var price = r.price_cents / 100;
       byId[r.id] = {
-        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '',
+        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '', allergens: r.allergens || '', weight: r.amount ? (r.unit === 'l' ? (r.amount >= 1000 ? r.amount / 1000 + ' l' : r.amount + ' ml') : (r.amount >= 1000 ? r.amount / 1000 + ' kg' : r.amount + ' g')) : '',
         base: eur(price / r.amount * 1000) + ' / ' + r.unit
       };
     });
@@ -134,6 +134,8 @@
         setText(pdp, '[data-pdp-price]', eur(d.price)); setText(document, '[data-pdp-price-sticky]', eur(d.price));
         setText(pdp, '[data-pdp-base]', d.base); setText(document, '[data-pdp-crumb]', d.name);
         if (d.desc) { setText(pdp, '[data-pdp-desc]', d.desc); }
+        if (d.allergens) { setText(pdp, '[data-pdp-allergens]', d.allergens); }
+        if (d.weight) { setText(pdp, '[data-pdp-weight]', d.weight.replace('.', ',')); }
         document.title = d.name + ' | Alma Ibérica Online Shop';
         var st = $('[data-pdp-stock]', pdp); if (st) { st.textContent = ''; st.appendChild(stockNode(d.stock)); }
         $$('[data-pdp-add]').forEach(function (b) { b.dataset.add = d.id; if (d.stock === 0) { b.disabled = true; b.removeAttribute('data-db-locked'); } });
