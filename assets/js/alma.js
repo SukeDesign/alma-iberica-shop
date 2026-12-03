@@ -454,12 +454,73 @@
     };
     $$('[data-next]', co).forEach(function (b) { b.addEventListener('click', function () { if (validate(steps[step - 1])) { show(step + 1); } }); });
     $$('[data-prev]', co).forEach(function (b) { b.addEventListener('click', function () { summary.hidden = true; show(step - 1); }); });
+    /* Bestellung speichern: Datenbank-Funktion place_order (supabase/schema.sql, 4c).
+       Der Browser schickt nur Produkt-ID, Menge und Kontaktdaten. Preise, Rabatt, Versand
+       und Summe berechnet die Datenbank selbst. Auch Gäste dürfen bestellen; wer angemeldet
+       ist (Sitzung 'ai_auth' aus account.js), bekommt automatisch seinen Rabatt. */
+    var ORDER_ERR = {
+      leer: 'Ihr Warenkorb ist leer.',
+      menge: 'Eine Menge ist nicht erlaubt (1 bis 99 je Produkt, höchstens 30 Positionen).',
+      eingabe: 'Bitte prüfen Sie Ihre Angaben (Name, E-Mail-Adresse, Adresse).',
+      adresse: 'Bitte geben Sie eine vollständige Adresse mit fünfstelliger PLZ ein.',
+      zustimmung: 'Bitte bestätigen Sie AGB, Datenschutz und Widerruf.',
+      nicht_verfuegbar: 'Ein Produkt in Ihrem Warenkorb ist nicht mehr verfügbar. Bitte entfernen Sie es aus dem Warenkorb.',
+      bestand: 'Von einem Produkt ist nicht mehr genug auf Lager. Bitte verringern Sie die Menge im Warenkorb.',
+      preis_geaendert: 'Die Preise haben sich geändert. Bitte laden Sie die Seite neu und prüfen Sie Ihren Warenkorb.',
+      zu_viele_bestellungen: 'Im Moment sind sehr viele Bestellungen eingegangen. Bitte versuchen Sie es in einigen Minuten erneut.'
+    };
+    var orderClient = null, sending = false;
+    var getOrderClient = function () {
+      var C = window.AI_SUPABASE;
+      if (!C || !window.supabase || !window.supabase.createClient) { return null; }
+      if (!orderClient) { orderClient = window.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ai_auth' } }); }
+      return orderClient;
+    };
+    var orderError = function (msg) {
+      var box = $('[data-order-error]', co); if (!box) { toast(msg, 'bi-exclamation-circle-fill'); return; }
+      box.textContent = msg; box.hidden = false; box.focus();
+    };
+    var showDone = function (data) {
+      co.hidden = true; var ok = $('[data-success]'), info = $('[data-order-info]', ok);
+      if (info && data) { info.textContent = 'Vielen Dank! Ihre Bestellung Nr. ' + data.order_id + ' (Summe ' + eur(data.total_cents / 100) + ') wurde gespeichert. Das ist ein Prototyp: Es wurde keine Zahlung ausgelöst und nichts versendet.'; }
+      ok.hidden = false; ok.tabIndex = -1; ok.focus(); cart.clear();
+    };
     co.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (sending) { return; }
       if (!cart.items.length) { toast('Ihr Warenkorb ist leer.', 'bi-exclamation-circle-fill'); return; }
       if (!validate(steps[2])) { return; }
-      var btn = $('button[type=submit]', co); btn.classList.add('is-loading');
-      setTimeout(function () { btn.classList.remove('is-loading'); co.hidden = true; var ok = $('[data-success]'); ok.hidden = false; ok.tabIndex = -1; ok.focus(); cart.clear(); }, 700);
+      var f = new FormData(co), box = $('[data-order-error]', co); if (box) { box.hidden = true; }
+      if (f.get('website')) { showDone(null); return; }           // Honeypot: nur Bots füllen das Feld aus
+      var gifts = cart.items.filter(function (x) { return String(x.id).indexOf('x-') === 0; });
+      if (gifts.length) { orderError('Diese Artikel können noch nicht online bestellt werden: ' + gifts.map(function (x) { return x.name; }).join(', ') + '. Bitte entfernen Sie sie aus dem Warenkorb.'); return; }
+      var client = getOrderClient();
+      if (!client) { orderError('Die Bestellung ist gerade nicht möglich (keine Verbindung zur Datenbank). Bitte laden Sie die Seite neu.'); return; }
+      cart.items.forEach(function (x) { var p = byId(x.id); if (p) { x.price = p.price; x.cool = !!p.cool; } });   // aktuelle Preise aus der Datenbank
+      cart.save(); render();
+      var btn = $('button[type=submit]', co), pickup = f.get('lieferart') === 'abholung';
+      var done = function () { sending = false; btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy'); };
+      sending = true; btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
+      client.auth.getSession().then(function (s) {
+        // Erwartete Summe nur für Gäste: Angemeldete bekommen ggf. Rabatt, den der Warenkorb nicht kennt.
+        var guest = !(s && s.data && s.data.session);
+        return client.rpc('place_order', {
+          p_delivery_mode: pickup ? 'abholung' : 'versand',
+          p_email: String(f.get('email') || '').trim(),
+          p_first_name: String(f.get('vorname') || '').trim(),
+          p_last_name: String(f.get('nachname') || '').trim(),
+          p_street: pickup ? '' : String(f.get('strasse') || '').trim(),
+          p_postal_code: pickup ? '' : String(f.get('plz') || '').trim(),
+          p_city: pickup ? '' : String(f.get('ort') || '').trim(),
+          p_terms: !!f.get('agb'),
+          p_items: cart.items.map(function (x) { return { product_id: x.id, quantity: x.qty }; }),
+          p_expected_total_cents: guest ? Math.round((cart.subtotal() + cart.shipping()) * 100) : null
+        });
+      }).then(function (r) {
+        done();
+        if (r.error) { orderError(ORDER_ERR[String(r.error.message || '').trim()] || 'Die Bestellung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.'); return; }
+        showDone(r.data);
+      }, function () { done(); orderError('Keine Verbindung zur Datenbank. Bitte versuchen Sie es später erneut.'); });
     });
     $$('[data-express]').forEach(function (b) { b.addEventListener('click', function () { toast(b.dataset.express + ' ist im Prototyp nicht angebunden.', 'bi-info-circle-fill'); }); });
   }

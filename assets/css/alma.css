@@ -100,6 +100,8 @@ img { max-width: 100%; height: auto; }
 .btn-light-ai { --bs-btn-bg: var(--c-white); --bs-btn-color: var(--c-vinho); --bs-btn-border-color: var(--c-white); --bs-btn-hover-bg: var(--c-vinho-tint); --bs-btn-hover-color: var(--c-vinho-dark); --bs-btn-hover-border-color: var(--c-vinho-tint); }
 .btn-black { --bs-btn-bg: var(--c-black); --bs-btn-border-color: var(--c-black); --bs-btn-color: var(--c-white); --bs-btn-hover-bg: var(--c-gray); --bs-btn-hover-border-color: var(--c-gray); --bs-btn-hover-color: var(--c-white); --bs-btn-active-bg: var(--c-gray); --bs-btn-active-border-color: var(--c-gray); --bs-btn-active-color: var(--c-white); }
 .btn-icon { padding: 0; width: 44px; height: 44px; }
+/* Honeypot-Feld im Checkout: für Menschen und Screenreader unsichtbar (aria-hidden, kein Tab-Stopp) */
+.ai-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .btn.is-loading { pointer-events: none; opacity: .85; }
 .btn.is-loading .btn-label { visibility: hidden; position: absolute; }
 .form-control, .form-select { min-height: 44px; border-radius: var(--ai-radius-btn); color: var(--c-ink); }

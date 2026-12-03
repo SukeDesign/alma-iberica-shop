@@ -87,6 +87,9 @@
     if (/rate limit|too many/i.test(m) || err && err.status === 429) { return 'Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut.'; }
     if (/password/i.test(m) && /(short|least|weak|characters)/i.test(m)) { return 'Das Passwort ist zu schwach oder zu kurz (mindestens 8 Zeichen).'; }
     if (/valid email|invalid.*email|email.*invalid/i.test(m)) { return 'Diese E-Mail-Adresse wird nicht akzeptiert.'; }
+    if (/bereits_storniert/.test(m)) { return 'Diese Bestellung ist schon storniert und kann nicht wieder geöffnet werden.'; }
+    if (/nicht_stornierbar/.test(m)) { return 'Nur eingegangene Bestellungen können storniert werden.'; }
+    if (/storno_nur_ueber_funktion/.test(m)) { return 'Stornieren geht nur mit der Storno-Funktion (Bestand wird zurückgebucht).'; }
     if (c === '42501') { return 'Dafür fehlt die Berechtigung.'; }
     if (/network|fetch/i.test(m)) { return 'Keine Verbindung zur Datenbank. Bitte später erneut versuchen.'; }
     return 'Das hat nicht geklappt. Bitte versuche es erneut.';
@@ -259,10 +262,15 @@
           var b = h('button', { class: 'btn btn-outline-dark', type: 'button', text: 'Speichern' });
           b.addEventListener('click', function () {
             busy(b, true);
-            client.from('orders').update({ status: st.value }).eq('id', o.id).select('id').then(function (x) {
+            // Storno nur über die Funktion: Sie bucht den Bestand zurück (der Status-Trigger erlaubt es sonst nicht).
+            var req = (st.value === 'storniert' && o.status !== 'storniert')
+              ? client.rpc('admin_cancel_order', { p_order_id: o.id }).then(function (x) { return { error: x.error, data: x.error ? null : [1] }; })
+              : client.from('orders').update({ status: st.value }).eq('id', o.id).select('id');
+            req.then(function (x) {
               busy(b, false);
               var ok = !x.error && x.data && x.data.length;
-              say(ok ? 'Bestellung #' + o.id + ' ist jetzt „' + ORDER_STATUS[st.value] + '“.' : nice(x.error || {}), ok ? 'success' : 'danger');
+              if (ok) { o.status = st.value; }
+              say(ok ? 'Bestellung #' + o.id + ' ist jetzt „' + ORDER_STATUS[st.value] + '“.' + (st.value === 'storniert' ? ' Der Bestand wurde zurückgebucht.' : '') : nice(x.error || {}), ok ? 'success' : 'danger');
             });
           });
           return ['#' + o.id, date(o.created_at), o.first_name + ' ' + o.last_name + ' (' + o.email + ')', DELIVERY[o.delivery_mode], eur(o.total_cents), st, b];
