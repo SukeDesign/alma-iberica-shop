@@ -298,14 +298,13 @@
       if (res[0].error) { return failBox(pane, res[0].error); }
       var discounts = [['', 'kein Rabatt']].concat((res[1].data || []).map(function (d) { return [d.id, d.name + ' (' + d.percent + ' %)']; }));
       var stati = Object.keys(STATUS).map(function (k) { return [k, STATUS[k]]; });
+      // nur Kundenkonten; Admins und Mitarbeiter stehen im Reiter „Mitarbeiter“
+      var custs = res[0].data.filter(function (p) { return p.role === 'kunde'; });
       clear(pane);
-      pane.appendChild(h('p', { text: res[0].data.length + ' Konten. Die E-Mail-Adresse liegt nur im Login-System und wird hier bewusst nicht angezeigt.' }));
-      pane.appendChild(table('Kunden', ['Name', 'Rolle', 'Seit', 'Status', 'Rabatt', 'Aktion'], res[0].data.map(function (p) {
+      pane.appendChild(h('p', { text: custs.length + (custs.length === 1 ? ' Kundenkonto' : ' Kundenkonten') + '. Die E-Mail-Adresse liegt nur im Login-System und wird hier bewusst nicht angezeigt. Admins und Mitarbeiter stehen im Reiter „Mitarbeiter“.' }));
+      if (!custs.length) { return; }
+      pane.appendChild(table('Kunden', ['Name', 'Seit', 'Status', 'Rabatt', 'Aktion'], custs.map(function (p) {
         var name = personName(p);
-        if (p.role !== 'kunde') {
-          // für Admins und Mitarbeiter gibt es keinen Kundenstatus und keinen Rabatt
-          return [name, ROLE[p.role] || p.role, day(p.created_at), na(), na(), na()];
-        }
         var st = select('Kundenstatus von ' + name, stati, p.customer_status);
         var di = select('Rabatt von ' + name, discounts, p.discount_id == null ? '' : p.discount_id);
         var b = btn('Speichern');
@@ -317,7 +316,7 @@
             if (!r.error) { adminLog(); }
           });
         });
-        return [name, ROLE[p.role] || p.role, day(p.created_at), st, di, b];
+        return [name, day(p.created_at), st, di, b];
       })));
     });
   }
@@ -333,10 +332,36 @@
       if (res[1].error) { return failBox(pane, res[1].error); }
       var permsOf = {};
       res[1].data.forEach(function (s) { (permsOf[s.profile_id] = permsOf[s.profile_id] || []).push(s.permission); });
+      // Tabelle nur mit Admins und Mitarbeitern; Kunden stehen im Reiter „Kunden“
+      var staff = res[0].data.filter(function (p) { return p.role === 'admin' || p.role === 'mitarbeiter'; });
+      var custs = res[0].data.filter(function (p) { return p.role === 'kunde'; });
       clear(pane);
-      pane.appendChild(h('p', { text: 'So wird jemand Mitarbeiter: Die Person registriert sich im Shop mit eigenem Konto. Danach hier „Mitarbeiter“ wählen, Rechte anhaken und speichern. Zurück auf „Kunde“ entzieht alle Rechte. Admins werden nur im SQL Editor ernannt; die eigene Rolle lässt sich nicht ändern.' }));
+      pane.appendChild(h('p', { text: 'So wird jemand Mitarbeiter: Die Person registriert sich im Shop mit eigenem Konto. Danach unten das Kundenkonto auswählen und ernennen, anschließend in der Tabelle Rechte anhaken und speichern. Zurück auf „Kunde“ entzieht alle Rechte. Admins werden nur im SQL Editor ernannt; die eigene Rolle lässt sich nicht ändern.' }));
+
+      // Kundenkonto zum Mitarbeiter ernennen (startet ohne Rechte)
+      if (custs.length) {
+        var pick = select('Kundenkonto zum Mitarbeiter ernennen', [['', 'Kundenkonto wählen …']].concat(custs.map(function (p) { return [p.id, personName(p)]; })), '');
+        pick.id = 'staff-pick';
+        var add = btn('Zum Mitarbeiter ernennen');
+        add.addEventListener('click', function () {
+          if (!pick.value) { say('Bitte zuerst ein Kundenkonto wählen.', 'warning'); pick.focus(); return; }
+          var who = pick.options[pick.selectedIndex].textContent;
+          busy(add, true);
+          client.rpc('admin_set_staff', { p_profile_id: pick.value, p_role: 'mitarbeiter', p_permissions: [] }).then(function (r) {
+            busy(add, false);
+            if (r.error) { say(nice(r.error), 'danger'); return; }
+            say(who + ' ist jetzt Mitarbeiter (noch ohne Rechte). Rechte bitte in der Tabelle anhaken und speichern.', 'success');
+            adminCustomers(); adminStaff(); adminLog();
+          });
+        });
+        pane.appendChild(h('div', { class: 'd-flex flex-wrap align-items-end gap-2 mb-4' }, [
+          h('div', {}, [h('label', { class: 'form-label', for: 'staff-pick', text: 'Kundenkonto zum Mitarbeiter ernennen' }), pick]),
+          add
+        ]));
+      }
+
       var roles = [['kunde', 'Kunde'], ['mitarbeiter', 'Mitarbeiter']];
-      pane.appendChild(table('Mitarbeiter und Rechte', ['Name', 'Seit', 'Rolle', 'Rechte', 'Aktion'], res[0].data.map(function (p) {
+      pane.appendChild(table('Mitarbeiter und Rechte', ['Name', 'Seit', 'Rolle', 'Rechte', 'Aktion'], staff.map(function (p) {
         var name = personName(p);
         if (p.role === 'admin') {
           return [name + (p.id === current ? ' (du)' : ''), day(p.created_at), 'Administrator', 'alle Rechte', na()];
