@@ -132,6 +132,7 @@
 
   function showGuest() {
     current = null; guest.hidden = false; user.hidden = true; admin.hidden = true;
+    $('#wishlist').hidden = false;
     ['#pane-cust', '#pane-ord', '#pane-prod', '#pane-low'].forEach(function (s) { clear($(s)); });
   }
 
@@ -145,9 +146,10 @@
       .eq('id', session.user.id).maybeSingle().then(function (r) {
         if (r.error || !r.data) { say('Dein Profil konnte nicht geladen werden.', 'danger'); return; }
         renderProfile(r.data);
-        // Admin bestellt nicht selbst: Bereich "Meine Bestellungen" ausblenden
+        // Admin bestellt nicht selbst: "Meine Bestellungen" und Wunschliste ausblenden
         var isAdmin = r.data.role === 'admin';
         $('#ord-title').closest('section').hidden = isAdmin;
+        $('#wishlist').hidden = isAdmin;
         if (isAdmin) { admin.hidden = false; loadAdmin(); } else { loadOrders(); }
       });
   }
