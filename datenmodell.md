@@ -38,6 +38,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Lagerverlauf | `reorder_level` reicht | kein `stock_movements` |
 | Versandwerte in einer Tabelle | **später** | bleiben vorerst in `build.py` |
 | Gäste | Daten werden gespeichert und für die Steuererklärung aufbewahrt | `orders`, siehe Abschnitt 11 |
+| Wie bestellt ein Gast, ohne dass Tabellen offen sind? | **Nur über die Funktion `place_order`**; Besucher bekommen kein Schreibrecht auf Tabellen. Missbrauchsschutz durch Limits (4.10a) | `orders.subtotal_cents`, `orders.terms_accepted_at`; Funktionen `place_order`, `admin_cancel_order` |
 | Bestellnummer | fortlaufend **ab 1** | `orders.id` startet bei 1 |
 | CMS | noch offen, wahrscheinlich Winter CMS oder WordPress | siehe Abschnitt 7 |
 
@@ -183,13 +184,15 @@ Bewusst **nicht** gespeichert: Geburtsdatum, Telefonnummer, Passwort (Datenminim
 | `customer_id` | uuid | **darf leer sein (Gastbestellung)**; Fremdschlüssel → `profiles.id`, beim Löschen des Profils **leeren** | Mia |
 | `status` | text | erlaubt: `eingegangen`, `versendet`, `storniert`; Standard `eingegangen` | `eingegangen` |
 | `delivery_mode` | text | erlaubt: `versand`, `abholung` (wie `cart.mode` im Shop) | `versand` |
-| `email` | text | Pflicht (Bestätigung, auch bei Gästen) | mia@example.org |
+| `email` | text | Pflicht (Bestätigung, auch bei Gästen); Länge 3 bis 254 und grobes E-Mail-Format (`^[^@\s]+@[^@\s]+\.[^@\s]+$`) | mia@example.org |
 | `first_name`, `last_name` | text | Pflicht; **Stand zum Bestellzeitpunkt** | Mia, Beispiel |
 | `street`, `postal_code`, `city` | text | Pflicht bei `versand`, bei `abholung` leer erlaubt; PLZ genau fünf Ziffern; **Stand zum Bestellzeitpunkt** | Musterweg 1, 01099, Dresden |
+| `subtotal_cents` | integer | Pflicht, mindestens 0; **Warenwert vor Rabatt** (Summe Menge × Preis) zum Bestellzeitpunkt | `4870` |
 | `discount_percent` | integer | Pflicht, Standard 0, 0 bis 100; **Rabatt in Prozent zum Bestellzeitpunkt** (aus dem Profil, bei Gästen 0) | `0` |
 | `discount_cents` | integer | Pflicht, Standard 0, mindestens 0; Rabattbetrag zum Bestellzeitpunkt | `0` |
 | `shipping_cents` | integer | Pflicht, mindestens 0; Versand inkl. Kühlaufschlag zum Bestellzeitpunkt | `590` |
-| `total_cents` | integer | Pflicht; Warenwert minus Rabatt plus Versand | `5460` |
+| `total_cents` | integer | Pflicht; Warenwert minus Rabatt plus Versand. **Prüfregel:** `total_cents = subtotal_cents − discount_cents + shipping_cents` | `5460` |
+| `terms_accepted_at` | timestamptz | Pflicht; Zeitpunkt, an dem AGB, Widerrufsbelehrung und Datenschutzhinweis bestätigt wurden (Nachweis, gerade bei Gästen). Die Funktion setzt ihn, der Browser schickt nur „ja“ | automatisch |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
 
 Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus dem Profil vorbelegt) in die Bestellung **kopiert**. Das ist keine unnötige Doppelung, sondern wie der Preis ein Wert zum Kaufzeitpunkt. Auch Gastbestellungen werden vollständig gespeichert und aufbewahrt, weil die Daten für die Steuererklärung gebraucht werden (siehe Abschnitt 11). Der Rabatt wird wie Preis und Adresse **zum Bestellzeitpunkt festgehalten**: Ändert der Admin später den Rabatt eines Kunden, bleiben alte Bestellungen unverändert.
@@ -209,16 +212,45 @@ Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus de
 
 ### 4.10 Bestellablauf und Lager („ganz oder gar nicht“)
 
-Die Bestellung läuft später über **eine Datenbank-Funktion** in einem Zug:
+Die Bestellung läuft über **eine Datenbank-Funktion `place_order`** in einem Zug. Sie ist der **einzige Weg**, eine Bestellung anzulegen, für Gäste und für angemeldete Kunden. Niemand bekommt Schreibrecht auf `orders`, `order_items` oder `products` (siehe Abschnitt 10).
 
-1. Preise und Bestand aus `products` lesen (**nicht** aus dem Browser).
-2. Rabatt aus dem Profil lesen (bei Gästen 0 %) und rechnen: Warenwert = Summe aus Menge × Preis; Rabatt = Warenwert × Prozent ÷ 100, auf ganze Cent gerundet; Warenwert nach Rabatt = Warenwert − Rabatt.
-3. Versand auf Grundlage des Warenwerts **nach Rabatt**: ab 69 € gratis, sonst 5,90 €; Kühlaufschlag 4,90 € bei Kühlware (auch bei Gratisversand); Abholung 0 €. Summe = Warenwert nach Rabatt + Versand.
-4. Bestellung und Positionen speichern, Name, Adresse und Rabatt festhalten.
-5. `stock` um die bestellte Menge verringern (bei Sets: Bestand der enthaltenen Produkte).
-6. Reicht der Bestand nicht (`stock` würde unter 0), wird **die ganze Bestellung abgelehnt**.
+**Was der Browser schicken darf:** Lieferart, E-Mail, Vor- und Nachname, Straße / PLZ / Ort, Zustimmung (ja/nein), die Positionen als Liste aus Produkt-ID und Menge und optional die **erwartete Summe** (um geänderte Preise zu erkennen). **Nie** vom Browser: Preise, Rabatt, Versand, Summe, Kunden-ID.
+
+**Ablauf:**
+
+0. **Eingabe prüfen:** Warenkorb nicht leer, höchstens 30 Positionen, Menge je Position 1 bis 99, keine Produkt-ID doppelt; Pflichtfelder, Längen, E-Mail-Format, PLZ aus fünf Ziffern, bei Versand vollständige Adresse; Zustimmung muss „ja“ sein. Dann die **Obergrenzen gegen Missbrauch** prüfen (siehe 4.10a).
+1. Preise und Bestand aus `products` lesen (**nicht** aus dem Browser). Nur aktive Produkte sind bestellbar. Die betroffenen Zeilen werden in fester Reihenfolge gesperrt, damit zwei gleichzeitige Bestellungen nicht denselben Bestand verbrauchen.
+2. Rabatt aus dem Profil lesen und rechnen. Die Kunden-ID kommt aus dem Login (`auth.uid()`), nicht aus den Angaben; **Gäste bekommen 0 %**. Warenwert = Summe aus Menge × Preis; Rabatt = Warenwert × Prozent ÷ 100, auf ganze Cent gerundet; Warenwert nach Rabatt = Warenwert − Rabatt.
+3. Versand auf Grundlage des Warenwerts **nach Rabatt**: ab 69 € gratis, sonst 5,90 €; Kühlaufschlag 4,90 € bei Kühlware (auch bei Gratisversand); Abholung 0 €. Summe = Warenwert nach Rabatt + Versand. Weicht die Summe von der erwarteten Summe des Browsers ab, wird **nichts gespeichert** (Fehler `preis_geaendert`), der Shop zeigt die neue Summe.
+4. Bestellung und Positionen speichern, Name, Adresse, Rabatt, Warenwert und Zeitpunkt der Zustimmung festhalten.
+5. `stock` um die bestellte Menge verringern (bei Sets: Bestand der enthaltenen Produkte × Menge).
+6. Reicht der Bestand nicht (`stock` würde unter 0), wird **die ganze Bestellung abgelehnt** (Fehler `bestand`).
+
+**Rückgabe:** nur Bestellnummer und Summe in Cent. Keine Namen, Adressen oder E-Mail-Adressen; Gäste können Bestellungen nicht lesen.
+
+**Fehlercodes** (damit der Shop deutsche Meldungen zeigen kann, ohne Datenbankdetails preiszugeben): `leer`, `menge`, `adresse`, `eingabe`, `zustimmung`, `nicht_verfuegbar`, `bestand`, `preis_geaendert`, `zu_viele_bestellungen`.
 
 Beispiel zur Versandgrenze: Warenwert 72,00 €, Rabatt 10 % = 7,20 €, nach Rabatt 64,80 €. Das liegt unter 69 €, also fallen 5,90 € Versand an.
+
+**Versandwerte (69 €, 5,90 €, 4,90 €)** stehen in der Funktion als benannte Konstanten **und** in `build.py` (`BRAND`). Beide Stellen müssen übereinstimmen, bis die Werte in einer Tabelle `shop_settings` liegen (siehe Abschnitt 14).
+
+#### 4.10a Schutz vor Missbrauch
+
+Eine Gastbestellung braucht kein Konto und hier **keine Zahlung**. Das Hauptrisiko: Ein Programm schickt massenhaft erfundene Bestellungen und leert damit den Lagerbestand.
+
+| Maßnahme | Wirkung | Grenze |
+|---|---|---|
+| Nur die Funktion darf schreiben, kein Tabellenrecht für Besucher | Niemand kann Preise, Rabatt, Status oder Bestand selbst setzen | – |
+| Alles Berechnete kommt aus der Datenbank | Manipulierte Preise im Browser sind wirkungslos | – |
+| Obergrenzen je Bestellung: höchstens 30 Positionen, Menge 1 bis 99 | Begrenzt den Schaden einer einzelnen Bestellung | – |
+| Limit je E-Mail-Adresse: höchstens 3 Bestellungen pro Stunde | Bremst Wiederholungen mit derselben Adresse | Wechselnde Adressen umgehen es |
+| Gesamtlimit: höchstens 30 Bestellungen je 10 Minuten | Bremst einen Massenangriff | Trifft im Angriff auch echte Kunden |
+| Storno stellt den Bestand wieder her (`admin_cancel_order`) | Fake-Bestellungen leeren das Lager nicht dauerhaft | Der Admin muss sie erkennen |
+| Browser: Doppelklick-Sperre und verstecktes Feld (Honeypot) | Verhindert versehentliche Doppelbestellungen, hält einfache Programme ab | Nur Komfort, **kein Schutz** (Browser-Code ist änderbar) |
+
+**Ehrlich:** Die Funktion sieht die IP-Adresse nicht; die Limits sind eine Bremse, keine Mauer. Echten Schutz bringen erst eine **Bot-Prüfung (Captcha)** und/oder die **Bezahlung vor der Bestätigung**. Beides ist für den Kurs bewusst **nicht** Teil des Modells und gehört in den echten Shop (siehe Abschnitt 14).
+
+**Stornierung:** Setzt der Admin eine Bestellung auf `storniert`, geht das über die Funktion `admin_cancel_order` (nur für Admins). Sie ändert den Status **und** bucht den Bestand zurück (bei Sets die enthaltenen Produkte). Storno ist nur aus dem Status `eingegangen` möglich (bei bereits versendeter Ware wird der Bestand nicht zurückgebucht). Eine stornierte Bestellung kann weder erneut storniert noch wieder geöffnet werden; ein Trigger in der Datenbank erlaubt den Status `storniert` ausschließlich über diese Funktion, damit der Bestand nie vergessen wird. Grenze: Bei Sets wird nach der **aktuellen** Zusammensetzung des Korbs zurückgebucht.
 
 **Nachbestellen:** Die Verwaltung bekommt eine Liste der Produkte mit `stock` ≤ `reorder_level` (im Admin-Bereich bzw. CMS). Ein Verlaufsprotokoll der Lagerbewegungen gibt es bewusst nicht; `reorder_level` reicht.
 
@@ -310,10 +342,12 @@ erDiagram
         text street
         text postal_code
         text city
+        integer subtotal_cents
         integer discount_percent
         integer discount_cents
         integer shipping_cents
         integer total_cents
+        timestamptz terms_accepted_at
         timestamptz created_at
     }
     ORDER_ITEMS {
@@ -447,12 +481,14 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `products`, `bundle_items` | aktive lesen | aktive lesen | alle lesen, anlegen, ändern |
 | `images`, `product_images` | lesen | lesen | lesen, anlegen, ändern |
 | `profiles` | – | eigenes lesen und ändern, **ohne Rolle, Status und Rabatt** | alle lesen, Status und Rabatt zuweisen |
-| `orders` | **anlegen** nur über die Bestell-Funktion, nicht lesen | eigene lesen; anlegen nur über die Bestell-Funktion | alle lesen, Status ändern |
+| `orders` | **anlegen** nur über `place_order` (4.10), nie direkt schreiben, nie lesen | eigene lesen; anlegen nur über `place_order` | alle lesen; Status nur über `admin_cancel_order` bzw. Status-Update |
 | `order_items` | wie `orders` (nur mit der Bestellung) | eigene lesen | alle lesen |
 | `discounts` | – | nur den eigenen Rabatt (über das Profil) | lesen, anlegen, ändern |
 | `reviews` | freigegebene lesen | freigegebene lesen | alle lesen, anlegen, ändern, freigeben |
 
-`stock` ändert niemand direkt, nur die Bestell-Funktion und der Admin (Wareneingang).
+`stock` ändert niemand direkt, nur die Funktionen `place_order` (Verkauf) und `admin_cancel_order` (Storno) sowie der Admin (Wareneingang).
+
+**Funktionen mit Recht „ausführen“:** `place_order` darf jeder aufrufen (Besucher und Kunden), `admin_cancel_order`, `admin_set_customer` und `admin_low_stock` nur Angemeldete, und sie prüfen die Admin-Rolle zusätzlich selbst.
 
 `reorder_level` (Meldebestand) ist intern: Besucher und Kunden dürfen die Spalte nicht lesen (Spaltenrecht auf `products`). Der Admin sieht die Nachbestell-Liste über die Funktion `admin_low_stock()`. Die Website fragt `products` deshalb mit Spaltennamen ab, nicht mit `select *`.
 
@@ -461,7 +497,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 ## 11. Datenschutz im Modell
 
 - **Datenminimierung:** nur Spalten, die der Shop braucht; kein Geburtsdatum, keine Telefonnummer.
-- **Gäste:** nur E-Mail, Name und Lieferadresse, nichts darüber hinaus. Die Daten werden in `orders` gespeichert.
+- **Gäste:** nur E-Mail, Name und Lieferadresse (bei Abholung ohne Adresse), nichts darüber hinaus. Die Daten werden in `orders` gespeichert, dazu der Zeitpunkt der Zustimmung (`terms_accepted_at`). Die Bestell-Funktion gibt nur Bestellnummer und Summe zurück, keine personenbezogenen Daten.
 - **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht, wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
 - **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.
@@ -574,7 +610,7 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 | 3 | **Gast** Paula Probe (`customer_id` leer, paula@example.org) | 30.11.2026 | Paula Probe, Probeweg 3, 20095 Hamburg | porto-tawny-10 2 × 2190; rioja-reserva 2 × 1650; queijo-de-cabra 1 × 750 (kühl) | 8430 | 0 | 0 + 490 = 490 | **8920** |
 | 4 | Mia (Konto) | 01.12.2026 | Mia Beispiel, Neuer Weg 5, 04109 Leipzig | geschenkkorb-lisboa 1 × 3490 | 3490 | 10 % = 349 | 590 | **3731** |
 
-(Alle Beträge in Cent. Die Summen wurden mit einem Python-Skript nachgerechnet.) Bestellung 4: 3490 − 349 = 3141 nach Rabatt, das liegt unter 6900, also 590 Versand; 3141 + 590 = 3731. Alle Bestellungen: `status` = `eingegangen`, `delivery_mode` = `versand`. Das sind 7 Positionen in 4 Bestellungen. Die Bestellung der Gästin (3) ist vollständig gespeichert, nur sie selbst hat kein Konto.
+(Alle Beträge in Cent. Die Spalte „Warenwert“ ist `subtotal_cents`; es gilt `Summe = Warenwert − Rabatt + Versand`. `terms_accepted_at` ist bei allen vier Bestellungen der Bestelltag. Die Summen wurden mit einem Python-Skript nachgerechnet.) Bestellung 4: 3490 − 349 = 3141 nach Rabatt, das liegt unter 6900, also 590 Versand; 3141 + 590 = 3731. Alle Bestellungen: `status` = `eingegangen`, `delivery_mode` = `versand`. Das sind 7 Positionen in 4 Bestellungen. Die Bestellung der Gästin (3) ist vollständig gespeichert, nur sie selbst hat kein Konto.
 
 **Wirkung auf das Lager** (Beispiel Bestellung 4): Der Korb Lisboa verringert `ginja-licor` um 1, `sardinhas-azeite` um 2, `chourico-carne` um 1 und `mel-de-portugal` um 1.
 
@@ -594,7 +630,9 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 1. **CMS:** Winter CMS oder WordPress? Davon hängt ab, wer die Daten hält (siehe Abschnitt 7).
 2. **Versandwerte** (69 €, 5,90 €, 4,90 €) in eine Tabelle `shop_settings`? Bewusst **später**.
 3. **Echte Bewertungen:** Wann werden die Demo-Spalten `rating` / `rating_count` entfernt? Sollen Kunden später auch direkt im Shop bewerten (dann `customer_id` und Bezug zur Bestellung)?
-4. **Gäste:** Sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein; die Daten sind gespeichert.
+4. **Gäste:** Sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein; die Daten sind gespeichert. Auch die Bestätigungs-E-Mail ist noch nicht gebaut (braucht einen Mail-Dienst).
+4a. **Missbrauchsschutz im echten Shop:** Bot-Prüfung (Captcha; externer Dienst, Datenschutz und Content-Security-Policy anpassen) und Bezahlung vor der Bestätigung (4.10a). Im Kurs reichen die Limits der Funktion.
+4b. **Versandwerte doppelt:** 69 €, 5,90 € und 4,90 € stehen in `place_order` und in `build.py`. Bis zur Tabelle `shop_settings` beide Stellen gleich halten.
 5. **Aufbewahrungsdauer** der Bestelldaten mit einer Steuerberatung klären (keine Rechtsberatung) und in der Datenschutzerklärung nennen.
 6. **Bestellnummer:** fortlaufend ab 1 verrät die Anzahl der Bestellungen. Später evtl. eine zweite, öffentliche Nummer.
 7. **Rabatt:** Wechselt der Status „Neu“ automatisch zu „Standard“ (z. B. nach der ersten Bestellung) oder nur von Hand? Gilt der Rabatt auch auf reduzierte Aktionspreise?

@@ -5,7 +5,9 @@
 -- Was diese Datei tut:
 --   * legt die 11 Tabellen an (nur wenn sie fehlen),
 --   * setzt Prüfregeln, Rechte (grant) und Zugriffsregeln (RLS),
---   * legt den Trigger an, der bei der Registrierung das Profil erzeugt.
+--   * legt den Trigger an, der bei der Registrierung das Profil erzeugt,
+--   * legt die Bestell-Funktion place_order an (auch für Gäste) und das Storno
+--     admin_cancel_order (nur Admin).
 --
 -- Sie darf mehrfach laufen: Tabellen werden nie gelöscht oder geleert,
 -- nur Regeln, Rechte und Funktionen werden neu gesetzt.
@@ -134,10 +136,14 @@ create table if not exists public.orders (
   street           text not null default '' check (length(street) <= 200),
   postal_code      text not null default '' check (postal_code ~ '^([0-9]{5})?$'),
   city             text not null default '' check (length(city) <= 100),
+  -- Warenwert vor Rabatt (Wert zum Bestellzeitpunkt)
+  subtotal_cents   integer not null check (subtotal_cents >= 0),
   discount_percent integer not null default 0 check (discount_percent between 0 and 100),
   discount_cents   integer not null default 0 check (discount_cents >= 0),
   shipping_cents   integer not null check (shipping_cents >= 0),
   total_cents      integer not null check (total_cents >= 0),
+  -- Zeitpunkt der Zustimmung zu AGB, Widerruf und Datenschutz
+  terms_accepted_at timestamptz not null,
   created_at       timestamptz not null default now(),
   -- bei Versand muss die Adresse vollständig sein
   constraint orders_address_for_shipping check (
@@ -168,6 +174,29 @@ create table if not exists public.reviews (
   published   boolean not null default false,
   created_at  timestamptz not null default now()
 );
+
+-- Nachtrag an orders (für Datenbanken, die orders schon ohne diese Spalten haben:
+-- "create table if not exists" ergänzt keine Spalten). Bei einer frischen Datenbank
+-- tut dieser Block nichts Neues. Alte Zeilen werden aus vorhandenen Werten aufgefüllt.
+alter table public.orders add column if not exists subtotal_cents integer
+  check (subtotal_cents >= 0);
+update public.orders
+   set subtotal_cents = total_cents + discount_cents - shipping_cents
+ where subtotal_cents is null;
+alter table public.orders alter column subtotal_cents set not null;
+
+alter table public.orders add column if not exists terms_accepted_at timestamptz;
+update public.orders set terms_accepted_at = created_at where terms_accepted_at is null;
+alter table public.orders alter column terms_accepted_at set not null;
+
+-- Summe ist nachrechenbar; E-Mail grob im richtigen Format (not valid: alte Zeilen bleiben unberührt)
+alter table public.orders drop constraint if exists orders_total_consistent;
+alter table public.orders add constraint orders_total_consistent
+  check (total_cents = subtotal_cents - discount_cents + shipping_cents);
+
+alter table public.orders drop constraint if exists orders_email_format;
+alter table public.orders add constraint orders_email_format
+  check (email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') not valid;
 
 -- Ein Set darf nur Einzelprodukte enthalten; der Korb muss is_bundle = wahr sein.
 create or replace function public.check_bundle_item()
@@ -307,6 +336,341 @@ revoke all on function public.admin_low_stock() from public, anon;
 grant execute on function public.admin_low_stock() to authenticated;
 
 -- ---------------------------------------------------------------------
+-- 4c. Bestellung aufgeben (auch als Gast): place_order
+--     Einziger Weg, eine Bestellung anzulegen. Besucher haben kein Schreibrecht
+--     auf Tabellen, nur das Recht, diese Funktion aufzurufen (grant execute unten).
+--     Vom Browser kommen nur Lieferart, Kontaktdaten, Zustimmung und die Positionen
+--     (Produkt-ID + Menge). Preise, Rabatt, Versand, Summe und Kunden-ID berechnet
+--     die Funktion selbst. Alles läuft in einer Transaktion: Fehler = nichts gespeichert.
+--     Rückgabe: nur {order_id, total_cents}. Fehler: nur ein Code als Meldung
+--     (leer, menge, eingabe, adresse, zustimmung, nicht_verfuegbar, bestand,
+--      preis_geaendert, zu_viele_bestellungen).
+-- ---------------------------------------------------------------------
+
+create or replace function public.place_order(
+  p_delivery_mode        text,
+  p_email                text,
+  p_first_name           text,
+  p_last_name            text,
+  p_street               text,
+  p_postal_code          text,
+  p_city                 text,
+  p_terms                boolean,
+  p_items                jsonb,
+  p_expected_total_cents integer default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  -- Versandwerte in Cent. MÜSSEN zu BRAND in build.py passen (bis shop_settings kommt).
+  c_free_ship_cents constant integer := 6900;  -- ab hier kostenlos (Warenwert nach Rabatt)
+  c_ship_cents      constant integer := 590;
+  c_cool_cents      constant integer := 490;   -- Kühlaufschlag, auch bei Gratisversand
+  -- Grenzen gegen Missbrauch (siehe datenmodell.md 4.10a)
+  c_max_positions   constant integer := 30;
+  c_max_per_email_h constant integer := 3;     -- Bestellungen je E-Mail und Stunde
+  c_max_per_10min   constant integer := 30;    -- Bestellungen insgesamt je 10 Minuten
+
+  v_email    text := lower(trim(coalesce(p_email, '')));
+  v_first    text := trim(coalesce(p_first_name, ''));
+  v_last     text := trim(coalesce(p_last_name, ''));
+  v_street   text := trim(coalesce(p_street, ''));
+  v_postal   text := trim(coalesce(p_postal_code, ''));
+  v_city     text := trim(coalesce(p_city, ''));
+  v_items    jsonb;    -- [{product_id, qty}] zusammengefasst
+  v_need     jsonb;    -- [{pid, n}] Bestand, der abgebucht wird (bei Sets die Bestandteile)
+  v_subtotal bigint;
+  v_cool     boolean;
+  v_short    boolean;
+  v_customer uuid;
+  v_percent  integer;
+  v_discount integer;
+  v_shipping integer;
+  v_total    integer;
+  v_order_id bigint;
+begin
+  -- 0. Eingabe prüfen ------------------------------------------------
+  if p_delivery_mode is null or p_delivery_mode not in ('versand', 'abholung') then
+    raise exception 'eingabe';
+  end if;
+  if p_terms is distinct from true then
+    raise exception 'zustimmung';
+  end if;
+  if length(v_email) not between 3 and 254 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'eingabe';
+  end if;
+  if length(v_first) not between 1 and 100 or length(v_last) not between 1 and 100
+     or length(v_street) > 200 or length(v_city) > 100 then
+    raise exception 'eingabe';
+  end if;
+  if v_postal !~ '^([0-9]{5})?$' then
+    raise exception 'adresse';
+  end if;
+  if p_delivery_mode = 'versand' and (v_street = '' or v_city = '' or v_postal = '') then
+    raise exception 'adresse';
+  end if;
+
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'leer';
+  end if;
+  if jsonb_array_length(p_items) > c_max_positions then
+    raise exception 'menge';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_items) e
+     where not coalesce(jsonb_typeof(e -> 'product_id') = 'string'
+                        and (e ->> 'product_id') ~ '^[a-z0-9-]{1,100}$', false)
+  ) then
+    raise exception 'eingabe';
+  end if;
+  if exists (
+    select 1 from jsonb_array_elements(p_items) e
+     where not coalesce(jsonb_typeof(e -> 'quantity') = 'number'
+                        and (e ->> 'quantity') ~ '^[1-9][0-9]?$', false)
+  ) then
+    raise exception 'menge';
+  end if;
+
+  -- gleiche Produkte zusammenfassen, Summe je Produkt höchstens 99
+  select jsonb_agg(jsonb_build_object('product_id', s.product_id, 'qty', s.qty))
+    into v_items
+    from (
+      select e ->> 'product_id' as product_id,
+             sum((e ->> 'quantity')::integer)::integer as qty
+        from jsonb_array_elements(p_items) e
+       group by 1
+    ) s;
+  if exists (
+    select 1 from jsonb_to_recordset(v_items) as i(product_id text, qty integer) where i.qty > 99
+  ) then
+    raise exception 'menge';
+  end if;
+
+  -- Bremse gegen Massenbestellungen. Die Sperre schaltet gleichzeitige Bestellungen
+  -- hintereinander, damit die Zählung stimmt.
+  perform pg_advisory_xact_lock(hashtext('place_order'));
+  if (select count(*) from public.orders o
+       where lower(o.email) = v_email and o.created_at > now() - interval '1 hour') >= c_max_per_email_h
+     or (select count(*) from public.orders o
+          where o.created_at > now() - interval '10 minutes') >= c_max_per_10min then
+    raise exception 'zu_viele_bestellungen';
+  end if;
+
+  -- 1. Bestand, der abgebucht wird: Einzelprodukt = es selbst, Set = seine Bestandteile
+  select jsonb_agg(jsonb_build_object('pid', t.pid, 'n', t.n))
+    into v_need
+    from (
+      select s.pid, sum(s.n)::integer as n
+        from (
+          select p.id as pid, i.qty as n
+            from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
+            join public.products p on p.id = i.product_id and not p.is_bundle
+          union all
+          select bi.product_id, i.qty * bi.quantity
+            from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
+            join public.bundle_items bi on bi.bundle_id = i.product_id
+        ) s
+       group by s.pid
+    ) t;
+
+  -- betroffene Produktzeilen sperren (feste Reihenfolge gegen Deadlocks), erst danach prüfen
+  perform 1
+     from public.products p
+    where p.id in (select i.product_id from jsonb_to_recordset(v_items) as i(product_id text, qty integer))
+       or p.id in (select x.pid from jsonb_to_recordset(v_need) as x(pid text, n integer))
+    order by p.id
+      for update;
+
+  -- Alle Produkte müssen es geben und aktiv sein; ein Set braucht einen Inhalt.
+  if (select count(*)
+        from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
+        join public.products p on p.id = i.product_id and p.active)
+     <> jsonb_array_length(v_items) then
+    raise exception 'nicht_verfuegbar';
+  end if;
+  if exists (
+    select 1
+      from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
+      join public.products p on p.id = i.product_id and p.is_bundle
+     where not exists (select 1 from public.bundle_items bi where bi.bundle_id = p.id)
+  ) then
+    raise exception 'nicht_verfuegbar';
+  end if;
+
+  -- Preis aus der Datenbank (nie aus dem Browser)
+  select coalesce(sum(i.qty::bigint * p.price_cents), 0)
+    into v_subtotal
+    from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
+    join public.products p on p.id = i.product_id;
+
+  -- Kühlware und Bestand
+  select coalesce(bool_or(p.cool), false), coalesce(bool_or(p.stock < x.n), false)
+    into v_cool, v_short
+    from jsonb_to_recordset(v_need) as x(pid text, n integer)
+    join public.products p on p.id = x.pid;
+  if v_short then
+    raise exception 'bestand';
+  end if;
+
+  -- 2. Rabatt: nur für Angemeldete mit Profil, Gäste 0 % ---------------------
+  v_customer := (select pr.id from public.profiles pr where pr.id = (select auth.uid()));
+  v_percent := coalesce((
+    select d.percent
+      from public.profiles pr
+      join public.discounts d on d.id = pr.discount_id
+     where pr.id = v_customer
+  ), 0);
+  v_discount := round(v_subtotal * v_percent / 100.0)::integer;
+
+  -- 3. Versand nach Warenwert NACH Rabatt; Abholung 0 € ----------------------
+  if p_delivery_mode = 'abholung' then
+    v_shipping := 0;
+  else
+    v_shipping := case when v_subtotal - v_discount >= c_free_ship_cents then 0 else c_ship_cents end
+                  + case when v_cool then c_cool_cents else 0 end;
+  end if;
+  v_total := (v_subtotal - v_discount)::integer + v_shipping;
+
+  -- Hat sich der Preis seit der Anzeige im Shop geändert? Dann nichts speichern.
+  if p_expected_total_cents is not null and p_expected_total_cents <> v_total then
+    raise exception 'preis_geaendert';
+  end if;
+
+  -- 4. Speichern ---------------------------------------------------------
+  insert into public.orders (
+    customer_id, delivery_mode, email, first_name, last_name,
+    street, postal_code, city,
+    subtotal_cents, discount_percent, discount_cents, shipping_cents, total_cents,
+    terms_accepted_at
+  ) values (
+    v_customer, p_delivery_mode, v_email, v_first, v_last,
+    v_street, v_postal, v_city,
+    v_subtotal::integer, v_percent, v_discount, v_shipping, v_total,
+    now()
+  )
+  returning id into v_order_id;
+
+  insert into public.order_items (order_id, product_id, quantity, unit_price_cents)
+  select v_order_id, i.product_id, i.qty, p.price_cents
+    from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
+    join public.products p on p.id = i.product_id;
+
+  -- 5. Bestand verringern (die Prüfregel stock >= 0 ist das Sicherheitsnetz) --
+  update public.products p
+     set stock = p.stock - x.n
+    from jsonb_to_recordset(v_need) as x(pid text, n integer)
+   where p.id = x.pid;
+
+  return jsonb_build_object('order_id', v_order_id, 'total_cents', v_total);
+end;
+$$;
+
+revoke all on function public.place_order(text, text, text, text, text, text, text, boolean, jsonb, integer) from public;
+grant execute on function public.place_order(text, text, text, text, text, text, text, boolean, jsonb, integer)
+  to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 4d. Admin: Bestellung stornieren (Bestand zurückbuchen)
+--     Nur aus dem Status 'eingegangen'. Bei Sets werden die Bestandteile nach der
+--     AKTUELLEN Zusammensetzung zurückgebucht (Grenze: Wurde der Inhalt eines Korbs
+--     nach der Bestellung geändert, weicht die Rückbuchung davon ab).
+--     Der Trigger darunter erlaubt 'storniert' nur über diese Funktion.
+-- ---------------------------------------------------------------------
+
+create or replace function public.admin_cancel_order(p_order_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+  v_need   jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'Kein Zugriff' using errcode = '42501';
+  end if;
+
+  select o.status into v_status from public.orders o where o.id = p_order_id for update;
+  if not found then
+    raise exception 'nicht_gefunden';
+  end if;
+  if v_status = 'storniert' then
+    raise exception 'bereits_storniert';
+  end if;
+  if v_status <> 'eingegangen' then
+    raise exception 'nicht_stornierbar';
+  end if;
+
+  select jsonb_agg(jsonb_build_object('pid', t.pid, 'n', t.n))
+    into v_need
+    from (
+      select s.pid, sum(s.n)::integer as n
+        from (
+          select oi.product_id as pid, oi.quantity as n
+            from public.order_items oi
+            join public.products p on p.id = oi.product_id and not p.is_bundle
+           where oi.order_id = p_order_id
+          union all
+          select bi.product_id, oi.quantity * bi.quantity
+            from public.order_items oi
+            join public.bundle_items bi on bi.bundle_id = oi.product_id
+           where oi.order_id = p_order_id
+        ) s
+       group by s.pid
+    ) t;
+
+  perform 1
+     from public.products p
+    where p.id in (select x.pid from jsonb_to_recordset(v_need) as x(pid text, n integer))
+    order by p.id
+      for update;
+
+  update public.products p
+     set stock = p.stock + x.n
+    from jsonb_to_recordset(v_need) as x(pid text, n integer)
+   where p.id = x.pid;
+
+  perform set_config('app.allow_cancel', 'on', true);  -- nur für diese Transaktion
+  update public.orders set status = 'storniert' where id = p_order_id;
+end;
+$$;
+
+revoke all on function public.admin_cancel_order(bigint) from public, anon;
+grant execute on function public.admin_cancel_order(bigint) to authenticated;
+
+-- Status 'storniert' nur über admin_cancel_order (sonst bliebe der Bestand abgebucht);
+-- aus 'storniert' gibt es keinen Weg zurück (sonst würde doppelt zurückgebucht).
+create or replace function public.guard_order_status()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.status is distinct from old.status then
+    if old.status = 'storniert' then
+      raise exception 'bereits_storniert';
+    end if;
+    if new.status = 'storniert'
+       and coalesce(current_setting('app.allow_cancel', true), '') <> 'on' then
+      raise exception 'storno_nur_ueber_funktion';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.guard_order_status() from public, anon, authenticated;
+
+drop trigger if exists orders_status_guard on public.orders;
+create trigger orders_status_guard
+  before update of status on public.orders
+  for each row execute function public.guard_order_status();
+
+-- ---------------------------------------------------------------------
 -- 5. Rechte (grant): erst alles entziehen, dann ausdrücklich vergeben.
 --    Ohne grant gibt es "permission denied" (nicht "0 Zeilen").
 -- ---------------------------------------------------------------------
@@ -346,8 +710,9 @@ grant insert, update, delete on public.categories, public.regions, public.produc
 -- Admin ändert den Bestellstatus (sonst nichts an Bestellungen)
 grant update (status) on public.orders to authenticated;
 
--- Bestellungen anlegen: bewusst noch kein Recht. Das kommt später über eine
--- Datenbank-Funktion (Preise, Lager, Rabatt, Versand in einem Zug).
+-- Bestellungen anlegen: bewusst KEIN Tabellenrecht (insert) für anon/authenticated.
+-- Das geht nur über die Funktion place_order (Abschnitt 4c), die Preise, Lager,
+-- Rabatt und Versand in einem Zug prüft. Storno nur über admin_cancel_order (4d).
 
 -- ---------------------------------------------------------------------
 -- 6. Zugriffsregeln (Row Level Security)
