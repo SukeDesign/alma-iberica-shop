@@ -45,21 +45,34 @@
       <section class="mt-4" aria-labelledby="ord-title"><h2 class="h3 mb-3" id="ord-title">Meine Bestellungen</h2><div id="user-orders"></div></section>
     </div>
 
-    <!-- 3) Nur Admin: Verwaltung. Gesichert ist das in der Datenbank (RLS), nicht durch das Ausblenden hier. -->
+    <!-- 3) Verwaltung für Admins und Mitarbeiter. Welche Reiter erscheinen, steht in data-need
+         ("admin" oder ein Recht). Gesichert ist das in der Datenbank (RLS), nicht durch das Ausblenden hier. -->
     <section class="mt-5" id="acc-admin" aria-labelledby="adm-title" hidden>
       <h2 class="h3 mb-1" id="adm-title">Verwaltung</h2>
-      <p class="mb-3">Nur für Administratoren sichtbar. Die Zugriffsrechte prüft die Datenbank bei jeder Anfrage.</p>
+      <p class="mb-3">Für Admins und Mitarbeiter. Welche Bereiche du siehst, hängt von deinen Rechten ab; die Datenbank prüft sie bei jeder Anfrage. Änderungen werden mit deinem Konto im Änderungsprotokoll festgehalten.</p>
       <ul class="nav nav-tabs" role="tablist">
-        <li class="nav-item" role="presentation"><button class="nav-link active" id="tab-cust" data-bs-toggle="tab" data-bs-target="#pane-cust" type="button" role="tab" aria-controls="pane-cust" aria-selected="true">Kunden</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-ord" data-bs-toggle="tab" data-bs-target="#pane-ord" type="button" role="tab" aria-controls="pane-ord" aria-selected="false">Bestellungen</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-prod" data-bs-toggle="tab" data-bs-target="#pane-prod" type="button" role="tab" aria-controls="pane-prod" aria-selected="false">Produkte</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="tab-low" data-bs-toggle="tab" data-bs-target="#pane-low" type="button" role="tab" aria-controls="pane-low" aria-selected="false">Nachbestellen</button></li>
+        <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-cust" data-bs-toggle="tab" data-bs-target="#pane-cust" type="button" role="tab" aria-controls="pane-cust" aria-selected="false">Kunden</button></li>
+        <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-staff" data-bs-toggle="tab" data-bs-target="#pane-staff" type="button" role="tab" aria-controls="pane-staff" aria-selected="false">Mitarbeiter</button></li>
+        <li class="nav-item" role="presentation" data-need="bestellungen" hidden><button class="nav-link" id="tab-ord" data-bs-toggle="tab" data-bs-target="#pane-ord" type="button" role="tab" aria-controls="pane-ord" aria-selected="false">Bestellungen</button></li>
+        <li class="nav-item" role="presentation" data-need="produkte" hidden><button class="nav-link" id="tab-prod" data-bs-toggle="tab" data-bs-target="#pane-prod" type="button" role="tab" aria-controls="pane-prod" aria-selected="false">Produkte</button></li>
+        <li class="nav-item" role="presentation" data-need="bestand" hidden><button class="nav-link" id="tab-low" data-bs-toggle="tab" data-bs-target="#pane-low" type="button" role="tab" aria-controls="pane-low" aria-selected="false">Bestand</button></li>
+        <li class="nav-item" role="presentation" data-need="bewertungen" hidden><button class="nav-link" id="tab-rev" data-bs-toggle="tab" data-bs-target="#pane-rev" type="button" role="tab" aria-controls="pane-rev" aria-selected="false">Bewertungen</button></li>
+        <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-cat" data-bs-toggle="tab" data-bs-target="#pane-cat" type="button" role="tab" aria-controls="pane-cat" aria-selected="false">Kategorien</button></li>
+        <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-reg" data-bs-toggle="tab" data-bs-target="#pane-reg" type="button" role="tab" aria-controls="pane-reg" aria-selected="false">Regionen</button></li>
+        <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-disc" data-bs-toggle="tab" data-bs-target="#pane-disc" type="button" role="tab" aria-controls="pane-disc" aria-selected="false">Rabatte</button></li>
+        <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-log" data-bs-toggle="tab" data-bs-target="#pane-log" type="button" role="tab" aria-controls="pane-log" aria-selected="false">Protokoll</button></li>
       </ul>
       <div class="tab-content pt-3">
-        <div class="tab-pane fade show active" id="pane-cust" role="tabpanel" aria-labelledby="tab-cust" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-cust" role="tabpanel" aria-labelledby="tab-cust" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-staff" role="tabpanel" aria-labelledby="tab-staff" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-ord" role="tabpanel" aria-labelledby="tab-ord" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-prod" role="tabpanel" aria-labelledby="tab-prod" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-low" role="tabpanel" aria-labelledby="tab-low" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-rev" role="tabpanel" aria-labelledby="tab-rev" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-cat" role="tabpanel" aria-labelledby="tab-cat" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-reg" role="tabpanel" aria-labelledby="tab-reg" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-disc" role="tabpanel" aria-labelledby="tab-disc" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-log" role="tabpanel" aria-labelledby="tab-log" tabindex="0"></div>
       </div>
     </section>
 

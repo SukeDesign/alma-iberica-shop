@@ -6,10 +6,14 @@
    nie in eine eigene Tabelle. Der Publishable Key ist öffentlich; geschützt
    wird über grant + RLS in supabase/schema.sql.
 
-   WICHTIG: Der Verwaltungsbereich wird nur ausgeblendet, wenn man kein Admin
-   ist. Der eigentliche Schutz ist die Datenbank: Ein Kunde bekommt auch bei
-   direktem Aufruf keine fremden Daten (RLS) und kein Ergebnis der Admin-
-   Funktionen (Fehler 42501).
+   Rollen: kunde, mitarbeiter, admin. Mitarbeiter haben einzelne Rechte
+   (produkte, bestand, bestellungen, bewertungen), der Admin hat alle und
+   verwaltet zusätzlich Kunden, Mitarbeiter, Kategorien, Regionen, Rabatte
+   und liest das Änderungsprotokoll.
+
+   WICHTIG: Die Reiter der Verwaltung werden nur ein- oder ausgeblendet. Der
+   eigentliche Schutz ist die Datenbank: Ohne Recht gibt es auch bei direktem
+   Aufruf keine fremden Daten (RLS) und kein Ergebnis der Funktionen (42501).
 
    Alle Texte aus der Datenbank werden nur per textContent eingesetzt (kein
    innerHTML), damit fremde Eingaben keinen Code einschleusen können.
@@ -20,6 +24,7 @@
   if (document.body.getAttribute('data-page') !== 'account') { return; }
   var CFG = window.AI_SUPABASE;
   var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 
   var statusBox = $('#acc-status');
   function say(text, kind) {
@@ -52,6 +57,7 @@
   }
   function eur(cents) { return (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
   function date(s) { return new Date(s).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
+  function day(s) { return new Date(s).toLocaleDateString('de-DE'); }
   function clear(n) { n.textContent = ''; }
   function select(label, options, value) {
     var s = h('select', { class: 'form-select', 'aria-label': label });
@@ -77,6 +83,15 @@
     return h('div', { class: 'table-responsive' }, [t]);
   }
   function busy(btn, on) { btn.disabled = on; }
+  function btn(text, cls) { return h('button', { class: 'btn ' + (cls || 'btn-outline-dark'), type: 'button', text: text }); }
+  // "nicht zutreffend" sichtbar als Strich, für Screenreader als Text
+  function na() { return h('span', {}, [h('span', { 'aria-hidden': 'true', text: '–' }), h('span', { class: 'visually-hidden', text: 'nicht zutreffend' })]); }
+  function checkbox(label, checked, id) {
+    var c = h('input', { class: 'form-check-input', type: 'checkbox', id: id || null, 'aria-label': id ? null : label });
+    c.checked = !!checked;
+    return c;
+  }
+  function personName(p) { return p ? ((p.first_name + ' ' + p.last_name).trim() || '(ohne Name)') : '(gelöschtes Konto)'; }
 
   // Verständliche deutsche Fehlermeldungen statt der englischen Rohtexte
   function nice(err) {
@@ -90,17 +105,32 @@
     if (/bereits_storniert/.test(m)) { return 'Diese Bestellung ist schon storniert und kann nicht wieder geöffnet werden.'; }
     if (/nicht_stornierbar/.test(m)) { return 'Nur eingegangene Bestellungen können storniert werden.'; }
     if (/storno_nur_ueber_funktion/.test(m)) { return 'Stornieren geht nur mit der Storno-Funktion (Bestand wird zurückgebucht).'; }
+    if (/eigene_rolle/.test(m)) { return 'Die eigene Rolle kann man nicht ändern (Schutz davor, sich selbst auszusperren).'; }
+    if (/admin_nur_sql/.test(m)) { return 'Admins können nur im SQL Editor geändert werden.'; }
+    if (/bestand_negativ/.test(m)) { return 'So viel ist nicht auf Lager: Der Bestand darf nicht unter 0 fallen.'; }
+    if (/^menge$/.test(m)) { return 'Bitte eine ganze Zahl ungleich 0 eingeben (höchstens 100000).'; }
+    if (/nicht_gefunden|Kein Kundenkonto/.test(m)) { return 'Der Datensatz wurde nicht gefunden. Bitte lade die Seite neu.'; }
+    if (c === '23505') { return 'Diesen Eintrag gibt es schon (Kurzname, Name oder Prozentsatz muss eindeutig sein).'; }
+    if (c === '23503') { return 'Das geht nicht: Der Eintrag wird noch verwendet oder verweist auf etwas, das es nicht gibt.'; }
+    if (c === '23514' || c === '22P02') { return 'Eine Eingabe ist ungültig. Bitte prüfe die Felder.'; }
     if (c === '42501') { return 'Dafür fehlt die Berechtigung.'; }
     if (/network|fetch/i.test(m)) { return 'Keine Verbindung zur Datenbank. Bitte später erneut versuchen.'; }
     return 'Das hat nicht geklappt. Bitte versuche es erneut.';
+  }
+  // Ergebnis von update/insert(...).select(): ok nur, wenn wirklich eine Zeile betroffen war
+  function done(x, okText, after) {
+    var ok = !x.error && x.data && (x.data.length === undefined || x.data.length);
+    say(ok ? okText : nice(x.error || { code: '42501' }), ok ? 'success' : 'danger');
+    if (ok && after) { after(); }
+    return ok;
   }
 
   /* ---------- Besucher: Anmelden und Registrieren ---------- */
   $('#form-login').addEventListener('submit', function (e) {
     e.preventDefault();
-    var btn = $('button[type=submit]', e.target); busy(btn, true); say('Anmeldung läuft …');
+    var b = $('button[type=submit]', e.target); busy(b, true); say('Anmeldung läuft …');
     client.auth.signInWithPassword({ email: $('#l-mail').value.trim(), password: $('#l-pw').value }).then(function (r) {
-      busy(btn, false);
+      busy(b, false);
       if (r.error) { say(nice(r.error), 'danger'); return; }
       $('#l-pw').value = ''; say('');
     });
@@ -108,12 +138,12 @@
 
   $('#form-register').addEventListener('submit', function (e) {
     e.preventDefault();
-    var btn = $('button[type=submit]', e.target); busy(btn, true); say('Konto wird erstellt …');
+    var b = $('button[type=submit]', e.target); busy(b, true); say('Konto wird erstellt …');
     client.auth.signUp({
       email: $('#r-mail').value.trim(), password: $('#r-pw').value,
       options: { data: { first_name: $('#r-first').value.trim(), last_name: $('#r-last').value.trim() } }
     }).then(function (r) {
-      busy(btn, false);
+      busy(b, false);
       if (r.error) { say(nice(r.error), 'danger'); return; }
       $('#r-pw').value = '';
       if (!r.data.session) {
@@ -129,11 +159,15 @@
   /* ---------- Ansicht wechseln ---------- */
   var guest = $('#acc-guest'), user = $('#acc-user'), admin = $('#acc-admin');
   var current = null;   // Nutzer-ID der geladenen Ansicht
+  var me = { role: null, perms: [] };   // Rolle und Rechte der angemeldeten Person (nur für die Anzeige)
+
+  function can(need) { return me.role === 'admin' || (need !== 'admin' && me.perms.indexOf(need) >= 0); }
 
   function showGuest() {
-    current = null; guest.hidden = false; user.hidden = true; admin.hidden = true;
+    current = null; me = { role: null, perms: [] };
+    guest.hidden = false; user.hidden = true; admin.hidden = true;
     $('#wishlist').hidden = false;
-    ['#pane-cust', '#pane-ord', '#pane-prod', '#pane-low'].forEach(function (s) { clear($(s)); });
+    $$('#acc-admin .tab-pane').forEach(clear);
   }
 
   function showUser(session) {
@@ -145,34 +179,48 @@
       .select('id,first_name,last_name,street,postal_code,city,role,customer_status,discount_id,created_at')
       .eq('id', session.user.id).maybeSingle().then(function (r) {
         if (r.error || !r.data) { say('Dein Profil konnte nicht geladen werden.', 'danger'); return; }
-        renderProfile(r.data);
-        // Admin bestellt nicht selbst: "Meine Bestellungen" und Wunschliste ausblenden
-        var isAdmin = r.data.role === 'admin';
-        $('#ord-title').closest('section').hidden = isAdmin;
-        $('#wishlist').hidden = isAdmin;
-        if (isAdmin) { admin.hidden = false; loadAdmin(); } else { loadOrders(); }
+        var p = r.data, staff = p.role === 'admin' || p.role === 'mitarbeiter';
+        // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" und Wunschliste ausblenden
+        $('#ord-title').closest('section').hidden = staff;
+        $('#wishlist').hidden = staff;
+        if (!staff) { renderProfile(p, []); loadOrders(); return; }
+        // eigene Rechte lesen (der Admin hat ohnehin alle)
+        var q = p.role === 'admin' ? Promise.resolve({ data: [] })
+          : client.from('staff_permissions').select('permission').eq('profile_id', p.id);
+        q.then(function (x) {
+          me = { role: p.role, perms: (x.data || []).map(function (s) { return s.permission; }) };
+          renderProfile(p, me.perms);
+          admin.hidden = false;
+          setupTabs();
+          loadAdmin();
+        });
       });
   }
 
   var STATUS = { neu: 'Neukunde', standard: 'Standard', premium: 'Premium', vip: 'VIP' };
-  var ROLE = { kunde: 'Kunde', admin: 'Administrator' };
+  var ROLE = { kunde: 'Kunde', mitarbeiter: 'Mitarbeiter', admin: 'Administrator' };
+  var PERMS = [['produkte', 'Produkte'], ['bestand', 'Bestand'], ['bestellungen', 'Bestellungen'], ['bewertungen', 'Bewertungen']];
+  var PERM_NAME = {}; PERMS.forEach(function (x) { PERM_NAME[x[0]] = x[1]; });
 
-  function renderProfile(p) {
+  function renderProfile(p, perms) {
     $('#user-greeting').textContent = 'Hallo' + (p.first_name ? ', ' + p.first_name : '') + '!';
     $('#p-first').value = p.first_name; $('#p-last').value = p.last_name;
     $('#p-street').value = p.street; $('#p-zip').value = p.postal_code; $('#p-city').value = p.city;
     var dl = $('#user-facts'); clear(dl);
     function row(k, v) { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); }
     row('Rolle', ROLE[p.role] || p.role);
-    // Admin ist kein Kunde: kein Kundenstatus, kein Rabatt
-    if (p.role === 'admin') {
-      row('Konto seit', new Date(p.created_at).toLocaleDateString('de-DE'));
+    // Admin und Mitarbeiter sind keine Kunden: kein Kundenstatus, kein Rabatt
+    if (p.role === 'admin' || p.role === 'mitarbeiter') {
+      if (p.role === 'mitarbeiter') {
+        row('Rechte', perms.length ? perms.map(function (x) { return PERM_NAME[x] || x; }).join(', ') : 'noch keine');
+      }
+      row('Konto seit', day(p.created_at));
       dl.appendChild(h('dd', { class: 'mt-2 small', text: 'Verwaltungskonto – Kundenstatus und Rabatt gelten nur für Kundenkonten.' }));
       return;
     }
     row('Kundenstatus', STATUS[p.customer_status] || p.customer_status);
     var dd = h('dd', { text: p.discount_id ? 'wird geladen …' : 'kein Rabatt' }); dl.appendChild(h('dt', { text: 'Rabatt' })); dl.appendChild(dd);
-    row('Kunde seit', new Date(p.created_at).toLocaleDateString('de-DE'));
+    row('Kunde seit', day(p.created_at));
     if (p.discount_id) {
       client.from('discounts').select('name,percent').eq('id', p.discount_id).maybeSingle().then(function (r) {
         dd.textContent = r.data ? r.data.name + ' (' + r.data.percent + ' %)' : 'kein Rabatt';
@@ -183,13 +231,13 @@
   $('#form-profile').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!e.target.reportValidity()) { return; }
-    var btn = $('button[type=submit]', e.target); busy(btn, true);
-    // nur diese fünf Spalten darf der Kunde ändern (Rolle, Status, Rabatt nie)
+    var b = $('button[type=submit]', e.target); busy(b, true);
+    // nur diese fünf Spalten darf man selbst ändern (Rolle, Status, Rabatt nie)
     client.from('profiles').update({
       first_name: $('#p-first').value.trim(), last_name: $('#p-last').value.trim(),
       street: $('#p-street').value.trim(), postal_code: $('#p-zip').value.trim(), city: $('#p-city').value.trim()
     }).eq('id', current).select('id').then(function (r) {
-      busy(btn, false);
+      busy(b, false);
       if (r.error || !r.data || !r.data.length) { say(nice(r.error || {}), 'danger'); return; }
       say('Deine Daten sind gespeichert.', 'success');
       $('#user-greeting').textContent = 'Hallo' + ($('#p-first').value.trim() ? ', ' + $('#p-first').value.trim() : '') + '!';
@@ -211,13 +259,36 @@
       });
   }
 
-  /* ---------- Verwaltung (nur Admin) ---------- */
+  /* ---------- Verwaltung (Admin und Mitarbeiter) ---------- */
   function failBox(pane, err) {
     clear(pane); pane.appendChild(h('p', { class: 'text-danger', text: err && err.code === '42501' ? 'Dafür fehlt die Berechtigung.' : 'Konnte nicht geladen werden.' }));
   }
 
-  function loadAdmin() { adminCustomers(); adminOrders(); adminProducts(); adminLowStock(); }
+  // Reiter nach Rolle/Recht ein- und ausblenden, den ersten sichtbaren öffnen
+  function setupTabs() {
+    var first = null;
+    $$('#acc-admin [data-need]').forEach(function (li) {
+      li.hidden = !can(li.getAttribute('data-need'));
+      if (!li.hidden && !first) { first = $('button', li); }
+    });
+    if (!first) {
+      clear($('#acc-admin .tab-content'));
+      $('#acc-admin .tab-content').appendChild(h('p', { text: 'Dir wurden noch keine Rechte gegeben. Bitte wende dich an einen Admin.' }));
+      return;
+    }
+    if (window.bootstrap && window.bootstrap.Tab) { window.bootstrap.Tab.getOrCreateInstance(first).show(); }
+  }
 
+  var LOADERS = {
+    admin: function () { adminCustomers(); adminStaff(); masterData(CATS); masterData(REGS); masterData(DISCS); adminLog(); },
+    bestellungen: function () { adminOrders(); },
+    produkte: function () { adminProducts(); },
+    bestand: function () { adminStock(); },
+    bewertungen: function () { adminReviews(); }
+  };
+  function loadAdmin() { Object.keys(LOADERS).forEach(function (k) { if (can(k)) { LOADERS[k](); } }); }
+
+  /* Kunden: Status und Rabatt (nur Admin, nur Kundenkonten) */
   function adminCustomers() {
     var pane = $('#pane-cust');
     Promise.all([
@@ -230,27 +301,76 @@
       clear(pane);
       pane.appendChild(h('p', { text: res[0].data.length + ' Konten. Die E-Mail-Adresse liegt nur im Login-System und wird hier bewusst nicht angezeigt.' }));
       pane.appendChild(table('Kunden', ['Name', 'Rolle', 'Seit', 'Status', 'Rabatt', 'Aktion'], res[0].data.map(function (p) {
-        var name = ((p.first_name + ' ' + p.last_name).trim() || '(ohne Name)');
-        if (p.role === 'admin') {
-          // für Admins gibt es keinen Kundenstatus und keinen Rabatt
-          var na = function () { return h('span', {}, [h('span', { 'aria-hidden': 'true', text: '–' }), h('span', { class: 'visually-hidden', text: 'nicht zutreffend' })]); };
-          return [name, ROLE[p.role] || p.role, new Date(p.created_at).toLocaleDateString('de-DE'), na(), na(), na()];
+        var name = personName(p);
+        if (p.role !== 'kunde') {
+          // für Admins und Mitarbeiter gibt es keinen Kundenstatus und keinen Rabatt
+          return [name, ROLE[p.role] || p.role, day(p.created_at), na(), na(), na()];
         }
         var st = select('Kundenstatus von ' + name, stati, p.customer_status);
         var di = select('Rabatt von ' + name, discounts, p.discount_id == null ? '' : p.discount_id);
-        var b = h('button', { class: 'btn btn-outline-dark', type: 'button', text: 'Speichern' });
+        var b = btn('Speichern');
         b.addEventListener('click', function () {
           busy(b, true);
           client.rpc('admin_set_customer', { p_profile_id: p.id, p_status: st.value, p_discount_id: di.value === '' ? null : Number(di.value) }).then(function (r) {
             busy(b, false);
             say(r.error ? nice(r.error) : 'Gespeichert: ' + name + ' → ' + STATUS[st.value] + '.', r.error ? 'danger' : 'success');
+            if (!r.error) { adminLog(); }
           });
         });
-        return [name, ROLE[p.role] || p.role, new Date(p.created_at).toLocaleDateString('de-DE'), st, di, b];
+        return [name, ROLE[p.role] || p.role, day(p.created_at), st, di, b];
       })));
     });
   }
 
+  /* Mitarbeiter: Rolle kunde/mitarbeiter und Rechte (nur Admin, über admin_set_staff) */
+  function adminStaff() {
+    var pane = $('#pane-staff');
+    Promise.all([
+      client.from('profiles').select('id,first_name,last_name,role,created_at').order('created_at', { ascending: false }),
+      client.from('staff_permissions').select('profile_id,permission')
+    ]).then(function (res) {
+      if (res[0].error) { return failBox(pane, res[0].error); }
+      if (res[1].error) { return failBox(pane, res[1].error); }
+      var permsOf = {};
+      res[1].data.forEach(function (s) { (permsOf[s.profile_id] = permsOf[s.profile_id] || []).push(s.permission); });
+      clear(pane);
+      pane.appendChild(h('p', { text: 'So wird jemand Mitarbeiter: Die Person registriert sich im Shop mit eigenem Konto. Danach hier „Mitarbeiter“ wählen, Rechte anhaken und speichern. Zurück auf „Kunde“ entzieht alle Rechte. Admins werden nur im SQL Editor ernannt; die eigene Rolle lässt sich nicht ändern.' }));
+      var roles = [['kunde', 'Kunde'], ['mitarbeiter', 'Mitarbeiter']];
+      pane.appendChild(table('Mitarbeiter und Rechte', ['Name', 'Seit', 'Rolle', 'Rechte', 'Aktion'], res[0].data.map(function (p) {
+        var name = personName(p);
+        if (p.role === 'admin') {
+          return [name + (p.id === current ? ' (du)' : ''), day(p.created_at), 'Administrator', 'alle Rechte', na()];
+        }
+        var rs = select('Rolle von ' + name, roles, p.role);
+        var have = permsOf[p.id] || [];
+        var fs = h('fieldset', { class: 'd-flex flex-wrap gap-3' }, [h('legend', { class: 'visually-hidden', text: 'Rechte von ' + name })]);
+        var boxes = PERMS.map(function (x) {
+          var id = 'perm-' + p.id + '-' + x[0];
+          var c = checkbox(x[1], have.indexOf(x[0]) >= 0, id);
+          c.value = x[0];
+          fs.appendChild(h('div', { class: 'form-check mb-0' }, [c, h('label', { class: 'form-check-label', for: id, text: x[1] })]));
+          return c;
+        });
+        function sync() { boxes.forEach(function (c) { c.disabled = rs.value !== 'mitarbeiter'; }); }
+        rs.addEventListener('change', sync); sync();
+        var b = btn('Speichern');
+        b.addEventListener('click', function () {
+          var perms = rs.value === 'mitarbeiter' ? boxes.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }) : [];
+          busy(b, true);
+          client.rpc('admin_set_staff', { p_profile_id: p.id, p_role: rs.value, p_permissions: perms }).then(function (r) {
+            busy(b, false);
+            if (r.error) { say(nice(r.error), 'danger'); return; }
+            say(rs.value === 'kunde' ? name + ' ist jetzt Kunde, alle Rechte sind entzogen.'
+              : name + ' ist Mitarbeiter mit den Rechten: ' + (perms.length ? perms.map(function (x) { return PERM_NAME[x]; }).join(', ') : 'keine') + '.', 'success');
+            adminCustomers(); adminStaff(); adminLog();
+          });
+        });
+        return [name, day(p.created_at), rs, fs, b];
+      })));
+    });
+  }
+
+  /* Bestellungen: Status ändern, Storno über die Funktion (Recht "bestellungen") */
   function adminOrders() {
     var pane = $('#pane-ord');
     client.from('orders').select('id,status,delivery_mode,email,first_name,last_name,total_cents,created_at')
@@ -261,7 +381,7 @@
         var stati = Object.keys(ORDER_STATUS).map(function (k) { return [k, ORDER_STATUS[k]]; });
         pane.appendChild(table('Bestellungen', ['Nr.', 'Datum', 'Kunde', 'Lieferart', 'Summe', 'Status', 'Aktion'], r.data.map(function (o) {
           var st = select('Status der Bestellung ' + o.id, stati, o.status);
-          var b = h('button', { class: 'btn btn-outline-dark', type: 'button', text: 'Speichern' });
+          var b = btn('Speichern');
           b.addEventListener('click', function () {
             busy(b, true);
             // Storno nur über die Funktion: Sie bucht den Bestand zurück (der Status-Trigger erlaubt es sonst nicht).
@@ -270,9 +390,11 @@
               : client.from('orders').update({ status: st.value }).eq('id', o.id).select('id');
             req.then(function (x) {
               busy(b, false);
-              var ok = !x.error && x.data && x.data.length;
-              if (ok) { o.status = st.value; }
-              say(ok ? 'Bestellung #' + o.id + ' ist jetzt „' + ORDER_STATUS[st.value] + '“.' + (st.value === 'storniert' ? ' Der Bestand wurde zurückgebucht.' : '') : nice(x.error || {}), ok ? 'success' : 'danger');
+              done(x, 'Bestellung #' + o.id + ' ist jetzt „' + ORDER_STATUS[st.value] + '“.' + (st.value === 'storniert' ? ' Der Bestand wurde zurückgebucht.' : ''), function () {
+                o.status = st.value;
+                if (can('bestand')) { adminStock(); }
+                if (can('admin')) { adminLog(); }
+              });
             });
           });
           return ['#' + o.id, date(o.created_at), o.first_name + ' ' + o.last_name + ' (' + o.email + ')', DELIVERY[o.delivery_mode], eur(o.total_cents), st, b];
@@ -280,45 +402,352 @@
       });
   }
 
+  /* Produkte: anlegen und bearbeiten (Recht "produkte"). Den Bestand ändert nur der Reiter "Bestand". */
+  var PROD_COLS = 'id,name,brand,is_bundle,active,stock,price_cents,category_id,region_id,amount,unit,cool,bio,trad,allergens,description';
+
   function adminProducts() {
     var pane = $('#pane-prod');
-    client.from('products').select('id,name,is_bundle,active,stock,price_cents').order('name').then(function (r) {
-      if (r.error) { return failBox(pane, r.error); }
+    Promise.all([
+      client.from('products').select(PROD_COLS).order('name'),
+      client.from('categories').select('id,name').order('sort_order'),
+      client.from('regions').select('id,name,country').order('name')
+    ]).then(function (res) {
+      if (res[0].error) { return failBox(pane, res[0].error); }
       clear(pane);
-      pane.appendChild(h('p', { text: 'Bestand und Sichtbarkeit pflegen. Inaktive Produkte verschwinden aus Shop und Suche. Sets haben keinen eigenen Bestand.' }));
-      pane.appendChild(table('Produkte', ['Produkt', 'Preis', 'Aktiv', 'Bestand', 'Aktion'], r.data.map(function (p) {
-        var act = h('input', { class: 'form-check-input', type: 'checkbox', 'aria-label': p.name + ' aktiv' }); act.checked = p.active;
-        var stock = p.is_bundle ? h('span', { text: '—' }) : h('input', { class: 'form-control', type: 'number', min: '0', max: '100000', step: '1', value: p.stock, 'aria-label': 'Bestand ' + p.name });
-        var b = h('button', { class: 'btn btn-outline-dark', type: 'button', text: 'Speichern' });
-        b.addEventListener('click', function () {
-          var patch = { active: act.checked };
-          if (!p.is_bundle) {
-            var n = Number(stock.value);
-            if (!Number.isInteger(n) || n < 0) { say('Bestand muss eine ganze Zahl ab 0 sein.', 'danger'); return; }
-            patch.stock = n;
-          }
-          busy(b, true);
-          client.from('products').update(patch).eq('id', p.id).select('id').then(function (x) {
-            busy(b, false);
-            var ok = !x.error && x.data && x.data.length;
-            say(ok ? p.name + ' gespeichert.' : nice(x.error || {}), ok ? 'success' : 'danger');
-            if (ok) { adminLowStock(); }
+      var cats = (res[1].data || []).map(function (c) { return [c.id, c.name]; });
+      var regs = [['', '— keine (z. B. bei Sets) —']].concat((res[2].data || []).map(function (g) { return [g.id, g.name + ' (' + g.country + ')']; }));
+      var form = productForm(cats, regs);
+      pane.appendChild(form.el);
+      pane.appendChild(h('p', { class: 'mt-4', text: 'Inaktive Produkte verschwinden aus Shop und Suche. Sets haben keinen eigenen Bestand. Neue Produkte starten mit Bestand 0 und erscheinen erst nach einem neuen Build als Karte im Shop.' }));
+      pane.appendChild(table('Produkte', ['Produkt', 'Preis', 'Aktiv', 'Bestand', 'Aktion'], res[0].data.map(function (p) {
+        var act = checkbox(p.name + ' aktiv', p.active);
+        var save = btn('Speichern');
+        save.addEventListener('click', function () {
+          busy(save, true);
+          client.from('products').update({ active: act.checked }).eq('id', p.id).select('id').then(function (x) {
+            busy(save, false);
+            done(x, p.name + (act.checked ? ' ist aktiv.' : ' ist inaktiv.'), function () { p.active = act.checked; });
           });
         });
-        return [h('span', {}, [p.name, h('br'), h('small', { class: 'text-muted', text: p.id })]), eur(p.price_cents), h('div', { class: 'form-check' }, [act]), stock, b];
+        var edit = btn('Bearbeiten', 'btn-link');
+        edit.setAttribute('aria-label', p.name + ' bearbeiten');
+        edit.addEventListener('click', function () { form.fill(p); });
+        return [h('span', {}, [p.name, h('br'), h('small', { class: 'text-muted', text: p.id })]), eur(p.price_cents),
+          h('div', { class: 'form-check' }, [act]), p.is_bundle ? na() : String(p.stock),
+          h('div', { class: 'd-flex flex-wrap gap-2' }, [save, edit])];
       })));
     });
   }
 
-  function adminLowStock() {
+  // Formular für neues bzw. zu bearbeitendes Produkt (typisierte Felder, Preis in € → Cent)
+  function productForm(cats, regs) {
+    var editing = null;
+    function inp(id, label, attrs, hint) {
+      var a = Object.assign({ class: 'form-control', id: id }, attrs);
+      delete a.tag; delete a.col;   // nur für den Aufbau, keine HTML-Attribute
+      var e = h(attrs.tag || 'input', a);
+      return { input: e, wrap: h('div', { class: attrs.col || 'col-sm-6' }, [h('label', { class: 'form-label', for: id, text: label }), e, hint ? h('div', { class: 'form-text', id: id + '-hint', text: hint }) : null]) };
+    }
+    function sel(id, label, options, col) {
+      var s = select(label, options, ''); s.id = id; s.removeAttribute('aria-label');
+      return { input: s, wrap: h('div', { class: col || 'col-sm-6' }, [h('label', { class: 'form-label', for: id, text: label }), s]) };
+    }
+    function chk(id, label) {
+      var c = checkbox(label, false, id);
+      return { input: c, wrap: h('div', { class: 'col-auto' }, [h('div', { class: 'form-check' }, [c, h('label', { class: 'form-check-label', for: id, text: label })])]) };
+    }
+    var f = {
+      id: inp('pf-id', 'Kurzname (Artikelnummer, auch URL)', { required: true, pattern: '[a-z0-9\\-]{2,100}', maxlength: '100', 'aria-describedby': 'pf-id-hint' }, 'nur a–z, 0–9 und Bindestrich, z. B. queijo-serra; später nicht mehr änderbar'),
+      name: inp('pf-name', 'Name', { required: true, maxlength: '200', col: 'col-sm-12' }),
+      brand: inp('pf-brand', 'Marke', { required: true, maxlength: '100' }),
+      price: inp('pf-price', 'Preis in €', { required: true, type: 'number', min: '0', max: '100000', step: '0.01', inputmode: 'decimal' }),
+      cat: sel('pf-cat', 'Kategorie', cats),
+      reg: sel('pf-reg', 'Region', regs),
+      amount: inp('pf-amount', 'Menge in g bzw. ml (für den Grundpreis)', { type: 'number', min: '1', max: '1000000', step: '1', col: 'col-sm-8' }),
+      unit: sel('pf-unit', 'Einheit', [['kg', 'kg (Gramm)'], ['l', 'l (Milliliter)']], 'col-sm-4'),
+      allergens: inp('pf-allergens', 'Allergene', { maxlength: '500', value: 'keine', col: 'col-sm-12' }),
+      desc: inp('pf-desc', 'Beschreibung', { tag: 'textarea', rows: '3', maxlength: '4000', col: 'col-sm-12' }),
+      bundle: chk('pf-bundle', 'Geschenkkorb (Set)'),
+      active: chk('pf-active', 'Aktiv (im Shop sichtbar)'),
+      cool: chk('pf-cool', 'Kühlpflichtig'),
+      bio: chk('pf-bio', 'Bio'),
+      trad: chk('pf-trad', 'Traditionell')
+    };
+    var title = h('h3', { class: 'h5', text: 'Neues Produkt' });
+    var submit = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Anlegen' });
+    var cancel = btn('Abbrechen'); cancel.hidden = true;
+    var el = h('form', { class: 'buy-box buy-box-grey', 'aria-labelledby': 'pf-title' }, [title,
+      h('div', { class: 'row g-3' }, ['id', 'name', 'brand', 'price', 'cat', 'reg', 'amount', 'unit', 'allergens', 'desc'].map(function (k) { return f[k].wrap; })),
+      h('div', { class: 'row g-3 mt-1' }, ['bundle', 'active', 'cool', 'bio', 'trad'].map(function (k) { return f[k].wrap; })),
+      h('div', { class: 'd-flex gap-2 mt-3' }, [submit, cancel])]);
+    title.id = 'pf-title';
+    // Einzelprodukte brauchen Menge und Einheit, Sets nicht
+    function syncBundle() { f.amount.input.required = !f.bundle.input.checked; }
+    f.bundle.input.addEventListener('change', syncBundle);
+
+    function reset() {
+      editing = null; el.reset(); f.allergens.input.value = 'keine'; f.active.input.checked = true;
+      f.id.input.readOnly = false; f.bundle.input.disabled = false;
+      title.textContent = 'Neues Produkt'; submit.textContent = 'Anlegen'; cancel.hidden = true; syncBundle();
+    }
+    cancel.addEventListener('click', reset);
+
+    el.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!el.reportValidity()) { return; }
+      var rec = {
+        name: f.name.input.value.trim(), brand: f.brand.input.value.trim(),
+        price_cents: Math.round(Number(f.price.input.value) * 100),
+        category_id: f.cat.input.value, region_id: f.reg.input.value || null,
+        amount: f.amount.input.value ? Number(f.amount.input.value) : null,
+        unit: f.amount.input.value ? f.unit.input.value : null,
+        allergens: f.allergens.input.value.trim() || 'keine', description: f.desc.input.value.trim(),
+        active: f.active.input.checked, cool: f.cool.input.checked, bio: f.bio.input.checked, trad: f.trad.input.checked
+      };
+      busy(submit, true);
+      var req;
+      if (editing) {
+        req = client.from('products').update(rec).eq('id', editing).select('id');
+      } else {
+        rec.id = f.id.input.value.trim(); rec.is_bundle = f.bundle.input.checked;
+        req = client.from('products').insert(rec).select('id');
+      }
+      req.then(function (x) {
+        busy(submit, false);
+        done(x, editing ? rec.name + ' gespeichert.' : rec.name + ' angelegt (Bestand 0; Wareneingang im Reiter „Bestand“).', function () {
+          adminProducts();
+          if (can('bestand')) { adminStock(); }
+        });
+      });
+    });
+
+    function fill(p) {
+      editing = p.id;
+      f.id.input.value = p.id; f.id.input.readOnly = true;
+      f.name.input.value = p.name; f.brand.input.value = p.brand;
+      f.price.input.value = (p.price_cents / 100).toFixed(2);
+      f.cat.input.value = p.category_id; f.reg.input.value = p.region_id || '';
+      f.amount.input.value = p.amount == null ? '' : p.amount; f.unit.input.value = p.unit || 'kg';
+      f.allergens.input.value = p.allergens; f.desc.input.value = p.description;
+      f.bundle.input.checked = p.is_bundle; f.bundle.input.disabled = true;
+      f.active.input.checked = p.active; f.cool.input.checked = p.cool; f.bio.input.checked = p.bio; f.trad.input.checked = p.trad;
+      title.textContent = 'Produkt bearbeiten: ' + p.name; submit.textContent = 'Änderungen speichern'; cancel.hidden = false;
+      syncBundle();
+      el.scrollIntoView({ block: 'start' }); f.name.input.focus();
+    }
+    reset();
+    return { el: el, fill: fill };
+  }
+
+  /* Bestand: Liste mit Meldebestand, Wareneingang (+) und Korrektur (−) (Recht "bestand") */
+  function adminStock() {
     var pane = $('#pane-low');
-    client.rpc('admin_low_stock').then(function (r) {
+    client.rpc('staff_stock').then(function (r) {
       if (r.error) { return failBox(pane, r.error); }
       clear(pane);
-      if (!r.data.length) { pane.appendChild(h('p', { text: 'Nichts nachzubestellen: Alle Bestände liegen über dem Meldebestand.' })); return; }
-      pane.appendChild(h('p', { text: 'Diese Produkte haben den Meldebestand erreicht oder unterschritten:' }));
-      pane.appendChild(table('Nachbestell-Liste', ['Produkt', 'Bestand', 'Meldebestand'], r.data.map(function (p) {
-        return [p.name, String(p.stock), String(p.reorder_level)];
+      var low = r.data.filter(function (p) { return p.stock <= p.reorder_level; }).length;
+      pane.appendChild(h('p', { text: low ? low + ' Produkte haben den Meldebestand erreicht oder unterschritten und stehen oben.' : 'Nichts nachzubestellen: Alle Bestände liegen über dem Meldebestand.' }));
+      pane.appendChild(h('p', { class: 'small', text: 'Änderung buchen: positive Zahl = Wareneingang (z. B. 12), negative Zahl = Korrektur (z. B. −2 bei Bruch). Verkäufe und Stornos bucht der Shop selbst.' }));
+      pane.appendChild(table('Bestand', ['Produkt', 'Bestand', 'Meldebestand', 'Hinweis', 'Änderung', 'Aktion'], r.data.map(function (p) {
+        var isLow = p.stock <= p.reorder_level;
+        var n = h('input', { class: 'form-control', type: 'number', step: '1', min: '-100000', max: '100000', inputmode: 'numeric', 'aria-label': 'Änderung Bestand ' + p.name });
+        var b = btn('Buchen');
+        b.addEventListener('click', function () {
+          var v = Number(n.value);
+          if (!n.value || !Number.isInteger(v) || v === 0) { say('Bitte eine ganze Zahl ungleich 0 eingeben.', 'danger'); n.focus(); return; }
+          busy(b, true);
+          client.rpc('staff_adjust_stock', { p_product_id: p.id, p_change: v }).then(function (x) {
+            busy(b, false);
+            if (x.error) { say(nice(x.error), 'danger'); return; }
+            say(p.name + ': ' + (v > 0 ? v + ' eingebucht' : -v + ' ausgebucht') + ', neuer Bestand ' + x.data + '.', 'success');
+            adminStock();
+            if (can('produkte')) { adminProducts(); }
+          });
+        });
+        return [h('span', {}, [p.name, p.active ? null : h('small', { class: 'text-muted', text: ' (inaktiv)' })]), String(p.stock), String(p.reorder_level),
+          isLow ? h('strong', { text: 'nachbestellen' }) : 'ausreichend', n, b];
+      })));
+    });
+  }
+
+  /* Bewertungen: freigeben oder zurückziehen (Recht "bewertungen") */
+  function adminReviews() {
+    var pane = $('#pane-rev');
+    client.from('reviews').select('id,product_id,rating,title,author_name,source_name,source_url,reviewed_at,published')
+      .order('reviewed_at', { ascending: false }).then(function (r) {
+        if (r.error) { return failBox(pane, r.error); }
+        clear(pane);
+        if (!r.data.length) { pane.appendChild(h('p', { text: 'Noch keine Bewertungen importiert.' })); return; }
+        pane.appendChild(h('p', { text: 'Nur freigegebene Bewertungen erscheinen im Shop.' }));
+        pane.appendChild(table('Bewertungen', ['Produkt', 'Sterne', 'Bewertung', 'Datum', 'Freigegeben', 'Aktion'], r.data.map(function (v) {
+          var pub = checkbox('Bewertung „' + v.title + '“ freigegeben', v.published);
+          var b = btn('Speichern');
+          b.addEventListener('click', function () {
+            busy(b, true);
+            client.from('reviews').update({ published: pub.checked }).eq('id', v.id).select('id').then(function (x) {
+              busy(b, false);
+              done(x, '„' + v.title + '“ ist ' + (pub.checked ? 'freigegeben.' : 'nicht mehr sichtbar.'), function () { if (can('admin')) { adminLog(); } });
+            });
+          });
+          var link = h('a', { href: v.source_url, target: '_blank', rel: 'noopener noreferrer', text: v.source_name });
+          link.appendChild(h('span', { class: 'visually-hidden', text: ' (öffnet in neuem Tab)' }));
+          return [h('code', { text: v.product_id }), v.rating + ' von 5',
+            h('span', {}, [h('strong', { text: v.title }), h('br'), h('small', { text: v.author_name + ' · ' }), link]),
+            day(v.reviewed_at), h('div', { class: 'form-check' }, [pub]), b];
+        })));
+      });
+  }
+
+  /* Stammdaten (nur Admin): Kategorien, Regionen, Rabattstufen – ein gemeinsamer Baustein */
+  var CATS = {
+    pane: '#pane-cat', table: 'categories', key: 'id', order: 'sort_order', caption: 'Kategorien', newTitle: 'Neue Kategorie',
+    note: 'Kategorien ordnen die Produkte. Der Kurzname ist fest; neue Kategorien erscheinen erst nach einem neuen Build als Filter im Shop.',
+    fields: [
+      { key: 'id', label: 'Kurzname', fixed: true, required: true, pattern: '[a-z0-9\\-]{2,50}', maxlength: '50', hint: 'a–z, 0–9, Bindestrich' },
+      { key: 'name', label: 'Anzeigename', required: true, maxlength: '100' },
+      { key: 'sort_order', label: 'Reihenfolge', type: 'number', min: '0', max: '10000', value: '100', col: 'col-sm-2' }
+    ]
+  };
+  var REGS = {
+    pane: '#pane-reg', table: 'regions', key: 'id', order: 'name', caption: 'Regionen', newTitle: 'Neue Region',
+    note: 'Herkunftsregionen; das Land eines Produkts ergibt sich aus seiner Region.',
+    fields: [
+      { key: 'id', label: 'Kurzname', fixed: true, required: true, pattern: '[a-z0-9\\-]{2,50}', maxlength: '50', hint: 'a–z, 0–9, Bindestrich' },
+      { key: 'name', label: 'Anzeigename', required: true, maxlength: '100' },
+      { key: 'country', label: 'Land', type: 'select', options: [['Portugal', 'Portugal'], ['Spanien', 'Spanien']] }
+    ]
+  };
+  var DISCS = {
+    pane: '#pane-disc', table: 'discounts', key: 'id', order: 'percent', caption: 'Rabattstufen', newTitle: 'Neue Rabattstufe',
+    note: 'Rabattstufen werden im Reiter „Kunden“ zugewiesen. Ändert sich eine Stufe, gilt das für künftige Bestellungen; alte Bestellungen behalten ihren Rabatt.',
+    after: function () { adminCustomers(); },
+    fields: [
+      { key: 'name', label: 'Name', required: true, maxlength: '100', hint: 'z. B. Rabatt 20 %' },
+      { key: 'percent', label: 'Prozent', type: 'number', required: true, min: '1', max: '100', col: 'col-sm-2' }
+    ]
+  };
+
+  function field(f, id, value, label) {
+    var e;
+    if (f.type === 'select') {
+      e = select(label, f.options, value);
+      if (id) { e.id = id; e.removeAttribute('aria-label'); }
+    } else {
+      e = h('input', { class: 'form-control', id: id, type: f.type || 'text', required: f.required, pattern: f.pattern, min: f.min, max: f.max,
+        step: f.type === 'number' ? '1' : null, maxlength: f.maxlength, 'aria-label': id ? null : label, 'aria-describedby': id && f.hint ? id + '-hint' : null });
+      e.value = value == null ? '' : value;
+    }
+    return e;
+  }
+  function collect(fields, inputs) {
+    var o = {};
+    fields.forEach(function (f) {
+      if (!inputs[f.key]) { return; }
+      var v = inputs[f.key].value.trim();
+      o[f.key] = f.type === 'number' ? Number(v) : v;
+    });
+    return o;
+  }
+
+  function masterData(cfg) {
+    var pane = $(cfg.pane);
+    var cols = [cfg.key].concat(cfg.fields.map(function (f) { return f.key; })).filter(function (k, i, a) { return a.indexOf(k) === i; });
+    client.from(cfg.table).select(cols.join(',')).order(cfg.order).then(function (r) {
+      if (r.error) { return failBox(pane, r.error); }
+      clear(pane);
+      pane.appendChild(h('p', { text: cfg.note }));
+      // Formular "Neu"
+      var ins = {}, row = h('div', { class: 'row g-3 align-items-end' });
+      cfg.fields.forEach(function (f) {
+        var id = cfg.table + '-new-' + f.key;
+        ins[f.key] = field(f, id, f.value, f.label);
+        row.appendChild(h('div', { class: f.col || 'col-sm-4' }, [h('label', { class: 'form-label', for: id, text: f.label }), ins[f.key],
+          f.hint ? h('div', { class: 'form-text', id: id + '-hint', text: f.hint }) : null]));
+      });
+      var add = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Anlegen' });
+      row.appendChild(h('div', { class: 'col-sm-auto' }, [add]));
+      var titleId = cfg.table + '-new-title';
+      var form = h('form', { class: 'buy-box buy-box-grey mb-4', 'aria-labelledby': titleId }, [h('h3', { class: 'h5', id: titleId, text: cfg.newTitle }), row]);
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!form.reportValidity()) { return; }
+        var rec = collect(cfg.fields, ins);
+        busy(add, true);
+        client.from(cfg.table).insert(rec).select(cfg.key).then(function (x) {
+          busy(add, false);
+          done(x, '„' + rec.name + '“ angelegt.', function () { masterData(cfg); adminLog(); if (cfg.after) { cfg.after(); } });
+        });
+      });
+      pane.appendChild(form);
+      // Liste mit Bearbeiten in der Zeile
+      if (!r.data.length) { pane.appendChild(h('p', { text: 'Noch keine Einträge.' })); return; }
+      pane.appendChild(table(cfg.caption, cfg.fields.map(function (f) { return f.label; }).concat(['Aktion']), r.data.map(function (d) {
+        var edit = {};
+        var cells = cfg.fields.map(function (f) {
+          if (f.fixed) { return h('code', { text: String(d[f.key]) }); }
+          edit[f.key] = field(f, null, d[f.key], f.label + ' von ' + (d.name || d[cfg.key]));
+          return edit[f.key];
+        });
+        var b = btn('Speichern');
+        b.addEventListener('click', function () {
+          var bad = Object.keys(edit).filter(function (k) { return !edit[k].checkValidity(); })[0];
+          if (bad) { edit[bad].reportValidity(); return; }
+          var patch = collect(cfg.fields, edit);
+          busy(b, true);
+          client.from(cfg.table).update(patch).eq(cfg.key, d[cfg.key]).select(cfg.key).then(function (x) {
+            busy(b, false);
+            done(x, '„' + patch.name + '“ gespeichert.', function () { adminLog(); if (cfg.after) { cfg.after(); } });
+          });
+        });
+        return cells.concat([b]);
+      })));
+    });
+  }
+
+  /* Änderungsprotokoll (nur Admin): die letzten 100 Einträge */
+  var TABLE_NAME = { products: 'Produkt', categories: 'Kategorie', regions: 'Region', discounts: 'Rabattstufe', reviews: 'Bewertung',
+    staff_permissions: 'Mitarbeiterrecht', profiles: 'Konto', orders: 'Bestellung' };
+  var ACTION = { insert: 'angelegt', update: 'geändert', delete: 'gelöscht' };
+
+  function short(v) {
+    var s = v == null ? 'leer' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+    return s.length > 60 ? s.slice(0, 57) + '…' : s;
+  }
+  function describe(e, names) {
+    if (e.action !== 'update') {
+      if (e.table_name === 'staff_permissions') { return 'Recht ' + (PERM_NAME[e.changes.permission] || e.changes.permission); }
+      return e.changes.name ? '„' + short(e.changes.name) + '“' : '';
+    }
+    return Object.keys(e.changes).map(function (k) {
+      var c = e.changes[k];
+      return k + ': ' + short(c.alt) + ' → ' + short(c.neu);
+    }).join('; ');
+  }
+  function record(e, names) {
+    if (e.table_name === 'staff_permissions' || e.table_name === 'profiles') {
+      var id = e.record_id.split(':')[0];
+      return names[id] || 'Konto ' + id.slice(0, 8);
+    }
+    return (e.table_name === 'orders' ? '#' : '') + e.record_id;
+  }
+
+  function adminLog() {
+    if (!can('admin')) { return; }
+    var pane = $('#pane-log');
+    Promise.all([
+      client.from('audit_log').select('id,at,actor_id,action,table_name,record_id,changes').order('at', { ascending: false }).limit(100),
+      client.from('profiles').select('id,first_name,last_name')
+    ]).then(function (res) {
+      if (res[0].error) { return failBox(pane, res[0].error); }
+      var names = {};
+      (res[1].data || []).forEach(function (p) { names[p.id] = personName(p); });
+      clear(pane);
+      pane.appendChild(h('p', { text: 'Die letzten 100 Änderungen von Admins und Mitarbeitern. Kundendaten (Name, Adresse, E-Mail) werden hier nie gespeichert. Verkäufe stehen in den Bestellungen.' }));
+      if (!res[0].data.length) { pane.appendChild(h('p', { text: 'Noch keine Einträge.' })); return; }
+      pane.appendChild(table('Änderungsprotokoll', ['Zeit', 'Wer', 'Was', 'Datensatz', 'Änderung'], res[0].data.map(function (e) {
+        return [date(e.at), e.actor_id ? (names[e.actor_id] || 'Konto ' + e.actor_id.slice(0, 8)) : '(gelöschtes Konto)',
+          (TABLE_NAME[e.table_name] || e.table_name) + ' ' + (ACTION[e.action] || e.action),
+          record(e, names), describe(e, names)];
       })));
     });
   }
