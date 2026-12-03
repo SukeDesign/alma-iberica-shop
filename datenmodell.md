@@ -1,6 +1,6 @@
 # Datenmodell – Alma Ibérica Online Shop
 
-Stand: 01.12.2026 (Kurs Tag 47, überarbeitet nach den Entscheidungen zu den offenen Fragen). Dieses Dokument ist der **Bauplan** für die Datenbank (Supabase / PostgreSQL), die ab Tag 48 angelegt wird.
+Stand: 03.12.2026 (Kurs Tag 47, überarbeitet nach den Entscheidungen zu den offenen Fragen; ergänzt um Mitarbeiter, Rechte und Änderungsprotokoll). Dieses Dokument ist der **Bauplan** für die Datenbank (Supabase / PostgreSQL), die ab Tag 48 angelegt wird.
 **Regel:** Änderungen am Datenmodell erst hier eintragen, dann in der Datenbank und im Code umsetzen.
 
 Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene Demo-Daten. Keine echten personenbezogenen Daten verwenden.
@@ -41,8 +41,10 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Wie bestellt ein Gast, ohne dass Tabellen offen sind? | **Nur über die Funktion `place_order`**; Besucher bekommen kein Schreibrecht auf Tabellen. Missbrauchsschutz durch Limits (4.10a) | `orders.subtotal_cents`, `orders.terms_accepted_at`; Funktionen `place_order`, `admin_cancel_order` |
 | Bestellnummer | fortlaufend **ab 1** | `orders.id` startet bei 1 |
 | CMS | noch offen, wahrscheinlich Winter CMS oder WordPress | siehe Abschnitt 7 |
+| Mitarbeiter | **Dritte Rolle `mitarbeiter`** mit einzeln vergebenen Rechten. Die Person registriert sich normal, der Admin macht das Konto in der Verwaltung zum Mitarbeiter (kein geheimer Schlüssel nötig). Admins werden nur im SQL Editor ernannt | `profiles.role`, Tabelle `staff_permissions` (4.13), Funktion `admin_set_staff` |
+| Wer hat was geändert? | **Änderungsprotokoll** für alle Änderungen von Admins und Mitarbeitern; nur der Admin liest es | Tabelle `audit_log` (4.14) |
 
-## 3. Überblick: elf Tabellen
+## 3. Überblick: dreizehn Tabellen
 
 | Tabelle | Zweck |
 |---|---|
@@ -57,6 +59,8 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | `order_items` | Bestellpositionen |
 | `discounts` | Rabattstufen (5 %, 10 %, 15 %) |
 | `reviews` | Bewertungen zu Produkten (Titel, Text, Autor, Link zur Plattform) |
+| `staff_permissions` | Rechte der Mitarbeiter (eine Zeile pro Recht) |
+| `audit_log` | Änderungsprotokoll: wer hat wann was geändert |
 
 Namen: klein, ohne Umlaute, Wörter mit Unterstrich. Geld immer in **Cent** (ganze Zahl), Zeit immer als **timestamptz**, Postleitzahl als **Text**.
 
@@ -169,14 +173,14 @@ Das Konto (E-Mail, Passwort) verwaltet der **Login-Dienst**; hier steht nur, was
 | `street` | text | Standard leer; wird in „Mein Konto“ nachgetragen | Musterweg 1 |
 | `postal_code` | text | Standard leer; sonst genau fünf Ziffern (`^([0-9]{5})?$`) | `01099` |
 | `city` | text | Standard leer | Dresden |
-| `role` | text | erlaubt: `kunde`, `admin`; Standard `kunde`; ändern darf nur der Admin | `kunde` |
+| `role` | text | erlaubt: `kunde`, `mitarbeiter`, `admin`; Standard `kunde`. Zwischen `kunde` und `mitarbeiter` wechselt der Admin über `admin_set_staff` (4.13); `admin` wird nur im SQL Editor vergeben | `kunde` |
 | `customer_status` | text | erlaubt: `vip`, `premium`, `standard`, `neu`; Standard `neu`; ändern darf nur der Admin | `premium` |
 | `discount_id` | bigint | **darf leer sein** (= kein Rabatt); Fremdschlüssel → `discounts.id`, beim Löschen der Rabattstufe **leeren**; ändern darf nur der Admin | `2` |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
 
 Bewusst **nicht** gespeichert: Geburtsdatum, Telefonnummer, Passwort (Datenminimierung).
 
-**Status und Rabatt sind unabhängig voneinander.** Der Status (VIP, Premium, Standard, Neu) ist ein Etikett; welche Rabattstufe ein Kunde bekommt, weist der Admin frei zu (Tabelle `discounts`, 4.11). Neue Profile starten mit Status `neu` und ohne Rabatt. Der Kunde selbst darf Status, Rabatt und Rolle nicht ändern.
+**Status und Rabatt sind unabhängig voneinander.** Der Status (VIP, Premium, Standard, Neu) ist ein Etikett; welche Rabattstufe ein Kunde bekommt, weist der Admin frei zu (Tabelle `discounts`, 4.11). Neue Profile starten mit Status `neu` und ohne Rabatt. Der Kunde selbst darf Status, Rabatt und Rolle nicht ändern. **Mitarbeiter und Admins sind keine Kunden:** Für sie gibt es keinen Kundenstatus und keinen Rabatt (wird jemand Mitarbeiter, wird der Rabatt entfernt).
 
 ### 4.8 `orders` (Bestellungen)
 
@@ -252,9 +256,9 @@ Eine Gastbestellung braucht kein Konto und hier **keine Zahlung**. Das Hauptrisi
 
 **Ehrlich:** Die Funktion sieht die IP-Adresse nicht; die Limits sind eine Bremse, keine Mauer. Echten Schutz bringen erst eine **Bot-Prüfung (Captcha)** und/oder die **Bezahlung vor der Bestätigung**. Beides ist für den Kurs bewusst **nicht** Teil des Modells und gehört in den echten Shop (siehe Abschnitt 14).
 
-**Stornierung:** Setzt der Admin eine Bestellung auf `storniert`, geht das über die Funktion `admin_cancel_order` (nur für Admins). Sie ändert den Status **und** bucht den Bestand zurück (bei Sets die enthaltenen Produkte). Storno ist nur aus dem Status `eingegangen` möglich (bei bereits versendeter Ware wird der Bestand nicht zurückgebucht). Eine stornierte Bestellung kann weder erneut storniert noch wieder geöffnet werden; ein Trigger in der Datenbank erlaubt den Status `storniert` ausschließlich über diese Funktion, damit der Bestand nie vergessen wird. Grenze: Bei Sets wird nach der **aktuellen** Zusammensetzung des Korbs zurückgebucht.
+**Stornierung:** Setzt der Admin (oder ein Mitarbeiter mit dem Recht `bestellungen`) eine Bestellung auf `storniert`, geht das über die Funktion `admin_cancel_order`. Sie ändert den Status **und** bucht den Bestand zurück (bei Sets die enthaltenen Produkte). Storno ist nur aus dem Status `eingegangen` möglich (bei bereits versendeter Ware wird der Bestand nicht zurückgebucht). Eine stornierte Bestellung kann weder erneut storniert noch wieder geöffnet werden; ein Trigger in der Datenbank erlaubt den Status `storniert` ausschließlich über diese Funktion, damit der Bestand nie vergessen wird. Grenze: Bei Sets wird nach der **aktuellen** Zusammensetzung des Korbs zurückgebucht.
 
-**Nachbestellen:** Die Verwaltung bekommt eine Liste der Produkte mit `stock` ≤ `reorder_level` (im Admin-Bereich bzw. CMS). Ein Verlaufsprotokoll der Lagerbewegungen gibt es bewusst nicht; `reorder_level` reicht.
+**Nachbestellen und Wareneingang:** Die Verwaltung bekommt eine Bestandsliste, in der die Produkte mit `stock` ≤ `reorder_level` oben stehen und markiert sind (Funktion `staff_stock`). Den Bestand ändert die Verwaltung nur über die Funktion `staff_adjust_stock` (Wareneingang mit Plus, Korrektur z. B. bei Bruch mit Minus; Recht `bestand`). Neue Produkte starten mit Bestand 0. Ein eigenes Verlaufsprotokoll der Lagerbewegungen gibt es bewusst nicht; Änderungen durch die Verwaltung stehen im Änderungsprotokoll (4.14), Verkäufe in den Bestellungen.
 
 ### 4.11 `discounts` (Rabattstufen)
 
@@ -286,6 +290,49 @@ Bewertungen werden von einer Bewertungsplattform übernommen; jede Zeile verweis
 
 Aus den freigegebenen Bewertungen werden Durchschnitt und Anzahl pro Produkt berechnet (Sterne im Shop). Bewertungen schreiben im Shop nicht die Kunden selbst; sie werden importiert und vom Admin freigegeben. Sollen Kunden später im Shop bewerten, kommen `customer_id` und ein Bezug zur Bestellung dazu.
 
+### 4.13 `staff_permissions` (Rechte der Mitarbeiter)
+
+Ein Mitarbeiter (`profiles.role` = `mitarbeiter`) darf nur, wofür er ein Recht hat. Ein Admin hat immer alle Rechte und braucht hier keine Zeilen.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `profile_id` | uuid | Fremdschlüssel → `profiles.id`, **Kaskade** | `5e2a9c13-…` |
+| `permission` | text | erlaubt: `produkte`, `bestand`, `bestellungen`, `bewertungen` | `produkte` |
+| `granted_by` | uuid | wer das Recht vergeben hat; Fremdschlüssel → `profiles.id`, beim Löschen **leeren** | Alex (Admin) |
+| `granted_at` | timestamptz | Standard: jetzt | automatisch |
+| – | – | Primärschlüssel: `profile_id` + `permission` | – |
+
+| Recht | Was der Mitarbeiter damit darf |
+|---|---|
+| `produkte` | Produkte und Sets anlegen und ändern (Name, Preis, Texte, aktiv), Bilder zuordnen; auch inaktive Produkte sehen |
+| `bestand` | Bestandsliste und Nachbestell-Liste sehen, Wareneingang und Korrektur buchen |
+| `bestellungen` | alle Bestellungen sehen (mit Name, Adresse, E-Mail, weil sie für den Versand gebraucht werden), Status ändern, stornieren |
+| `bewertungen` | alle Bewertungen sehen, freigeben oder zurückziehen |
+
+**Nur der Admin** darf: Mitarbeiter ernennen und Rechte vergeben oder entziehen, Kundenstatus und Rabatt zuweisen, Kategorien, Regionen und Rabattstufen pflegen, alle Profile sehen und das Änderungsprotokoll lesen.
+
+Geschrieben wird diese Tabelle **nur über die Funktion `admin_set_staff`** (Profil, Rolle, Liste der Rechte). Sie prüft: Aufrufer ist Admin; ein Admin ändert nie seine **eigene** Rolle (sonst könnte sich der letzte Admin aussperren); andere Admins lassen sich so nicht ändern (nur im SQL Editor). Wird jemand wieder `kunde`, werden alle seine Rechte gelöscht („Rechte entziehen“). Wird jemand `mitarbeiter`, wird sein Rabatt entfernt.
+
+Ein Konto im Login-Dienst richtig **sperren** kann die Website nicht (das bräuchte den geheimen Schlüssel auf einem Server). „Sperren“ heißt hier: Rechte entziehen, das Konto ist danach ein normales Kundenkonto.
+
+### 4.14 `audit_log` (Änderungsprotokoll)
+
+Hält fest, **wer wann was** in der Verwaltung geändert hat. Die Zeilen schreiben Trigger in der Datenbank, nie der Browser. Niemand darf Zeilen ändern oder löschen (außer im SQL Editor).
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `id` | bigint | Primärschlüssel, fortlaufend | `1` |
+| `at` | timestamptz | Standard: jetzt | automatisch |
+| `actor_id` | uuid | wer geändert hat (Admin oder Mitarbeiter); Fremdschlüssel → `profiles.id`, beim Löschen **leeren** | Alex (Admin) |
+| `action` | text | erlaubt: `insert`, `update`, `delete` | `update` |
+| `table_name` | text | Pflicht | `products` |
+| `record_id` | text | Pflicht; Schlüssel des geänderten Datensatzes | `bacalhau-graudo` |
+| `changes` | jsonb | bei `update` nur geänderte Felder mit altem und neuem Wert, sonst der Datensatz | `{"price_cents": {"alt": 2490, "neu": 2590}}` |
+
+Protokolliert werden Änderungen an `products`, `categories`, `regions`, `discounts`, `reviews`, `staff_permissions`, an `profiles` **nur** Rolle, Kundenstatus und Rabatt und an `orders` **nur** der Status. Name, Adresse und E-Mail aus Profilen und Bestellungen kommen nie ins Protokoll. Nur Änderungen von Admins und Mitarbeitern werden erfasst; Verkäufe (Bestand sinkt durch `place_order`) und Änderungen im SQL Editor nicht.
+
+`jsonb` ist hier eine bewusste Ausnahme von „ein Feld = eine Information“ (Abschnitt 7): Das Protokoll muss Änderungen an verschiedenen Tabellen aufnehmen, ohne für jede Tabelle eigene Spalten zu brauchen. Es wird nur gelesen, nie gepflegt.
+
 ## 5. Beziehungen
 
 - Login-Konto **1 : 1** Profil (gleiche ID)
@@ -298,6 +345,8 @@ Aus den freigegebenen Bewertungen werden Durchschnitt und Anzahl pro Produkt ber
 - Produkt ↔ Bild ist **n : m**, aufgelöst über `product_images`
 - Rabattstufe **1 : n** Profile (ein Profil hat keine oder eine Rabattstufe)
 - Produkt **1 : n** Bewertungen
+- Profil (Mitarbeiter) **1 : n** Rechte (`staff_permissions`)
+- Profil (Admin oder Mitarbeiter) **1 : n** Protokolleinträge (`audit_log`; der Eintrag bleibt, wenn das Profil gelöscht wird)
 
 ## 6. ER-Diagramm
 
@@ -315,6 +364,8 @@ erDiagram
     IMAGES ||--o{ PRODUCT_IMAGES : "wird gezeigt bei"
     DISCOUNTS |o--o{ PROFILES : "wird zugewiesen"
     PRODUCTS ||--o{ REVIEWS : "hat"
+    PROFILES ||--o{ STAFF_PERMISSIONS : "hat Recht"
+    PROFILES |o--o{ AUDIT_LOG : "hat geändert"
 
     LOGIN_KONTO {
         uuid id PK
@@ -328,7 +379,7 @@ erDiagram
         text street
         text postal_code
         text city
-        text role "kunde oder admin"
+        text role "kunde, mitarbeiter oder admin"
         text customer_status "vip, premium, standard, neu"
         bigint discount_id FK "leer = kein Rabatt"
         timestamptz created_at
@@ -432,6 +483,21 @@ erDiagram
         date reviewed_at
         boolean published
     }
+    STAFF_PERMISSIONS {
+        uuid profile_id PK "FK"
+        text permission PK "produkte, bestand, bestellungen, bewertungen"
+        uuid granted_by FK
+        timestamptz granted_at
+    }
+    AUDIT_LOG {
+        bigint id PK
+        timestamptz at
+        uuid actor_id FK "leer, wenn Profil gelöscht"
+        text action
+        text table_name
+        text record_id
+        jsonb changes
+    }
 ```
 
 Lesehilfe: Am Kasten steht das Höchstens, davor das Mindestens. Beispiel: „Eine Bestellung hat eine oder viele Positionen; jede Position gehört zu genau einer Bestellung.“ Und: „Ein Profil hat keine oder viele Bestellungen; eine Bestellung gehört zu keinem oder einem Profil (Gast).“
@@ -477,20 +543,22 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 
 ## 10. Rollen-Matrix: Wer darf was?
 
-| Tabelle | Besucher ohne Login | Kunde | Admin |
-|---|---|---|---|
-| `categories`, `regions` | lesen | lesen | lesen, anlegen, ändern |
-| `products`, `bundle_items` | aktive lesen | aktive lesen | alle lesen, anlegen, ändern |
-| `images`, `product_images` | lesen | lesen | lesen, anlegen, ändern |
-| `profiles` | – | eigenes lesen und ändern, **ohne Rolle, Status und Rabatt** | alle lesen, Status und Rabatt zuweisen |
-| `orders` | **anlegen** nur über `place_order` (4.10), nie direkt schreiben, nie lesen | eigene lesen; anlegen nur über `place_order` | alle lesen; Status nur über `admin_cancel_order` bzw. Status-Update |
-| `order_items` | wie `orders` (nur mit der Bestellung) | eigene lesen | alle lesen |
-| `discounts` | – | nur den eigenen Rabatt (über das Profil) | lesen, anlegen, ändern |
-| `reviews` | freigegebene lesen | freigegebene lesen | alle lesen, anlegen, ändern, freigeben |
+| Tabelle | Besucher ohne Login | Kunde | Mitarbeiter (nur mit Recht) | Admin |
+|---|---|---|---|---|
+| `categories`, `regions` | lesen | lesen | lesen | lesen, anlegen, ändern |
+| `products`, `bundle_items` | aktive lesen | aktive lesen | `produkte`: alle lesen, anlegen, ändern | alle lesen, anlegen, ändern |
+| `images`, `product_images` | lesen | lesen | `produkte`: anlegen, ändern | lesen, anlegen, ändern |
+| `profiles` | – | eigenes lesen und ändern, **ohne Rolle, Status und Rabatt** | eigenes lesen und ändern | alle lesen, Status und Rabatt zuweisen, Rolle kunde ↔ mitarbeiter über `admin_set_staff` |
+| `orders` | **anlegen** nur über `place_order` (4.10), nie direkt schreiben, nie lesen | eigene lesen; anlegen nur über `place_order` | `bestellungen`: alle lesen, Status ändern, Storno über `admin_cancel_order` | alle lesen; Status nur über `admin_cancel_order` bzw. Status-Update |
+| `order_items` | wie `orders` (nur mit der Bestellung) | eigene lesen | `bestellungen`: alle lesen | alle lesen |
+| `discounts` | – | nur den eigenen Rabatt (über das Profil) | – | lesen, anlegen, ändern |
+| `reviews` | freigegebene lesen | freigegebene lesen | `bewertungen`: alle lesen, anlegen, ändern, freigeben | alle lesen, anlegen, ändern, freigeben |
+| `staff_permissions` | – | – | eigene Rechte lesen | alle lesen; schreiben nur über `admin_set_staff` |
+| `audit_log` | – | – | – | lesen (schreiben nur Trigger) |
 
-`stock` ändert niemand direkt, nur die Funktionen `place_order` (Verkauf) und `admin_cancel_order` (Storno) sowie der Admin (Wareneingang).
+`stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 
-**Funktionen mit Recht „ausführen“:** `place_order` darf jeder aufrufen (Besucher und Kunden), `admin_cancel_order`, `admin_set_customer` und `admin_low_stock` nur Angemeldete, und sie prüfen die Admin-Rolle zusätzlich selbst.
+**Funktionen mit Recht „ausführen“:** `place_order` darf jeder aufrufen (Besucher und Kunden). Alle anderen nur Angemeldete, und sie prüfen Rolle bzw. Recht zusätzlich selbst: `admin_set_customer` und `admin_set_staff` (nur Admin), `admin_cancel_order` (`bestellungen`), `admin_low_stock`, `staff_stock` und `staff_adjust_stock` (`bestand`). Die Hilfsfunktionen `is_admin()`, `is_staff()` und `has_permission(recht)` nutzen die Zugriffsregeln (ein Admin hat immer jedes Recht).
 
 `reorder_level` (Meldebestand) ist intern: Besucher und Kunden dürfen die Spalte nicht lesen (Spaltenrecht auf `products`). Der Admin sieht die Nachbestell-Liste über die Funktion `admin_low_stock()`. Die Website fragt `products` deshalb mit Spaltennamen ab, nicht mit `select *`.
 
@@ -503,6 +571,8 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 - **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht, wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
 - **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.
+- **Mitarbeiter:** sehen nur, was ihr Recht verlangt. Kundendaten (Name, Adresse, E-Mail) sieht nur, wer das Recht `bestellungen` hat, weil sie für den Versand gebraucht werden; die Liste aller Profile sieht nur der Admin.
+- **Änderungsprotokoll:** speichert nur die Konto-ID der handelnden Person, Zeitpunkt und geänderte Werte, **keine** Namen, Adressen oder E-Mail-Adressen von Kunden. Lesen darf es nur der Admin. Wie lange es aufbewahrt wird, ist noch offen (Abschnitt 14). Mitarbeiter werden in der Verwaltung darauf hingewiesen, dass ihre Änderungen protokolliert werden.
 - **Sicherheit:** Passwörter nur als Hashwert beim Login-Dienst; Zugriff nur über Regeln in der Datenbank.
 - **Testdaten:** nur erfundene Personen, E-Mail-Adressen mit `example.org`.
 
@@ -588,6 +658,9 @@ Den Staffelpreis „ab 10 Stück“ beim Firmengeschenk ersetzt später ein Raba
 | 3f8c2b1e-7a4d-4c9e-9b2f-5d6e8a1c0f47 | Mia | Beispiel | Neuer Weg 5 | 04109 | Leipzig | kunde | premium | 2 (10 %) | mia@example.org |
 | 9b1d4e72-0c3a-4f58-8a6e-2c7f91b3d5a0 | Jonas | Muster | Beispielstraße 7 | 80331 | München | kunde | neu | – | jonas@example.org |
 | c4a7e1f9-5b28-4d36-a0c1-7e93f6b8d214 | Alex | Admin | Teststraße 1 | 45128 | Essen | admin | standard | – | admin@example.org |
+| 5e2a9c13-6d4f-4b8a-9e21-0f7c3d8b6a95 | Rui | Probe | | | | mitarbeiter | neu | – | rui@example.org |
+
+Rui hat sich am 03.12.2026 registriert; der Admin hat ihn zum Mitarbeiter gemacht und ihm die Rechte `produkte` und `bestand` gegeben (zwei Zeilen in `staff_permissions`, `granted_by` = Alex). Konten werden nicht in `seed.sql` angelegt, sondern im Shop registriert.
 
 Mia ist am 01.12.2026 umgezogen und hat ihre Adresse im Profil überschrieben (vorher Musterweg 1, 01099 Dresden). Am selben Tag hat der Admin ihr den Status Premium und die Rabattstufe 10 % gegeben. Bestellung 1 behält die alte Adresse und hat keinen Rabatt.
 
@@ -638,3 +711,5 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 5. **Aufbewahrungsdauer** der Bestelldaten mit einer Steuerberatung klären (keine Rechtsberatung) und in der Datenschutzerklärung nennen.
 6. **Bestellnummer:** fortlaufend ab 1 verrät die Anzahl der Bestellungen. Später evtl. eine zweite, öffentliche Nummer.
 7. **Rabatt:** Wechselt der Status „Neu“ automatisch zu „Standard“ (z. B. nach der ersten Bestellung) oder nur von Hand? Gilt der Rabatt auch auf reduzierte Aktionspreise?
+8. **Änderungsprotokoll:** Wie lange werden Einträge aufbewahrt (z. B. 1 Jahr, dann löschen)? Wie werden Mitarbeiter informiert? (Datenschutz/Arbeitsrecht, keine Rechtsberatung.)
+9. **Neues aus der Verwaltung im Shop:** Neu angelegte Produkte, Kategorien und Regionen stehen in der Datenbank, erscheinen aber noch **nicht** als Karte, Filter oder Produktseite im Shop (die kommen aus `build.py`, `db.js` überschreibt nur vorhandene). Das ist ein eigener späterer Schritt.
