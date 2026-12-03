@@ -335,6 +335,7 @@ img { max-width: 100%; height: auto; }
 .pf-toggle .bi { font-size: 1.25rem; transition: transform .2s ease; }
 .pf-toggle[aria-expanded="true"] .bi { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) { .pf-toggle .bi { transition: none; } }
+.pf-preview { border: 1px solid var(--line); border-radius: 6px; object-fit: cover; background: var(--c-white); }
 .pdp-price { font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem); font-family: var(--ai-font-head); }
 .qty { display: inline-flex; border: 1px solid var(--c-gray); border-radius: var(--ai-radius-btn); overflow: hidden; background: var(--c-white); }
 .qty button { width: 44px; min-height: 44px; border: 0; background: var(--surface); color: var(--c-ink); font-size: 1.1rem; }

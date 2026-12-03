@@ -78,6 +78,10 @@ create table if not exists public.products (
     is_bundle or (amount is not null and unit is not null)
   )
 );
+-- Hauptbild: Dateiname ohne Endung in assets/img (dazu <img>-s.webp). Nachträglich
+-- angefügt, deshalb "add column if not exists" (Schema darf mehrfach laufen).
+alter table public.products add column if not exists img text
+  check (img ~ '^[a-z0-9-]{1,100}$');
 
 create table if not exists public.bundle_items (
   bundle_id  text not null references public.products (id) on delete cascade,
@@ -1002,7 +1006,7 @@ grant select on public.categories, public.regions, public.bundle_items,
 -- Der Admin sieht den Meldebestand über admin_low_stock() (siehe unten).
 grant select (id, name, brand, is_bundle, active, created_at, category_id, region_id,
               price_cents, amount, unit, stock, cool, description, allergens,
-              bio, trad, badges, rating, rating_count)
+              bio, trad, badges, rating, rating_count, img)
   on public.products to anon, authenticated;
 
 -- Angemeldete: zusätzlich eigene Daten lesen (welche Zeilen, regelt RLS)
@@ -1027,11 +1031,11 @@ grant insert, update, delete on public.categories, public.regions,
 -- id und is_bundle sind nach dem Anlegen fest (id = URL, is_bundle hängt am Bestand).
 grant insert (id, name, brand, is_bundle, active, price_cents, category_id, region_id,
               amount, unit, reorder_level, cool, allergens, bio, trad, badges,
-              rating, rating_count, description)
+              rating, rating_count, description, img)
   on public.products to authenticated;
 grant update (name, brand, active, price_cents, category_id, region_id,
               amount, unit, reorder_level, cool, allergens, bio, trad, badges,
-              rating, rating_count, description)
+              rating, rating_count, description, img)
   on public.products to authenticated;
 grant delete on public.products to authenticated;
 

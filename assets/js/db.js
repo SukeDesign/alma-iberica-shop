@@ -20,7 +20,11 @@
   'use strict';
   var CFG = window.AI_SUPABASE;
   var PRODUCTS = window.AI_PRODUCTS || [];
-  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens,region_id,category_id,bio,trad';
+  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens,region_id,category_id,bio,trad,img';
+  var IMG_V = '?v=2';   // wie in alma.js
+  // KI-Kennzeichnung je Bild (aus build.py, Liste window.AI_IMAGES)
+  var AI_IMG = {}; (window.AI_IMAGES || []).forEach(function (x) { AI_IMG[x.img] = x.ai; });
+  function imgSrc(name, small) { return 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
   var TIMEOUT_MS = 5000;
   var state = 'loading';   // loading | ok | error
 
@@ -87,7 +91,17 @@
     var a = $('.p-title a', card); if (a) { a.textContent = p.name; }
     setText(card, '.p-price', eur(p.price));
     setText(card, '.p-base', p.base + ' · inkl. MwSt.');
-    var img = $('.p-media img', card); if (img) { img.alt = p.name; }
+    var img = $('.p-media img', card);
+    if (img) {
+      img.alt = p.name;
+      if (p.img) {
+        img.src = imgSrc(p.img);
+        // Badge „KI-generiert“ passend zum gewählten Bild
+        var badge = $('.p-media .ai-badge', card);
+        if (AI_IMG[p.img] && !badge) { badge = document.createElement('span'); badge.className = 'ai-badge'; badge.textContent = 'KI-generiert'; img.parentNode.after(badge); }
+        else if (!AI_IMG[p.img] && badge) { badge.remove(); }
+      }
+    }
     var st = $('.p-body > div:last-child', card);
     if (st && $('.stock', st)) { st.textContent = ''; st.appendChild(stockNode(p.stock)); }
     var wrap = $('.p-add-wrap', card); if (wrap) { wrap.textContent = ''; wrap.appendChild(addButton(p)); }
@@ -99,7 +113,7 @@
     rows.forEach(function (r) {
       var price = r.price_cents / 100;
       byId[r.id] = {
-        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '', allergens: r.allergens || '', region: r.region_id || '', cat: r.category_id || '', bio: !!r.bio, trad: !!r.trad, weight: r.amount ? (r.unit === 'l' ? (r.amount >= 1000 ? r.amount / 1000 + ' l' : r.amount + ' ml') : (r.amount >= 1000 ? r.amount / 1000 + ' kg' : r.amount + ' g')) : '',
+        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '', allergens: r.allergens || '', region: r.region_id || '', cat: r.category_id || '', bio: !!r.bio, trad: !!r.trad, img: r.img || '', weight: r.amount ? (r.unit === 'l' ? (r.amount >= 1000 ? r.amount / 1000 + ' l' : r.amount + ' ml') : (r.amount >= 1000 ? r.amount / 1000 + ' kg' : r.amount + ' g')) : '',
         base: eur(price / r.amount * 1000) + ' / ' + r.unit
       };
     });
@@ -111,6 +125,7 @@
       PRODUCTS[i].name = db.name; PRODUCTS[i].brand = db.brand; PRODUCTS[i].price = db.price;
       if (db.region) { PRODUCTS[i].region = db.region; } if (db.cat) { PRODUCTS[i].cat = db.cat; } PRODUCTS[i].base = db.base; PRODUCTS[i].stock = db.stock; PRODUCTS[i].cool = db.cool;
       if (db.desc) { PRODUCTS[i].desc = db.desc; }
+      if (db.img) { PRODUCTS[i].img = db.img; PRODUCTS[i].ai = !!AI_IMG[db.img]; }
     }
 
     // 2) Karten im Dokument und in der Vorlage #card-tpl
@@ -138,6 +153,11 @@
         if (d.desc) { setText(pdp, '[data-pdp-desc]', d.desc); }
         if (d.allergens) { setText(pdp, '[data-pdp-allergens]', d.allergens); }
         if (d.weight) { setText(pdp, '[data-pdp-weight]', d.weight.replace('.', ',')); }
+        if (d.img) {
+          var pim = $('[data-pdp-img]'); if (pim) { pim.src = imgSrc(d.img); pim.alt = d.name; }
+          var aib = $('[data-ai-badge]'); if (aib) { aib.hidden = !AI_IMG[d.img]; }
+          var th = $('[data-thumb]'); if (th) { th.dataset.thumb = d.img; var ti = $('img', th); if (ti) { ti.src = imgSrc(d.img, true); } }
+        }
         document.title = d.name + ' | Alma Ibérica Online Shop';
         var st = $('[data-pdp-stock]', pdp); if (st) { st.textContent = ''; st.appendChild(stockNode(d.stock)); }
         $$('[data-pdp-add]').forEach(function (b) { b.dataset.add = d.id; if (d.stock === 0) { b.disabled = true; b.removeAttribute('data-db-locked'); } });
@@ -153,7 +173,11 @@
   /* ---------- Laden ---------- */
   if (!CFG || !window.supabase || !window.supabase.createClient) { showError(); return; }
   var client = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: false } });
-  var query = client.from('products').select(COLS).eq('active', true);
+  function load(cols) { return client.from('products').select(cols).eq('active', true); }
+  // Rückfall: Spalte img noch nicht angelegt (schema.sql noch nicht neu ausgeführt) → ohne Bild abfragen
+  var query = load(COLS).then(function (res) {
+    return res.error && res.error.code === '42703' ? load(COLS.replace(',img', '')) : res;
+  });
   var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('Zeitüberschreitung')); }, TIMEOUT_MS); });
   Promise.race([query, timeout]).then(function (res) {
     if (res.error || !res.data || !res.data.length) { throw (res.error || new Error('keine Daten')); }

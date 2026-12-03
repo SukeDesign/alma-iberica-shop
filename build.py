@@ -254,10 +254,21 @@ IMAGE_CREDITS = [
                "bacalhau*", "chourico*", "farinheira*", "mel*", "pasteis*", "queijo-cabra*", "queijo-ilha*", "wein-alentejo*"],
       motiv="Alle Produktbilder (Bacalhau, Chouriço, Farinheira, Honig, Pastéis, Käse, Wein, Olivenöl, Jamón, Sardinen u. a.) und Gutschein-Teaser",
       herkunft="Mit KI erzeugt (mehrere KI-Bildgeneratoren); im Shop als „KI-generiert“ gekennzeichnet", urheber="–", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
+ dict(dateien=["rissois-camarao*"], motiv="Rissóis de Camarão auf Holzbrett mit Garnelen und Azulejo", herkunft="[Pexels oder Unsplash – bitte genau angeben]", urheber="[Urheber/in eintragen]", lizenz="[Pexels- oder Unsplash-Lizenz]", link="[Link zum Foto eintragen]", offen=True),
  dict(dateien=["geschenkkorb-gross*"], motiv="Großer Geschenkkorb (Gift-Bereich)", herkunft="Montage aus den KI-Produktbildern oben, erzeugt mit tools/make_gift_basket.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
  dict(dateien=["hero.webp", "import*", "geschenkkorb.webp", "geschenkkorb-s.webp"], motiv="Teaser- und Platzhalterbilder (Kachelmuster, Korb)", herkunft="Selbst erzeugt mit tools/make_images.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
  dict(dateien=["flags/*", "favicon.svg"], motiv="Flaggen im Sprachumschalter und Favicon", herkunft="Vereinfachte Vektorgrafiken, im Projekt erstellt", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
 ]
+
+def product_images():
+    """Auswahlliste für die Verwaltung: alle Bilder mit Hauptdatei <name>.webp UND kleiner Variante <name>-s.webp
+    direkt in assets/img. Markiert KI-Bilder und Bilder, deren Bildnachweis noch offen ist."""
+    import fnmatch
+    root = P("assets", "img")
+    names = sorted(n[:-5] for n in os.listdir(root) if n.endswith(".webp") and not n.endswith("-s.webp")
+                   and os.path.exists(os.path.join(root, n[:-5] + "-s.webp")))
+    def credit(n): return next((c for c in IMAGE_CREDITS if any(fnmatch.fnmatch(n + ".webp", p) for p in c["dateien"])), None)
+    return [dict(img=n, ai=n in AI_IMGS, offen=bool((credit(n) or {"offen": True}).get("offen"))) for n in names]
 
 def check_image_credits():
     """Warnt bei Bildern ohne Nachweis, bei CC-BY-Einträgen ohne Pflichtangaben und zählt offene Einträge."""
@@ -372,7 +383,7 @@ if __name__ == "__main__":
     # products.js (gemeinsame Datenquelle für Suche, Quick-View, Warenkorb)
     data = [dict(id=p["id"], name=p["name"], brand=p["brand"], cat=p["cat"], price=p["price"], base=base(p), img=p["img"], desc=p["desc"], cool=p["cool"], stock=p["stock"], ai=p["img"] in AI_IMGS) for p in PRODUCTS]
     cfg = dict(cats=CATS, regions=REGIONS)
-    open(P("assets","js","products.js"), "w", encoding="utf-8").write("/* AUTOMATISCH ERZEUGT von build.py – nicht von Hand ändern. Im echten Shop: API/JSON des Shopsystems. */\nwindow.AI_PRODUCTS = " + json.dumps(data, ensure_ascii=False) + ";\nwindow.AI_CATS = " + json.dumps(CATS, ensure_ascii=False) + ";\n")
+    open(P("assets","js","products.js"), "w", encoding="utf-8").write("/* AUTOMATISCH ERZEUGT von build.py – nicht von Hand ändern. Im echten Shop: API/JSON des Shopsystems. */\nwindow.AI_PRODUCTS = " + json.dumps(data, ensure_ascii=False) + ";\nwindow.AI_CATS = " + json.dumps(CATS, ensure_ascii=False) + ";\nwindow.AI_IMAGES = " + json.dumps(product_images(), ensure_ascii=False) + ";\n")
     n = 0
     for f in PAGES:
         src = P("src","pages",f)

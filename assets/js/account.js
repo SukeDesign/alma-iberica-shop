@@ -428,7 +428,7 @@
   }
 
   /* Produkte: anlegen und bearbeiten (Recht "produkte"). Den Bestand ändert nur der Reiter "Bestand". */
-  var PROD_COLS = 'id,name,brand,is_bundle,active,stock,price_cents,category_id,region_id,amount,unit,cool,bio,trad,allergens,description';
+  var PROD_COLS = 'id,name,brand,is_bundle,active,stock,price_cents,category_id,region_id,amount,unit,cool,bio,trad,allergens,description,img';
 
   function adminProducts() {
     var pane = $('#pane-prod');
@@ -492,6 +492,10 @@
       unit: sel('pf-unit', 'Einheit', [['kg', 'kg (Gramm)'], ['l', 'l (Milliliter)']], 'col-sm-4'),
       allergens: inp('pf-allergens', 'Allergene', { maxlength: '500', value: 'keine', col: 'col-sm-12' }),
       desc: inp('pf-desc', 'Beschreibung', { tag: 'textarea', rows: '3', maxlength: '4000', col: 'col-sm-12' }),
+      // Bild aus assets/img wählen (Liste erzeugt build.py; neue Bilder kommen über das Projekt, siehe CLAUDE.md)
+      img: sel('pf-img', 'Bild', [['', '— kein Bild gewählt —']].concat((window.AI_IMAGES || []).map(function (x) {
+        return [x.img, x.img + (x.ai ? ' (KI-generiert)' : '') + (x.offen ? ' – Bildnachweis fehlt noch' : '')];
+      }))),
       bundle: chk('pf-bundle', 'Geschenkkorb (Set)'),
       active: chk('pf-active', 'Aktiv (im Shop sichtbar)'),
       cool: chk('pf-cool', 'Kühlpflichtig'),
@@ -499,13 +503,25 @@
       trad: chk('pf-trad', 'Traditionell')
     };
     // Kopf als Auf-/Zuklapp-Knopf (+ dreht sich offen zu ×); Formular startet zugeklappt
+    // Vorschau des gewählten Bildes (kleine Variante 180×240)
+    var preview = h('img', { class: 'pf-preview', width: '90', height: '120', alt: '' });
+    f.img.wrap.className = 'col-sm-6';
+    f.img.wrap.appendChild(h('div', { class: 'form-text', id: 'pf-img-hint', text: 'Neue Bilder zuerst mit Bildnachweis ins Projekt legen und neu bauen, dann erscheinen sie hier.' }));
+    f.img.input.setAttribute('aria-describedby', 'pf-img-hint');
+    var previewWrap = h('div', { class: 'col-sm-6 d-flex align-items-end' }, [preview]);
+    function showPreview() {
+      var v = f.img.input.value;
+      previewWrap.hidden = !v;
+      if (v) { preview.src = 'assets/img/' + v + '-s.webp?v=2'; preview.alt = 'Vorschau: ' + v; }
+    }
+    f.img.input.addEventListener('change', showPreview);
     var title = h('span', { id: 'pf-title', text: 'Neues Produkt' });
     var toggle = h('button', { class: 'pf-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pf-body' },
       [title, h('i', { class: 'bi bi-plus-lg', 'aria-hidden': 'true' })]);
     var submit = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Anlegen' });
     var cancel = btn('Abbrechen'); cancel.hidden = true;
     var body = h('div', { id: 'pf-body', class: 'mt-3' }, [
-      h('div', { class: 'row g-3' }, ['id', 'name', 'brand', 'price', 'cat', 'reg', 'amount', 'unit', 'allergens', 'desc'].map(function (k) { return f[k].wrap; })),
+      h('div', { class: 'row g-3' }, ['id', 'name', 'brand', 'price', 'cat', 'reg', 'amount', 'unit', 'allergens', 'desc', 'img'].map(function (k) { return f[k].wrap; }).concat([previewWrap])),
       h('div', { class: 'row g-3 mt-1' }, ['bundle', 'active', 'cool', 'bio', 'trad'].map(function (k) { return f[k].wrap; })),
       h('div', { class: 'd-flex gap-2 mt-3' }, [submit, cancel])]);
     body.hidden = true;
@@ -519,7 +535,7 @@
     function reset() {
       editing = null; el.reset(); f.allergens.input.value = 'keine'; f.active.input.checked = true;
       f.id.input.readOnly = false; f.bundle.input.disabled = false;
-      title.textContent = 'Neues Produkt'; submit.textContent = 'Anlegen'; cancel.hidden = true; syncBundle();
+      title.textContent = 'Neues Produkt'; submit.textContent = 'Anlegen'; cancel.hidden = true; syncBundle(); showPreview();
     }
     cancel.addEventListener('click', function () { reset(); open(false); toggle.focus(); });
 
@@ -533,6 +549,7 @@
         amount: f.amount.input.value ? Number(f.amount.input.value) : null,
         unit: f.amount.input.value ? f.unit.input.value : null,
         allergens: f.allergens.input.value.trim() || 'keine', description: f.desc.input.value.trim(),
+        img: f.img.input.value || null,
         active: f.active.input.checked, cool: f.cool.input.checked, bio: f.bio.input.checked, trad: f.trad.input.checked
       };
       busy(submit, true);
@@ -560,6 +577,7 @@
       f.cat.input.value = p.category_id; f.reg.input.value = p.region_id || '';
       f.amount.input.value = p.amount == null ? '' : p.amount; f.unit.input.value = p.unit || 'kg';
       f.allergens.input.value = p.allergens; f.desc.input.value = p.description;
+      f.img.input.value = p.img || ''; showPreview();
       f.bundle.input.checked = p.is_bundle; f.bundle.input.disabled = true;
       f.active.input.checked = p.active; f.cool.input.checked = p.cool; f.bio.input.checked = p.bio; f.trad.input.checked = p.trad;
       title.textContent = 'Produkt bearbeiten: ' + p.name; submit.textContent = 'Änderungen speichern'; cancel.hidden = false;

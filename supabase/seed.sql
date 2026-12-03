@@ -65,6 +65,18 @@ insert into public.products (id, name, brand, is_bundle, active, category_id, re
   ('firmengeschenk-premium', 'Firmengeschenk Premium', 'Alma Ibérica', true, true, 'geschenke', null, 7900, null, null, null, 5, false, 'Rioja Reserva, Olivenöl, Sardinen, Chouriço – ab 10 Stück Staffelpreis', 'siehe Inhalt', false, false, '{}', null, 0)
 on conflict (id) do nothing;
 
+-- Hauptbilder (wie img in build.py); nur setzen, wo noch keins gewählt ist
+update public.products p set img = v.img
+  from (values
+    ('bacalhau-graudo', 'bacalhau'), ('azeite-alentejo', 'olivenoel'), ('pasteis-de-nata', 'pasteis'),
+    ('alentejo-tinto', 'wein-alentejo'), ('rioja-reserva', 'wein-rioja'), ('porto-tawny-10', 'portwein'),
+    ('jamon-iberico-bellota', 'jamon'), ('manchego-curado', 'manchego'), ('chourico-carne', 'chourico'),
+    ('sardinhas-azeite', 'sardinhas'), ('cafe-torrado', 'delta-cafe'), ('ginja-licor', 'ginja'),
+    ('moscatel-setubal', 'moscatel'), ('vinho-verde-doc', 'vinho-verde'), ('queijo-de-cabra', 'queijo-cabra'),
+    ('queijo-da-ilha', 'queijo-ilha'), ('farinheira', 'farinheira'), ('mel-de-portugal', 'mel')
+  ) as v(id, img)
+ where p.id = v.id and p.img is null;
+
 -- Inhalt der Geschenkkörbe (Zuordnung zu vorhandenen Produkten, bitte prüfen)
 insert into public.bundle_items (bundle_id, product_id, quantity) values
   ('korb-sabor-de-portugal', 'porto-tawny-10', 1),

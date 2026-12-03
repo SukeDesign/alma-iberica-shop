@@ -29,7 +29,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Geschenkkörbe | **eigene Produkte** (z. B. Lisboa, Porto, Faro) mit unterschiedlichem Inhalt | `products.is_bundle` + Tabelle `bundle_items` |
 | Lagerbestand | **sinkt bei jeder Bestellung**; die Verwaltung soll wissen, wann nachbestellt wird | Bestellung ändert `stock`; Spalte `reorder_level` (Meldebestand) |
 | Kategorien / Regionen | **eigene Tabellen** | `categories`, `regions` |
-| Bilder | **eigene Tabelle** | `images` + Zwischentabelle `product_images` |
+| Bilder | **eigene Tabelle** (später); **vorerst ein Hauptbild je Produkt** in `products.img`, in der Verwaltung aus einer Liste wählbar | `images` + Zwischentabelle `product_images`; bis dahin `products.img` |
 | Rabatte | **Eigene Tabelle** mit 5 %, 10 % und 15 %; Kundenstatus (VIP, Premium, Standard, Neu) und Rabatt werden getrennt am Profil gepflegt | `discounts` (4.11), `profiles.customer_status`, `profiles.discount_id` |
 | Gratisversand mit Rabatt | Die 69-€-Grenze gilt für den Warenwert **nach** Rabatt | Rechenweg in 4.10 |
 | Wertgutschein, Firmengeschenk-Staffelpreis | **weglassen**; Staffelpreise später über Rabatte | kein Gutschein-Typ im Modell |
@@ -107,15 +107,17 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschni
 | | `reorder_level` | integer | mindestens 0, Standard 5; Meldebestand: ab hier nachbestellen | `5` |
 | Versand | `cool` | boolean | Standard: falsch; kühlpflichtig. Bei Sets nicht gepflegt, sondern aus dem Inhalt abgeleitet | falsch |
 | Texte | `description` | text | – | Handverlesener Gadus morhua … |
+| Bild | `img` | text | darf leer sein; **Dateiname ohne Endung** eines Bildes in `assets/img` (dazu gehört `<img>-s.webp`); nur `a–z`, `0–9`, `-` | `bacalhau` |
 | Fakten | `allergens` | text | Standard: „keine“ | Fisch (Dorsch) |
 | | `bio`, `trad` | boolean | Standard: falsch | `trad` = wahr |
 | Auszeichnung | `badges` | text[] | Standard: leer; erlaubt: `bestseller`, `new`, `import` (das Badge „Kühlpflichtig“ kommt aus `cool`) | `{import}` |
 | Bewertung (Demo) | `rating` | numeric(2,1) | 0 bis 5, darf leer sein; **Demo-Wert**, später aus `reviews` berechnet | `4.8` |
 | | `rating_count` | integer | mindestens 0, Standard 0; **Demo-Wert**, später aus `reviews` berechnet | `212` |
 
-**Reihenfolge der Spalten:** Die Tabelle oben ist nach Aufgabe gruppiert (fürs CMS). In der Datenbank (`schema.sql`) steht die Reihenfolge der Spalten anders: `id`, `stock`, `name`, `brand`, `is_bundle`, `active`, `price_cents`, `category_id`, `region_id`, `amount`, `unit`, `reorder_level`, `cool`, `allergens`, `bio`, `trad`, `badges`, `rating`, `rating_count`, `description`, `created_at`. Das ist nur Optik, der Code nutzt Spaltennamen.
+**Reihenfolge der Spalten:** Die Tabelle oben ist nach Aufgabe gruppiert (fürs CMS). In der Datenbank (`schema.sql`) steht die Reihenfolge der Spalten anders: `id`, `stock`, `name`, `brand`, `is_bundle`, `active`, `price_cents`, `category_id`, `region_id`, `amount`, `unit`, `reorder_level`, `cool`, `allergens`, `bio`, `trad`, `badges`, `rating`, `rating_count`, `description`, `created_at`, `img` (nachträglich angefügt). Das ist nur Optik, der Code nutzt Spaltennamen.
 
-Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel). Bilder stehen nicht hier, sondern in `images` / `product_images` (4.5, 4.6).
+Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel).
+**Bild (`img`):** Ein Hauptbild pro Produkt. Die Verwaltung wählt es aus einer Liste der vorhandenen Bilder (erzeugt von `build.py` aus `assets/img`); hochgeladen wird nichts, die Datei und ihr Bildnachweis (`IMAGE_CREDITS`) kommen über das Projekt. Ist `img` leer, bleibt das Bild aus `build.py`. Mehrere Bilder pro Produkt (Galerie) und Bildnachweise in der Datenbank kommen später über `images` / `product_images` (4.5, 4.6); dann wird `img` dorthin übernommen und entfällt.
 Nicht gespeichert, weil berechnet: **Grundpreis** (`price_cents / amount * 1000`) und **Herkunftsland** (aus der Region).
 Bewertungen: Die einzelnen Bewertungen stehen in `reviews` (4.12). `rating` und `rating_count` sind nur Demo-Werte, damit im Shop schon Sterne erscheinen. Sobald echte Bewertungen importiert sind, entfallen beide Spalten und werden als Durchschnitt und Anzahl der freigegebenen Bewertungen berechnet (keine doppelte Speicherung).
 
@@ -435,6 +437,7 @@ erDiagram
         integer reorder_level
         boolean cool
         text description
+        text img "Hauptbild, Dateiname"
         text allergens
         boolean bio
         boolean trad
