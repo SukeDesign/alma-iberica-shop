@@ -498,14 +498,20 @@
       bio: chk('pf-bio', 'Bio'),
       trad: chk('pf-trad', 'Traditionell')
     };
-    var title = h('h3', { class: 'h5', text: 'Neues Produkt' });
+    // Kopf als Auf-/Zuklapp-Knopf (+ dreht sich offen zu ×); Formular startet zugeklappt
+    var title = h('span', { id: 'pf-title', text: 'Neues Produkt' });
+    var toggle = h('button', { class: 'pf-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pf-body' },
+      [title, h('i', { class: 'bi bi-plus-lg', 'aria-hidden': 'true' })]);
     var submit = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Anlegen' });
     var cancel = btn('Abbrechen'); cancel.hidden = true;
-    var el = h('form', { class: 'buy-box buy-box-grey', 'aria-labelledby': 'pf-title' }, [title,
+    var body = h('div', { id: 'pf-body', class: 'mt-3' }, [
       h('div', { class: 'row g-3' }, ['id', 'name', 'brand', 'price', 'cat', 'reg', 'amount', 'unit', 'allergens', 'desc'].map(function (k) { return f[k].wrap; })),
       h('div', { class: 'row g-3 mt-1' }, ['bundle', 'active', 'cool', 'bio', 'trad'].map(function (k) { return f[k].wrap; })),
       h('div', { class: 'd-flex gap-2 mt-3' }, [submit, cancel])]);
-    title.id = 'pf-title';
+    body.hidden = true;
+    var el = h('form', { class: 'buy-box buy-box-grey', 'aria-labelledby': 'pf-title' }, [h('h3', { class: 'h5 mb-0' }, [toggle]), body]);
+    function open(yes) { body.hidden = !yes; toggle.setAttribute('aria-expanded', String(yes)); }
+    toggle.addEventListener('click', function () { open(body.hidden); });
     // Einzelprodukte brauchen Menge und Einheit, Sets nicht
     function syncBundle() { f.amount.input.required = !f.bundle.input.checked; }
     f.bundle.input.addEventListener('change', syncBundle);
@@ -515,7 +521,7 @@
       f.id.input.readOnly = false; f.bundle.input.disabled = false;
       title.textContent = 'Neues Produkt'; submit.textContent = 'Anlegen'; cancel.hidden = true; syncBundle();
     }
-    cancel.addEventListener('click', reset);
+    cancel.addEventListener('click', function () { reset(); open(false); toggle.focus(); });
 
     el.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -557,7 +563,7 @@
       f.bundle.input.checked = p.is_bundle; f.bundle.input.disabled = true;
       f.active.input.checked = p.active; f.cool.input.checked = p.cool; f.bio.input.checked = p.bio; f.trad.input.checked = p.trad;
       title.textContent = 'Produkt bearbeiten: ' + p.name; submit.textContent = 'Änderungen speichern'; cancel.hidden = false;
-      syncBundle();
+      syncBundle(); open(true);
       el.scrollIntoView({ block: 'start' }); f.name.input.focus();
     }
     reset();
