@@ -3,11 +3,14 @@
 -- Quelle: datenmodell.md (Bauplan). Änderungen erst dort, dann hier.
 --
 -- Was diese Datei tut:
---   * legt die 11 Tabellen an (nur wenn sie fehlen),
+--   * legt die 13 Tabellen an (nur wenn sie fehlen),
 --   * setzt Prüfregeln, Rechte (grant) und Zugriffsregeln (RLS),
 --   * legt den Trigger an, der bei der Registrierung das Profil erzeugt,
 --   * legt die Bestell-Funktion place_order an (auch für Gäste) und das Storno
---     admin_cancel_order (nur Admin).
+--     admin_cancel_order (Admin oder Mitarbeiter mit Recht "bestellungen"),
+--   * Rollen kunde / mitarbeiter / admin: Mitarbeiter bekommen einzelne Rechte
+--     (staff_permissions, nur über admin_set_staff), Änderungen von Admins und
+--     Mitarbeitern landen per Trigger im Änderungsprotokoll (audit_log).
 --
 -- Sie darf mehrfach laufen: Tabellen werden nie gelöscht oder geleert,
 -- nur Regeln, Rechte und Funktionen werden neu gesetzt.
@@ -117,7 +120,7 @@ create table if not exists public.profiles (
   street          text not null default '' check (length(street) <= 200),
   postal_code     text not null default '' check (postal_code ~ '^([0-9]{5})?$'),
   city            text not null default '' check (length(city) <= 100),
-  role            text not null default 'kunde' check (role in ('kunde', 'admin')),
+  role            text not null default 'kunde',  -- Prüfregel profiles_role_check siehe unten
   customer_status text not null default 'neu'
                   check (customer_status in ('vip', 'premium', 'standard', 'neu')),
   discount_id     bigint references public.discounts (id) on delete set null,
@@ -174,6 +177,35 @@ create table if not exists public.reviews (
   published   boolean not null default false,
   created_at  timestamptz not null default now()
 );
+
+-- Rechte der Mitarbeiter: eine Zeile pro Recht. Admins brauchen keine Zeilen (haben alles).
+-- Geschrieben wird nur über admin_set_staff (Abschnitt 4e).
+create table if not exists public.staff_permissions (
+  profile_id uuid not null references public.profiles (id) on delete cascade,
+  permission text not null
+             check (permission in ('produkte', 'bestand', 'bestellungen', 'bewertungen')),
+  granted_by uuid references public.profiles (id) on delete set null,
+  granted_at timestamptz not null default now(),
+  primary key (profile_id, permission)
+);
+
+-- Änderungsprotokoll: schreiben nur Trigger (Abschnitt 4f), lesen nur Admins.
+-- Keine Kundendaten (Name, Adresse, E-Mail) in "changes".
+create table if not exists public.audit_log (
+  id         bigint generated always as identity primary key,
+  at         timestamptz not null default now(),
+  actor_id   uuid references public.profiles (id) on delete set null,
+  action     text not null check (action in ('insert', 'update', 'delete')),
+  table_name text not null,
+  record_id  text not null,
+  changes    jsonb not null default '{}'::jsonb
+);
+create index if not exists audit_log_at on public.audit_log (at desc);
+
+-- Rolle "mitarbeiter" erlauben (bei bestehenden Datenbanken die alte Prüfregel ersetzen)
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('kunde', 'mitarbeiter', 'admin'));
 
 -- Nachtrag an orders (für Datenbanken, die orders schon ohne diese Spalten haben:
 -- "create table if not exists" ergänzt keine Spalten). Bei einer frischen Datenbank
@@ -242,6 +274,47 @@ $$;
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated;
 
+-- Gehört der angemeldete Nutzer zur Verwaltung (Admin oder Mitarbeiter)?
+create or replace function public.is_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role in ('admin', 'mitarbeiter')
+  );
+$$;
+
+revoke all on function public.is_staff() from public;
+grant execute on function public.is_staff() to anon, authenticated;
+
+-- Hat der angemeldete Nutzer dieses Recht? Admin: immer. Mitarbeiter: nur mit
+-- Zeile in staff_permissions. Kunde und Besucher: nie.
+create or replace function public.has_permission(p_permission text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles pr
+    where pr.id = (select auth.uid())
+      and (
+        pr.role = 'admin'
+        or (pr.role = 'mitarbeiter' and exists (
+              select 1 from public.staff_permissions sp
+              where sp.profile_id = pr.id and sp.permission = p_permission))
+      )
+  );
+$$;
+
+revoke all on function public.has_permission(text) from public;
+grant execute on function public.has_permission(text) to anon, authenticated;
+
 -- ---------------------------------------------------------------------
 -- 3. Registrierung: Trigger legt das Profil an
 --    Vor- und Nachname kommen aus den Registrierungsangaben (user metadata).
@@ -278,7 +351,8 @@ create trigger on_auth_user_created
 -- 4. Admin: Kundenstatus und Rabatt zuweisen
 --    Der Kunde darf beides nicht ändern (kein Spaltenrecht). Der Admin geht
 --    über diese Funktion, die die Admin-Rolle selbst prüft.
---    Die Rolle (kunde/admin) ändert nur der SQL Editor.
+--    Nur für Kundenkonten (Mitarbeiter und Admins haben keinen Status/Rabatt).
+--    Die Rolle ändert admin_set_staff (kunde/mitarbeiter) bzw. der SQL Editor (admin).
 -- ---------------------------------------------------------------------
 
 create or replace function public.admin_set_customer(
@@ -298,9 +372,9 @@ begin
   update public.profiles
      set customer_status = p_status,
          discount_id = p_discount_id
-   where id = p_profile_id;
+   where id = p_profile_id and role = 'kunde';
   if not found then
-    raise exception 'Profil nicht gefunden';
+    raise exception 'Kein Kundenkonto gefunden';
   end if;
 end;
 $$;
@@ -309,8 +383,9 @@ revoke all on function public.admin_set_customer(uuid, text, bigint) from public
 grant execute on function public.admin_set_customer(uuid, text, bigint) to authenticated;
 
 -- ---------------------------------------------------------------------
--- 4b. Admin: Nachbestell-Liste (Bestand <= Meldebestand)
+-- 4b. Nachbestell-Liste (Bestand <= Meldebestand), Recht "bestand"
 --     Der Meldebestand ist für Besucher und Kunden nicht lesbar, nur über diese Funktion.
+--     (Die Verwaltung nutzt inzwischen staff_stock(), Abschnitt 4e; diese bleibt erhalten.)
 -- ---------------------------------------------------------------------
 
 create or replace function public.admin_low_stock()
@@ -321,7 +396,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not public.is_admin() then
+  if not public.has_permission('bestand') then
     raise exception 'Kein Zugriff' using errcode = '42501';
   end if;
   return query
@@ -573,7 +648,7 @@ grant execute on function public.place_order(text, text, text, text, text, text,
   to anon, authenticated;
 
 -- ---------------------------------------------------------------------
--- 4d. Admin: Bestellung stornieren (Bestand zurückbuchen)
+-- 4d. Bestellung stornieren (Bestand zurückbuchen), Recht "bestellungen"
 --     Nur aus dem Status 'eingegangen'. Bei Sets werden die Bestandteile nach der
 --     AKTUELLEN Zusammensetzung zurückgebucht (Grenze: Wurde der Inhalt eines Korbs
 --     nach der Bestellung geändert, weicht die Rückbuchung davon ab).
@@ -590,7 +665,7 @@ declare
   v_status text;
   v_need   jsonb;
 begin
-  if not public.is_admin() then
+  if not public.has_permission('bestellungen') then
     raise exception 'Kein Zugriff' using errcode = '42501';
   end if;
 
@@ -671,13 +746,250 @@ create trigger orders_status_guard
   for each row execute function public.guard_order_status();
 
 -- ---------------------------------------------------------------------
+-- 4e. Mitarbeiter und Bestand
+-- ---------------------------------------------------------------------
+
+-- Admin macht ein Konto zum Mitarbeiter (mit Rechten) oder wieder zum Kunden.
+--   * nur Admins; nie die eigene Rolle (sonst könnte sich der letzte Admin aussperren)
+--   * Admins lassen sich hier nicht ändern (nur im SQL Editor)
+--   * kunde = alle Rechte weg; mitarbeiter = Rabatt weg (Mitarbeiter sind keine Kunden)
+-- Fehlercodes: eigene_rolle, admin_nur_sql, eingabe, nicht_gefunden
+create or replace function public.admin_set_staff(
+  p_profile_id  uuid,
+  p_role        text,
+  p_permissions text[]
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old_role text;
+  v_perms    text[] := coalesce(p_permissions, '{}');
+begin
+  if not public.is_admin() then
+    raise exception 'Kein Zugriff' using errcode = '42501';
+  end if;
+  if p_profile_id = (select auth.uid()) then
+    raise exception 'eigene_rolle';
+  end if;
+  if p_role is null or p_role not in ('kunde', 'mitarbeiter')
+     or not (v_perms <@ array['produkte', 'bestand', 'bestellungen', 'bewertungen']::text[]) then
+    raise exception 'eingabe';
+  end if;
+
+  select pr.role into v_old_role from public.profiles pr where pr.id = p_profile_id for update;
+  if not found then
+    raise exception 'nicht_gefunden';
+  end if;
+  if v_old_role = 'admin' then
+    raise exception 'admin_nur_sql';
+  end if;
+
+  if p_role = 'kunde' then
+    v_perms := '{}';
+  end if;
+
+  delete from public.staff_permissions sp
+   where sp.profile_id = p_profile_id and not (sp.permission = any (v_perms));
+  insert into public.staff_permissions (profile_id, permission, granted_by)
+  select p_profile_id, x.perm, (select auth.uid())
+    from (select distinct unnest(v_perms) as perm) x
+  on conflict (profile_id, permission) do nothing;
+
+  update public.profiles pr
+     set role = p_role,
+         discount_id = case when p_role = 'mitarbeiter' then null else pr.discount_id end
+   where pr.id = p_profile_id
+     and (pr.role is distinct from p_role or (p_role = 'mitarbeiter' and pr.discount_id is not null));
+end;
+$$;
+
+revoke all on function public.admin_set_staff(uuid, text, text[]) from public, anon;
+grant execute on function public.admin_set_staff(uuid, text, text[]) to authenticated;
+
+-- Bestandsliste für die Verwaltung (Recht "bestand"): alle Einzelprodukte mit
+-- Meldebestand, die nachzubestellenden zuerst.
+create or replace function public.staff_stock()
+returns table (id text, name text, active boolean, stock integer, reorder_level integer)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.has_permission('bestand') then
+    raise exception 'Kein Zugriff' using errcode = '42501';
+  end if;
+  return query
+    select p.id, p.name, p.active, p.stock, p.reorder_level
+      from public.products p
+     where not p.is_bundle
+     order by (p.stock <= p.reorder_level) desc, p.name;
+end;
+$$;
+
+revoke all on function public.staff_stock() from public, anon;
+grant execute on function public.staff_stock() to authenticated;
+
+-- Bestand ändern (Recht "bestand"): Plus = Wareneingang, Minus = Korrektur (z. B. Bruch).
+-- Der einzige Weg für die Verwaltung; die Spalte stock hat kein Schreibrecht (Abschnitt 5).
+-- Rückgabe: neuer Bestand. Fehlercodes: menge, nicht_gefunden, bestand_negativ
+create or replace function public.staff_adjust_stock(p_product_id text, p_change integer)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_stock integer;
+begin
+  if not public.has_permission('bestand') then
+    raise exception 'Kein Zugriff' using errcode = '42501';
+  end if;
+  if p_change is null or p_change = 0 or abs(p_change) > 100000 then
+    raise exception 'menge';
+  end if;
+  begin
+    update public.products p
+       set stock = p.stock + p_change
+     where p.id = p_product_id and not p.is_bundle
+    returning p.stock into v_stock;
+  exception when check_violation then
+    raise exception 'bestand_negativ';
+  end;
+  if v_stock is null then
+    raise exception 'nicht_gefunden';
+  end if;
+  return v_stock;
+end;
+$$;
+
+revoke all on function public.staff_adjust_stock(text, integer) from public, anon;
+grant execute on function public.staff_adjust_stock(text, integer) to authenticated;
+
+-- Neue Einzelprodukte starten mit Bestand 0 (die Spalte stock darf die Verwaltung
+-- beim Anlegen nicht setzen; Wareneingang danach über staff_adjust_stock).
+create or replace function public.products_default_stock()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not new.is_bundle and new.stock is null then
+    new.stock := 0;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.products_default_stock() from public, anon, authenticated;
+
+drop trigger if exists products_default_stock on public.products;
+create trigger products_default_stock
+  before insert on public.products
+  for each row execute function public.products_default_stock();
+
+-- ---------------------------------------------------------------------
+-- 4f. Änderungsprotokoll (audit_log)
+--     Ein Trigger je Tabelle. Erfasst werden nur Änderungen von Admins und
+--     Mitarbeitern (Verkäufe über place_order und der SQL Editor nicht).
+--     Argument 1: Schlüsselspalten (mit Komma), Argument 2 (optional): nur
+--     diese Spalten protokollieren - so kommen nie Name, Adresse oder E-Mail hinein.
+-- ---------------------------------------------------------------------
+
+create or replace function public.audit_row()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old     jsonb;
+  v_new     jsonb;
+  v_row     jsonb;
+  v_changes jsonb;
+  v_only    text[];
+begin
+  if (select auth.uid()) is null or not public.is_staff() then
+    return null;
+  end if;
+  if tg_op <> 'INSERT' then v_old := to_jsonb(old); end if;
+  if tg_op <> 'DELETE' then v_new := to_jsonb(new); end if;
+  v_row := coalesce(v_new, v_old);
+  if tg_nargs > 1 then
+    v_only := string_to_array(tg_argv[1], ',');
+  end if;
+
+  if tg_op = 'UPDATE' then
+    -- nur geänderte Felder, jeweils alt und neu
+    select jsonb_object_agg(n.key, jsonb_build_object('alt', v_old -> n.key, 'neu', n.value))
+      into v_changes
+      from jsonb_each(v_new) n
+     where n.value is distinct from v_old -> n.key
+       and (v_only is null or n.key = any (v_only));
+    if v_changes is null then
+      return null;   -- nichts Relevantes geändert
+    end if;
+  else
+    select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
+      into v_changes
+      from jsonb_each(v_row) e
+     where v_only is null or e.key = any (v_only);
+  end if;
+
+  insert into public.audit_log (actor_id, action, table_name, record_id, changes)
+  values (
+    (select auth.uid()),
+    lower(tg_op),
+    tg_table_name,
+    (select string_agg(v_row ->> k.col, ':' order by k.nr)
+       from unnest(string_to_array(tg_argv[0], ',')) with ordinality as k(col, nr)),
+    v_changes
+  );
+  return null;
+end;
+$$;
+
+revoke all on function public.audit_row() from public, anon, authenticated;
+
+drop trigger if exists audit_products on public.products;
+create trigger audit_products after insert or update or delete on public.products
+  for each row execute function public.audit_row('id');
+drop trigger if exists audit_categories on public.categories;
+create trigger audit_categories after insert or update or delete on public.categories
+  for each row execute function public.audit_row('id');
+drop trigger if exists audit_regions on public.regions;
+create trigger audit_regions after insert or update or delete on public.regions
+  for each row execute function public.audit_row('id');
+drop trigger if exists audit_discounts on public.discounts;
+create trigger audit_discounts after insert or update or delete on public.discounts
+  for each row execute function public.audit_row('id');
+drop trigger if exists audit_reviews on public.reviews;
+create trigger audit_reviews after insert or update or delete on public.reviews
+  for each row execute function public.audit_row('id');
+drop trigger if exists audit_staff_permissions on public.staff_permissions;
+create trigger audit_staff_permissions after insert or update or delete on public.staff_permissions
+  for each row execute function public.audit_row('profile_id,permission');
+-- Profile: nur Rolle, Status, Rabatt (nie Name oder Adresse)
+drop trigger if exists audit_profiles on public.profiles;
+create trigger audit_profiles after update of role, customer_status, discount_id on public.profiles
+  for each row execute function public.audit_row('id', 'role,customer_status,discount_id');
+-- Bestellungen: nur der Status (nie Name, Adresse, E-Mail)
+drop trigger if exists audit_orders on public.orders;
+create trigger audit_orders after update of status on public.orders
+  for each row execute function public.audit_row('id', 'status');
+
+-- ---------------------------------------------------------------------
 -- 5. Rechte (grant): erst alles entziehen, dann ausdrücklich vergeben.
 --    Ohne grant gibt es "permission denied" (nicht "0 Zeilen").
 -- ---------------------------------------------------------------------
 
 revoke all on public.categories, public.regions, public.products, public.bundle_items,
               public.images, public.product_images, public.profiles, public.orders,
-              public.order_items, public.discounts, public.reviews
+              public.order_items, public.discounts, public.reviews,
+              public.staff_permissions, public.audit_log
   from anon, authenticated;
 
 -- Besucher: nur Katalog lesen (welche Zeilen, regelt RLS)
@@ -693,21 +1005,37 @@ grant select (id, name, brand, is_bundle, active, created_at, category_id, regio
               bio, trad, badges, rating, rating_count)
   on public.products to anon, authenticated;
 
--- Angemeldete: zusätzlich eigene Daten lesen
-grant select on public.profiles, public.orders, public.order_items, public.discounts
+-- Angemeldete: zusätzlich eigene Daten lesen (welche Zeilen, regelt RLS)
+grant select on public.profiles, public.orders, public.order_items, public.discounts,
+                public.staff_permissions, public.audit_log
   to authenticated;
+-- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
+-- admin_set_staff, das Protokoll schreiben nur Trigger.
 
 -- Kunde ändert nur Name und Adresse im eigenen Profil (nie Rolle, Status, Rabatt)
 grant update (first_name, last_name, street, postal_code, city)
   on public.profiles to authenticated;
 
--- Admin pflegt den Katalog (RLS lässt nur Admins durch)
-grant insert, update, delete on public.categories, public.regions, public.products,
+-- Verwaltung pflegt den Katalog (RLS: Admin bzw. Mitarbeiter mit passendem Recht)
+grant insert, update, delete on public.categories, public.regions,
                                 public.bundle_items, public.images, public.product_images,
                                 public.discounts, public.reviews
   to authenticated;
 
--- Admin ändert den Bestellstatus (sonst nichts an Bestellungen)
+-- Produkte: alle Spalten außer stock. Den Bestand ändern nur Funktionen
+-- (place_order, admin_cancel_order, staff_adjust_stock); neue Produkte starten mit 0.
+-- id und is_bundle sind nach dem Anlegen fest (id = URL, is_bundle hängt am Bestand).
+grant insert (id, name, brand, is_bundle, active, price_cents, category_id, region_id,
+              amount, unit, reorder_level, cool, allergens, bio, trad, badges,
+              rating, rating_count, description)
+  on public.products to authenticated;
+grant update (name, brand, active, price_cents, category_id, region_id,
+              amount, unit, reorder_level, cool, allergens, bio, trad, badges,
+              rating, rating_count, description)
+  on public.products to authenticated;
+grant delete on public.products to authenticated;
+
+-- Verwaltung ändert den Bestellstatus (sonst nichts an Bestellungen)
 grant update (status) on public.orders to authenticated;
 
 -- Bestellungen anlegen: bewusst KEIN Tabellenrecht (insert) für anon/authenticated.
@@ -729,8 +1057,18 @@ alter table public.orders         enable row level security;
 alter table public.order_items    enable row level security;
 alter table public.discounts      enable row level security;
 alter table public.reviews        enable row level security;
+alter table public.staff_permissions enable row level security;
+alter table public.audit_log      enable row level security;
 
--- categories, regions: alle lesen, Admin pflegt
+-- Alte Regelnamen (vor den Mitarbeiterrechten) entfernen, damit keine doppelt gelten
+drop policy if exists products_admin on public.products;
+drop policy if exists bundle_items_admin on public.bundle_items;
+drop policy if exists product_images_admin on public.product_images;
+drop policy if exists images_admin on public.images;
+drop policy if exists reviews_admin on public.reviews;
+drop policy if exists orders_update_admin on public.orders;
+
+-- categories, regions: alle lesen, nur der Admin pflegt
 drop policy if exists categories_read on public.categories;
 create policy categories_read on public.categories for select to anon, authenticated using (true);
 drop policy if exists categories_admin on public.categories;
@@ -743,49 +1081,54 @@ drop policy if exists regions_admin on public.regions;
 create policy regions_admin on public.regions for all to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
 
--- products: aktive lesen, Admin alle
+-- products: aktive lesen; Recht "produkte" sieht und pflegt alle
 drop policy if exists products_read on public.products;
 create policy products_read on public.products for select to anon, authenticated
-  using (active or (select public.is_admin()));
-drop policy if exists products_admin on public.products;
-create policy products_admin on public.products for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+  using (active or (select public.has_permission('produkte')));
+drop policy if exists products_staff on public.products;
+create policy products_staff on public.products for all to authenticated
+  using ((select public.has_permission('produkte')))
+  with check ((select public.has_permission('produkte')));
 
--- bundle_items, product_images: nur zu aktiven Produkten sichtbar
+-- bundle_items, product_images: nur zu aktiven Produkten sichtbar; Recht "produkte" pflegt
 drop policy if exists bundle_items_read on public.bundle_items;
 create policy bundle_items_read on public.bundle_items for select to anon, authenticated
   using (
     exists (select 1 from public.products p where p.id = bundle_id and p.active)
-    or (select public.is_admin())
+    or (select public.has_permission('produkte'))
   );
-drop policy if exists bundle_items_admin on public.bundle_items;
-create policy bundle_items_admin on public.bundle_items for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists bundle_items_staff on public.bundle_items;
+create policy bundle_items_staff on public.bundle_items for all to authenticated
+  using ((select public.has_permission('produkte')))
+  with check ((select public.has_permission('produkte')));
 
 drop policy if exists product_images_read on public.product_images;
 create policy product_images_read on public.product_images for select to anon, authenticated
   using (
     exists (select 1 from public.products p where p.id = product_id and p.active)
-    or (select public.is_admin())
+    or (select public.has_permission('produkte'))
   );
-drop policy if exists product_images_admin on public.product_images;
-create policy product_images_admin on public.product_images for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists product_images_staff on public.product_images;
+create policy product_images_staff on public.product_images for all to authenticated
+  using ((select public.has_permission('produkte')))
+  with check ((select public.has_permission('produkte')));
 
--- images: alle lesen (Pfad, Alt-Text, Bildnachweis sind öffentlich), Admin pflegt
+-- images: alle lesen (Pfad, Alt-Text, Bildnachweis sind öffentlich); Recht "produkte" pflegt
 drop policy if exists images_read on public.images;
 create policy images_read on public.images for select to anon, authenticated using (true);
-drop policy if exists images_admin on public.images;
-create policy images_admin on public.images for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+drop policy if exists images_staff on public.images;
+create policy images_staff on public.images for all to authenticated
+  using ((select public.has_permission('produkte')))
+  with check ((select public.has_permission('produkte')));
 
--- reviews: freigegebene lesen, Admin alle
+-- reviews: freigegebene lesen; Recht "bewertungen" sieht und pflegt alle
 drop policy if exists reviews_read on public.reviews;
 create policy reviews_read on public.reviews for select to anon, authenticated
-  using (published or (select public.is_admin()));
-drop policy if exists reviews_admin on public.reviews;
-create policy reviews_admin on public.reviews for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+  using (published or (select public.has_permission('bewertungen')));
+drop policy if exists reviews_staff on public.reviews;
+create policy reviews_staff on public.reviews for all to authenticated
+  using ((select public.has_permission('bewertungen')))
+  with check ((select public.has_permission('bewertungen')));
 
 -- profiles: eigenes lesen/ändern (nur die per grant erlaubten Spalten), Admin liest alle
 drop policy if exists profiles_read on public.profiles;
@@ -795,13 +1138,14 @@ drop policy if exists profiles_update_own on public.profiles;
 create policy profiles_update_own on public.profiles for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- orders, order_items: eigene lesen, Admin alle; Admin ändert den Status
+-- orders, order_items: eigene lesen; Recht "bestellungen" liest alle und ändert den Status
 drop policy if exists orders_read on public.orders;
 create policy orders_read on public.orders for select to authenticated
-  using (customer_id = (select auth.uid()) or (select public.is_admin()));
-drop policy if exists orders_update_admin on public.orders;
-create policy orders_update_admin on public.orders for update to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+  using (customer_id = (select auth.uid()) or (select public.has_permission('bestellungen')));
+drop policy if exists orders_update_staff on public.orders;
+create policy orders_update_staff on public.orders for update to authenticated
+  using ((select public.has_permission('bestellungen')))
+  with check ((select public.has_permission('bestellungen')));
 
 drop policy if exists order_items_read on public.order_items;
 create policy order_items_read on public.order_items for select to authenticated
@@ -810,7 +1154,7 @@ create policy order_items_read on public.order_items for select to authenticated
       select 1 from public.orders o
       where o.id = order_id and o.customer_id = (select auth.uid())
     )
-    or (select public.is_admin())
+    or (select public.has_permission('bestellungen'))
   );
 
 -- discounts: Admin alle, Kunde nur die eigene Stufe
@@ -826,5 +1170,16 @@ create policy discounts_read on public.discounts for select to authenticated
 drop policy if exists discounts_admin on public.discounts;
 create policy discounts_admin on public.discounts for all to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- staff_permissions: eigene Rechte lesen (für die Verwaltung im Browser), Admin alle.
+-- Schreiben nur über admin_set_staff (kein grant).
+drop policy if exists staff_permissions_read on public.staff_permissions;
+create policy staff_permissions_read on public.staff_permissions for select to authenticated
+  using (profile_id = (select auth.uid()) or (select public.is_admin()));
+
+-- audit_log: nur der Admin liest; schreiben nur der Trigger (kein grant)
+drop policy if exists audit_log_read on public.audit_log;
+create policy audit_log_read on public.audit_log for select to authenticated
+  using ((select public.is_admin()));
 
 commit;
