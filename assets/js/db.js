@@ -20,7 +20,7 @@
   'use strict';
   var CFG = window.AI_SUPABASE;
   var PRODUCTS = window.AI_PRODUCTS || [];
-  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens,region_id,category_id,bio,trad,img';
+  var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens,region_id,category_id,bio,trad,rating,rating_count,badges,img';
   var IMG_V = '?v=2';   // wie in alma.js
   // KI-Kennzeichnung je Bild (aus build.py, Liste window.AI_IMAGES)
   var AI_IMG = {}; (window.AI_IMAGES || []).forEach(function (x) { AI_IMG[x.img] = x.ai; });
@@ -107,16 +107,94 @@
     var wrap = $('.p-add-wrap', card); if (wrap) { wrap.textContent = ''; wrap.appendChild(addButton(p)); }
   }
 
+  /* ---------- Neue Produkte: nur in der Datenbank, noch nicht in build.py ----------
+     Für sie gibt es keine fertige Karte im HTML. Wir kopieren eine vorhandene Karte als
+     Vorlage und füllen sie mit den Datenbankwerten. Ohne Bild (img leer) wird ein neues
+     Produkt nicht gezeigt, damit keine kaputten Bilder im Shop erscheinen. */
+  var BADGES = { bestseller: ['badge-bestseller', 'Bestseller'], 'new': ['badge-new', 'Neu'], cool: ['badge-cool', 'Kühlpflichtig'], 'import': ['badge-import', 'Importiert'] };
+  function fillBadges(box, p) {
+    if (!box) { return; }
+    box.textContent = '';
+    p.badges.concat(p.cool ? ['cool'] : []).forEach(function (b) {
+      var x = BADGES[b]; if (!x) { return; }
+      var s = document.createElement('span'); s.className = 'badge ' + x[0]; s.textContent = x[1]; box.appendChild(s);
+    });
+  }
+  function starsNode(r) {
+    var s = document.createElement('span'), v = r == null ? 0 : Number(r);
+    var full = Math.floor(v), half = v - full >= 0.5 ? 1 : 0;
+    s.className = 'stars'; s.setAttribute('role', 'img');
+    s.setAttribute('aria-label', r == null ? 'Noch keine Bewertung' : 'Bewertung ' + String(v).replace('.', ',') + ' von 5 Sternen');
+    for (var i = 0; i < 5; i++) {
+      var ic = document.createElement('i'); ic.setAttribute('aria-hidden', 'true');
+      ic.className = 'bi ' + (i < full ? 'bi-star-fill' : (i === full && half ? 'bi-star-half' : 'bi-star'));
+      s.appendChild(ic);
+    }
+    return s;
+  }
+  function makeCard(proto, p) {
+    var c = proto.cloneNode(true);
+    c.removeAttribute('hidden'); c.dataset.id = p.id; c.dataset.rating = p.rating == null ? '0' : String(p.rating);
+    $$('a[href^="product.html"]', c).forEach(function (a) { a.href = 'product.html?id=' + encodeURIComponent(p.id); });
+    var w = $('[data-wish]', c);
+    if (w) { w.dataset.wish = p.id; w.setAttribute('aria-pressed', 'false'); w.setAttribute('aria-label', p.name + ' zur Wunschliste hinzufügen'); var wi = $('i', w); if (wi) { wi.className = 'bi bi-heart'; } }
+    fillBadges($('.p-badges', c), p);
+    var st = $('.stars', c); if (st) { st.parentNode.replaceChild(starsNode(p.rating), st); }
+    setText(c, '.rating-count', '(' + p.ratingCount + ')');
+    var st2 = $('.p-body > div:last-child', c); if (st2) { st2.textContent = ''; st2.appendChild(stockNode(p.stock)); }
+    updateCard(c, p);   // Name, Marke, Preis, Bestand, Bild, Filterwerte, Kaufknopf
+    return c;
+  }
+  function addNewProducts(byId, known) {
+    var fresh = Object.keys(byId).filter(function (id) { return !known[id] && byId[id].img; }).map(function (id) { return byId[id]; });
+    if (!fresh.length) { return; }
+    var tpl = $('#card-tpl'), grid = $('[data-grid]');
+    var proto = (tpl && tpl.content && $('.p-card', tpl.content)) || $('.p-card');
+    fresh.forEach(function (p) {
+      // Datenquelle für Suche, Schnellansicht, Warenkorb (alma.js)
+      PRODUCTS.push({ id: p.id, name: p.name, brand: p.brand, cat: p.cat, region: p.region, price: p.price, base: p.base, img: p.img, desc: p.desc, cool: p.cool, stock: p.stock, ai: !!AI_IMG[p.img] });
+      if (!proto) { return; }
+      if (tpl && tpl.content) { tpl.content.appendChild(makeCard(proto, p)); }
+      if (grid) { var col = document.createElement('div'); col.className = 'col'; col.appendChild(makeCard(proto, p)); grid.appendChild(col); }
+    });
+  }
+
+  /* Produktseite eines neuen Produkts: Das HTML zeigt Bacalhau als Rückfall. Felder, die
+     es nur in build.py gibt (Zutaten, Nährwerte, Hersteller-Anschrift), werden neutral ersetzt. */
+  function fillNewPdp(pdp, d) {
+    $$('[data-pdp] [data-wish], .sticky-buy [data-wish]').forEach(function (b) { b.dataset.wish = d.id; });
+    fillBadges($('[data-pdp-badges]', pdp), d);
+    var st = $('.stars', pdp);
+    if (st) { st.parentNode.replaceChild(starsNode(d.rating), st); var cnt = $('[data-pdp-badges] ~ h1 + p > span:last-child', pdp); if (cnt) { cnt.textContent = d.ratingCount + ' Bewertungen'; } }
+    var cat = (window.AI_CATS || {})[d.cat];
+    var crumb = $('.breadcrumb-item a[href^="shop.html"]'); if (crumb && cat) { crumb.href = 'shop.html?kat=' + d.cat; crumb.textContent = cat; }
+    var ing = $('#p-ingredients p'); if (ing) { ing.textContent = ''; var b = document.createElement('strong'); b.textContent = 'Zutaten:'; ing.appendChild(b); ing.appendChild(document.createTextNode(' [Zutatenliste noch nicht hinterlegt]')); }
+    var nut = $('#p-nutrition'); if (nut) { nut.closest('.accordion-item').hidden = true; }
+    var org = $('#p-origin .accordion-body');
+    if (org) {
+      org.textContent = 'Herkunft: [wird geladen]. Hersteller: ' + d.brand + ', [Anschrift des Lebensmittelunternehmers eintragen].';
+      if (d.region) {
+        client.from('regions').select('name,country').eq('id', d.region).maybeSingle().then(function (r) {
+          var place = r.data ? r.data.name + ', ' + r.data.country : '[nicht angegeben]';
+          org.textContent = 'Herkunft: ' + place + '. Hersteller: ' + d.brand + ', [Anschrift des Lebensmittelunternehmers eintragen].';
+        });
+      }
+    }
+  }
+
   /* ---------- Daten anwenden ---------- */
   function apply(rows) {
     var byId = {};
     rows.forEach(function (r) {
       var price = r.price_cents / 100;
       byId[r.id] = {
-        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '', allergens: r.allergens || '', region: r.region_id || '', cat: r.category_id || '', bio: !!r.bio, trad: !!r.trad, img: r.img || '', weight: r.amount ? (r.unit === 'l' ? (r.amount >= 1000 ? r.amount / 1000 + ' l' : r.amount + ' ml') : (r.amount >= 1000 ? r.amount / 1000 + ' kg' : r.amount + ' g')) : '',
+        id: r.id, name: r.name, brand: r.brand, price: price, stock: r.stock, cool: !!r.cool, desc: r.description || '', allergens: r.allergens || '', region: r.region_id || '', cat: r.category_id || '', bio: !!r.bio, trad: !!r.trad, img: r.img || '', rating: r.rating, ratingCount: r.rating_count || 0, badges: r.badges || [], weight: r.amount ? (r.unit === 'l' ? (r.amount >= 1000 ? r.amount / 1000 + ' l' : r.amount + ' ml') : (r.amount >= 1000 ? r.amount / 1000 + ' kg' : r.amount + ' g')) : '',
         base: eur(price / r.amount * 1000) + ' / ' + r.unit
       };
     });
+
+    // Produkte, die build.py kennt (haben fertige Karten im HTML)
+    var known = {}; PRODUCTS.forEach(function (p) { known[p.id] = true; });
 
     // 1) products.js: gleiche Objekte in place ändern (alma.js hält dieselbe Liste)
     for (var i = PRODUCTS.length - 1; i >= 0; i--) {
@@ -138,11 +216,15 @@
       });
     });
 
+    // 2b) neue Produkte (nur in der Datenbank): Karten erzeugen
+    addNewProducts(byId, known);
+
     // 3) Produktseite
     var pdp = $('[data-pdp]');
     if (pdp) {
       var pid = new URLSearchParams(location.search).get('id') || 'bacalhau-graudo';
       var d = byId[pid];
+      if (d && !known[pid] && !d.img) { d = null; }   // neues Produkt ohne Bild: noch nicht zeigen
       if (!d) {
         setText(pdp, '[data-pdp-stock]', 'Dieses Produkt ist nicht mehr verfügbar.');
         $$('[data-pdp-add]').forEach(function (b) { b.disabled = true; b.removeAttribute('data-db-locked'); });
@@ -161,6 +243,7 @@
         document.title = d.name + ' | Alma Ibérica Online Shop';
         var st = $('[data-pdp-stock]', pdp); if (st) { st.textContent = ''; st.appendChild(stockNode(d.stock)); }
         $$('[data-pdp-add]').forEach(function (b) { b.dataset.add = d.id; if (d.stock === 0) { b.disabled = true; b.removeAttribute('data-db-locked'); } });
+        if (!known[pid]) { fillNewPdp(pdp, d); }
       }
     }
 

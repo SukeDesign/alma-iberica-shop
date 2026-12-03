@@ -443,7 +443,7 @@
       var regs = [['', '— keine (z. B. bei Sets) —']].concat((res[2].data || []).map(function (g) { return [g.id, g.name + ' (' + g.country + ')']; }));
       var form = productForm(cats, regs);
       pane.appendChild(form.el);
-      pane.appendChild(h('p', { class: 'mt-4', text: 'Inaktive Produkte verschwinden aus Shop und Suche. Sets haben keinen eigenen Bestand. Neue Produkte starten mit Bestand 0 und erscheinen erst nach einem neuen Build als Karte im Shop.' }));
+      pane.appendChild(h('p', { class: 'mt-4', text: 'Inaktive Produkte verschwinden aus Shop und Suche. Sets haben keinen eigenen Bestand. Neue Produkte starten mit Bestand 0 und erscheinen sofort im Shop, sobald sie aktiv sind und ein Bild haben (Zutaten und Nährwerte der Produktseite kommen weiterhin aus build.py).' }));
       pane.appendChild(table('Produkte', ['Produkt', 'Preis', 'Aktiv', 'Bestand', 'Aktion'], res[0].data.map(function (p) {
         var act = checkbox(p.name + ' aktiv', p.active);
         var save = btn('Speichern');
@@ -506,7 +506,7 @@
     // Vorschau des gewählten Bildes (kleine Variante 180×240)
     var preview = h('img', { class: 'pf-preview', width: '90', height: '120', alt: '' });
     f.img.wrap.className = 'col-sm-6';
-    f.img.wrap.appendChild(h('div', { class: 'form-text', id: 'pf-img-hint', text: 'Neue Bilder zuerst mit Bildnachweis ins Projekt legen und neu bauen, dann erscheinen sie hier.' }));
+    f.img.wrap.appendChild(h('div', { class: 'form-text', id: 'pf-img-hint', text: 'Ohne Bild erscheint ein neues Produkt nicht im Shop. Neue Bilder zuerst mit Bildnachweis ins Projekt legen und neu bauen, dann erscheinen sie hier.' }));
     f.img.input.setAttribute('aria-describedby', 'pf-img-hint');
     var previewWrap = h('div', { class: 'col-sm-6 d-flex align-items-end' }, [preview]);
     function showPreview() {

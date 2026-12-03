@@ -101,7 +101,7 @@
     $$('[data-cart-lines]').forEach(function (box) {
       box.textContent = '';
       if (!cart.items.length) {
-        var e = el('div', 'text-center py-4'); e.appendChild(el('p', 'mb-3', 'Ihr Warenkorb ist noch leer.'));
+        var e = el('div', 'text-start py-4'); e.appendChild(el('p', 'mb-3', 'Ihr Warenkorb ist noch leer.'));
         var a = el('a', 'btn btn-primary', 'Zum Shop'); a.href = 'shop.html'; e.appendChild(a); box.appendChild(e);
       } else { cart.items.forEach(function (it) { box.appendChild(lineEl(it, box.hasAttribute('data-compact'))); }); }
     });
@@ -195,7 +195,14 @@
     return $$('.p-card', tpl.content).filter(function (c) { return ids.indexOf(c.dataset.id) > -1; }).map(function (c) { var col = el('div', 'col'); col.appendChild(document.importNode(c, true)); return col; });
   }
   var wl = $('[data-wishlist]');
-  if (wl) { var wcards = cardsFromTemplate(wishes); if (wcards.length) { $('[data-wishlist-empty]').remove(); wcards.forEach(function (c) { wl.appendChild(c); }); } }
+  // fehlende Karten ergänzen (beim Laden und nachdem db.js neue Produkte aus der Datenbank angelegt hat)
+  function renderWishlist() {
+    var have = $$('.p-card', wl).map(function (c) { return c.dataset.id; });
+    var wcards = cardsFromTemplate(wishes.filter(function (id) { return have.indexOf(id) < 0; }));
+    if (wcards.length) { var em = $('[data-wishlist-empty]'); if (em) { em.remove(); } wcards.forEach(function (c) { wl.appendChild(c); }); }
+  }
+  if (wl) { renderWishlist(); }
+  document.addEventListener('ai:products-updated', function () { if (wl) { renderWishlist(); } syncWish(); });
 
   /* ---------- Quick-View ---------- */
   var qvProduct = null;
@@ -282,6 +289,10 @@
   if (sr) {
     var sq = (new URLSearchParams(location.search).get('q') || '').trim(); var ql = sq.toLowerCase();
     $('[data-search-term]').textContent = sq ? '„' + sq + '“' : '';
+    // neu aufbauen: beim Laden und nachdem db.js die Produkte aktualisiert hat (auch neue aus der Datenbank)
+    var renderSearch = function () {
+    sr.textContent = '';
+    $('[data-noresult]').hidden = true; $('[data-didyoumean]').hidden = true;
     var hits = sq ? PRODUCTS.filter(function (p) { return (p.name + ' ' + p.brand + ' ' + (CATS[p.cat] || '')).toLowerCase().indexOf(ql) > -1; }).map(function (p) { return p.id; }) : [];
     cardsFromTemplate(hits).forEach(function (c) { sr.appendChild(c); });
     $('[data-search-status]').textContent = !sq ? 'Bitte geben Sie einen Suchbegriff ein.' : hits.length + ' Treffer gefunden.';
@@ -296,6 +307,9 @@
       var best = null, bd = 99; if (sq) { words.forEach(function (w) { var d = lev(ql, w.toLowerCase()); if (d < bd) { bd = d; best = w; } }); }
       if (best && bd <= 2) { $('[data-didyoumean]').hidden = false; var dl = $('[data-didyoumean-link]'); dl.textContent = best; dl.href = 'search.html?q=' + encodeURIComponent(best); }
     }
+    };
+    renderSearch();
+    document.addEventListener('ai:products-updated', renderSearch);
   }
 
   /* ---------- Shop: Filter, Sortierung, Mehr laden, Pills ---------- */
@@ -412,10 +426,17 @@
       gi.src = 'assets/img/' + t.dataset.thumb + '.webp' + IMG_V; $$('[data-thumb]').forEach(function (o) { o.setAttribute('aria-current', 'false'); }); t.setAttribute('aria-current', 'true'); gm.classList.remove('is-zoomed'); }); });
     var addWork = function (n) { var d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) { n--; } } return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); };
     $('[data-delivery-date]').textContent = addWork(2) + ' – ' + addWork(4);
-    var rec = (store('ai_recent') || []).filter(function (x) { return x !== pp.id; });
-    var rcards = cardsFromTemplate(rec.slice(0, 4));
-    if (rcards.length) { $('[data-recent-empty]').remove(); var rbox = $('[data-recent]'); rcards.forEach(function (c) { rbox.appendChild(c); }); }
-    rec.unshift(pp.id); store('ai_recent', rec.slice(0, 8));
+    // pid statt pp.id: Ein neues Produkt (nur in der Datenbank) kennt products.js noch nicht
+    var rec = (store('ai_recent') || []).filter(function (x) { return x !== pid; });
+    var rbox = $('[data-recent]');
+    var renderRecent = function () {
+      var have = $$('.p-card', rbox).map(function (c) { return c.dataset.id; });
+      var rcards = cardsFromTemplate(rec.slice(0, 4).filter(function (id) { return have.indexOf(id) < 0; }));
+      if (rcards.length) { var em = $('[data-recent-empty]'); if (em) { em.remove(); } rcards.forEach(function (c) { rbox.appendChild(c); }); }
+    };
+    renderRecent();
+    document.addEventListener('ai:products-updated', renderRecent);
+    store('ai_recent', [pid].concat(rec).slice(0, 8));
   }
 
   /* ---------- Checkout (3 Schritte, Validierung, Fehlerübersicht) ---------- */
