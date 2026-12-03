@@ -706,7 +706,8 @@
       clear(pane);
       pane.appendChild(h('p', { text: cfg.note }));
       // Formular "Neu"
-      var ins = {}, row = h('div', { class: 'row g-3 align-items-end' });
+      // oben ausrichten: ein Hinweis unter einem Feld verschiebt sonst die Nachbarfelder
+      var ins = {}, row = h('div', { class: 'row g-3 align-items-start' });
       cfg.fields.forEach(function (f) {
         var id = cfg.table + '-new-' + f.key;
         ins[f.key] = field(f, id, f.value, f.label);
@@ -714,7 +715,9 @@
           f.hint ? h('div', { class: 'form-text', id: id + '-hint', text: f.hint }) : null]));
       });
       var add = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Anlegen' });
-      row.appendChild(h('div', { class: 'col-sm-auto' }, [add]));
+      // unsichtbarer Platzhalter in Label-Höhe, damit der Button auf Höhe der Felder sitzt
+      row.appendChild(h('div', { class: 'col-sm-auto' }, [
+        h('span', { class: 'form-label d-none d-sm-block', 'aria-hidden': 'true', text: ' ' }), add]));
       var titleId = cfg.table + '-new-title';
       var form = h('form', { class: 'buy-box buy-box-grey mb-4', 'aria-labelledby': titleId }, [h('h3', { class: 'h5', id: titleId, text: cfg.newTitle }), row]);
       form.addEventListener('submit', function (e) {
