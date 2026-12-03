@@ -44,23 +44,21 @@ create table if not exists public.discounts (
 
 create table if not exists public.products (
   id            text primary key check (id ~ '^[a-z0-9-]+$'),
+  -- Sets haben keinen eigenen Bestand
+  stock         integer check (stock >= 0),
   name          text not null check (length(name) between 1 and 200),
   brand         text not null check (length(brand) between 1 and 100),
   is_bundle     boolean not null default false,
   active        boolean not null default true,
-  created_at    timestamptz not null default now(),
+  price_cents   integer not null check (price_cents >= 0),
   category_id   text not null references public.categories (id),
   region_id     text references public.regions (id),
-  price_cents   integer not null check (price_cents >= 0),
   -- Menge in g bzw. ml (Grundpreis). Bei Sets leer erlaubt.
   amount        integer check (amount > 0),
   unit          text check (unit in ('kg', 'l')),
-  -- Sets haben keinen eigenen Bestand
-  stock         integer check (stock >= 0),
   reorder_level integer not null default 5 check (reorder_level >= 0),
   cool          boolean not null default false,
-  description   text not null default '' check (length(description) <= 4000),
-  allergens     text not null default 'keine' check (length(allergens) <= 500),
+  allergens    text not null default 'keine' check (length(allergens) <= 500),
   bio           boolean not null default false,
   trad          boolean not null default false,
   badges        text[] not null default '{}'
@@ -68,6 +66,8 @@ create table if not exists public.products (
   -- Demo-Werte, später aus reviews berechnet
   rating        numeric(2,1) check (rating between 0 and 5),
   rating_count  integer not null default 0 check (rating_count >= 0),
+  description   text not null default '' check (length(description) <= 4000),
+  created_at    timestamptz not null default now(),
   constraint products_stock_bundle check (
     (is_bundle and stock is null) or (not is_bundle and stock is not null)
   ),

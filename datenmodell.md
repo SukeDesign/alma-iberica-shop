@@ -109,6 +109,8 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschni
 | Bewertung (Demo) | `rating` | numeric(2,1) | 0 bis 5, darf leer sein; **Demo-Wert**, später aus `reviews` berechnet | `4.8` |
 | | `rating_count` | integer | mindestens 0, Standard 0; **Demo-Wert**, später aus `reviews` berechnet | `212` |
 
+**Reihenfolge der Spalten:** Die Tabelle oben ist nach Aufgabe gruppiert (fürs CMS). In der Datenbank (`schema.sql`) steht die Reihenfolge der Spalten anders: `id`, `stock`, `name`, `brand`, `is_bundle`, `active`, `price_cents`, `category_id`, `region_id`, `amount`, `unit`, `reorder_level`, `cool`, `allergens`, `bio`, `trad`, `badges`, `rating`, `rating_count`, `description`, `created_at`. Das ist nur Optik, der Code nutzt Spaltennamen.
+
 Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel). Bilder stehen nicht hier, sondern in `images` / `product_images` (4.5, 4.6).
 Nicht gespeichert, weil berechnet: **Grundpreis** (`price_cents / amount * 1000`) und **Herkunftsland** (aus der Region).
 Bewertungen: Die einzelnen Bewertungen stehen in `reviews` (4.12). `rating` und `rating_count` sind nur Demo-Werte, damit im Shop schon Sterne erscheinen. Sobald echte Bewertungen importiert sind, entfallen beide Spalten und werden als Durchschnitt und Anzahl der freigegebenen Bewertungen berechnet (keine doppelte Speicherung).
