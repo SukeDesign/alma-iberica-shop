@@ -610,6 +610,12 @@
     }); });
   }
 
+  /* ---------- Datenschutzseite: Link #statistik öffnet den eingeklappten Abschnitt ---------- */
+  var statBody = document.getElementById('statistik-body');
+  if (statBody && location.hash === '#statistik' && window.bootstrap) {
+    window.bootstrap.Collapse.getOrCreateInstance(statBody, { toggle: false }).show();
+  }
+
   /* ---------- Hero-Button „Zum Shop“: swing nach Lesezeit und bei Hover/Fokus ---------- */
   var swingBtn = $('.hero .fx-swing');
   if (swingBtn && !reduceMotion) {
