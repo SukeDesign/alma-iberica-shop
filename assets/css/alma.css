@@ -98,6 +98,7 @@ img { max-width: 100%; height: auto; }
 /* ---------- Buttons (≥44px) ---------- */
 .btn { --bs-btn-border-radius: var(--ai-radius-btn); --bs-btn-padding-y: .65rem; --bs-btn-padding-x: 1.25rem; min-height: 44px; min-width: 44px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
 .btn-primary { --bs-btn-bg: var(--c-vinho); --bs-btn-border-color: var(--c-vinho); --bs-btn-color: var(--c-white); --bs-btn-hover-bg: var(--c-vinho-dark); --bs-btn-hover-border-color: var(--c-vinho-dark); --bs-btn-hover-color: var(--c-white); --bs-btn-active-bg: var(--c-vinho-dark); --bs-btn-active-border-color: var(--c-vinho-dark); --bs-btn-active-color: var(--c-white); --bs-btn-disabled-bg: var(--c-vinho); --bs-btn-disabled-border-color: var(--c-vinho); }
+.btn-azulejo { --bs-btn-bg: var(--c-azulejo); --bs-btn-border-color: var(--c-azulejo); --bs-btn-color: var(--c-white); --bs-btn-hover-bg: #4A9DAB; --bs-btn-hover-border-color: #4A9DAB; --bs-btn-hover-color: var(--c-white); --bs-btn-active-bg: #4A9DAB; --bs-btn-active-border-color: #4A9DAB; --bs-btn-active-color: var(--c-white); --bs-btn-disabled-color: var(--c-white); --bs-btn-disabled-bg: var(--c-azulejo); --bs-btn-disabled-border-color: var(--c-azulejo); }
 .btn-outline-primary { --bs-btn-color: var(--c-vinho); --bs-btn-border-color: var(--c-vinho); --bs-btn-hover-bg: var(--c-vinho); --bs-btn-hover-border-color: var(--c-vinho); --bs-btn-hover-color: var(--c-white); --bs-btn-active-bg: var(--c-vinho-dark); --bs-btn-active-border-color: var(--c-vinho-dark); --bs-btn-active-color: var(--c-white); }
 .btn-light-ai { --bs-btn-bg: var(--c-white); --bs-btn-color: var(--c-vinho); --bs-btn-border-color: var(--c-white); --bs-btn-hover-bg: var(--c-vinho-tint); --bs-btn-hover-color: var(--c-vinho-dark); --bs-btn-hover-border-color: var(--c-vinho-tint); }
 .btn-black { --bs-btn-bg: var(--c-black); --bs-btn-border-color: var(--c-black); --bs-btn-color: var(--c-white); --bs-btn-hover-bg: var(--c-gray); --bs-btn-hover-border-color: var(--c-gray); --bs-btn-hover-color: var(--c-white); --bs-btn-active-bg: var(--c-gray); --bs-btn-active-border-color: var(--c-gray); --bs-btn-active-color: var(--c-white); }
@@ -479,7 +480,8 @@ img { max-width: 100%; height: auto; }
 
 /* Tab "Statistik" (Verwaltung): Kennzahlen-Karten und Trichter. Zahlen immer auch als Text, Farbe nie allein. */
 .stat-card { background: var(--c-white); border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1rem; height: 100%; }
-.stat-card .stat-lbl { font-weight: 600; }
+.stat-card .stat-lbl { font-weight: 600; display: flex; align-items: center; gap: .5rem; }
+.stat-card .stat-ico { font-size: 1.25rem; line-height: 1; color: var(--c-ink); }
 .stat-card .stat-val { font-size: 1.75rem; font-weight: 700; line-height: 1.2; color: var(--c-ink); }
 .stat-card .stat-sub { font-size: .875rem; color: var(--c-ink); opacity: .8; }
 .stat-select .form-select { min-height: 44px; }

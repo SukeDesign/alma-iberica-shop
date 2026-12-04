@@ -814,9 +814,17 @@
   var statsDays = 30;
   function pct(v) { return v == null ? na() : h('span', { text: Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' }); }
   function num(v) { return Number(v || 0).toLocaleString('de-DE'); }
+  var STAT_ICON = {
+    'Sitzungen': 'bi-eye', 'Seitenaufrufe': 'bi-file-earmark-text', 'Produktansichten': 'bi-box-seam',
+    'Warenkorb-Quote': 'bi-cart-plus', 'Bestellquote': 'bi-bag-check', 'Abbruch im Warenkorb': 'bi-cart-x',
+    'Bestellungen': 'bi-receipt', 'Umsatz': 'bi-currency-euro', 'Wunschliste': 'bi-heart', 'Suchen': 'bi-search'
+  };
   function statCard(label, value, note) {
     return h('div', { class: 'col' }, [h('div', { class: 'stat-card' }, [
-      h('div', { class: 'stat-lbl', text: label }),
+      h('div', { class: 'stat-lbl' }, [
+        h('i', { class: 'bi ' + (STAT_ICON[label] || 'bi-bar-chart') + ' stat-ico', 'aria-hidden': 'true' }),
+        document.createTextNode(label)
+      ]),
       h('div', { class: 'stat-val' }, [typeof value === 'string' ? document.createTextNode(value) : value]),
       h('div', { class: 'stat-sub', text: note })
     ])]);
@@ -832,8 +840,10 @@
       // Kopf: Zeitraum, Aktualisieren, Löschen
       var sel = select('Zeitraum', [[7, 'Letzte 7 Tage'], [30, 'Letzte 30 Tage']], statsDays);
       sel.addEventListener('change', function () { statsDays = parseInt(sel.value, 10) || 30; adminStats(); });
-      var reload = btn('Aktualisieren'); reload.addEventListener('click', adminStats);
-      var wipe = btn('Alle Statistikdaten löschen', 'btn-outline-danger');
+      var reload = btn('Aktualisieren', 'btn-azulejo');
+      reload.insertBefore(h('i', { class: 'bi bi-arrow-clockwise me-2', 'aria-hidden': 'true' }), reload.firstChild);
+      reload.addEventListener('click', adminStats);
+      var wipe = btn('Alle Statistikdaten löschen', 'btn-primary');
       wipe.addEventListener('click', function () {
         if (!window.confirm('Wirklich ALLE Statistik-Ereignisse löschen? Das kann nicht rückgängig gemacht werden. (Bestellungen bleiben unberührt.)')) { return; }
         busy(wipe, true);
