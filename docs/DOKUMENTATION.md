@@ -54,7 +54,7 @@ Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/`
 | Badges | `.badge .badge-promo/.badge-bestseller/.badge-new/.badge-cool/.badge-import` |
 | Buttons | `.btn .btn-primary/.btn-outline-primary/.btn-light-ai`, `.is-loading` |
 | Filter-Akkordeon | `.accordion`, `.form-check-input`, `.form-range`, `.filter-pill` |
-| Produktraster | `.row .row-cols-2 .row-cols-md-3 .row-cols-xl-4` |
+| Produktraster | `.row .row-cols-md-3 .row-cols-xl-4` |
 | Karussell | `.ai-carousel` (scroll-snap) |
 | Galerie + Zoom | `.gallery-main`, `.thumb` |
 | Mengen-Stepper | `.qty` |
