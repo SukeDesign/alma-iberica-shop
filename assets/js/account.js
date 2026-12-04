@@ -853,13 +853,18 @@
           adminStats();
         });
       });
-      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-3' }, [
-        h('div', { class: 'stat-select' }, [sel]), reload, wipe
+      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-4' }, [
+        h('div', { class: 'stat-select' }, [sel]), reload, wipe,
+        h('a', { class: 'btn btn-outline-dark ms-lg-auto', href: 'docs/datenmodell/datenmodell.html', target: '_blank', rel: 'noopener' }, [
+          h('i', { class: 'bi bi-diagram-3 me-2', 'aria-hidden': 'true' }),
+          document.createTextNode('Datenmodell ansehen'),
+          h('span', { class: 'visually-hidden', text: ' (öffnet in neuem Tab)' })
+        ])
       ]));
       pane.appendChild(h('p', { class: 'small', text: 'Gezählt wird nur nach „Annehmen“ im Banner, ohne Namen und Adressen, höchstens 30 Tage lang. Die Zahlen zeigen Trends und Verhältnisse, keine exakte Zahl von Menschen: Wer ablehnt, einen Blocker nutzt oder den Speicher löscht, fehlt oder zählt doppelt. ' + num(d.events_total) + ' Ereignisse im Zeitraum.' }));
 
       // Kennzahlen
-      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-3', text: 'Kennzahlen' }));
+      pane.appendChild(h('h3', { class: 'h5 mt-5 mb-3', text: 'Kennzahlen' }));
       pane.appendChild(h('div', { class: 'row row-cols-2 row-cols-lg-4 g-3' }, [
         statCard('Sitzungen', num(d.sessions), 'Besuche mit Einwilligung; nach 30 Minuten Pause beginnt eine neue'),
         statCard('Seitenaufrufe', num(d.page_views), 'alle aufgerufenen Seiten'),
@@ -872,8 +877,11 @@
       ]));
 
       // Trichter
-      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-2', text: 'Trichter vom Besuch bis zur Bestellung' }));
-      pane.appendChild(h('p', { class: 'small', text: 'Anzahl der Sitzungen, die den Schritt erreicht haben, und ihr Anteil an allen Sitzungen.' }));
+      var fcol = h('div', { class: 'col-lg-6' });
+      var fcard = h('div', { class: 'buy-box buy-box-grey mt-5' });
+      fcol.appendChild(fcard);
+      fcard.appendChild(h('h3', { class: 'h5 mb-2', text: 'Trichter vom Besuch bis zur Bestellung' }));
+      fcard.appendChild(h('p', { class: 'small', text: 'Anzahl der Sitzungen, die den Schritt erreicht haben, und ihr Anteil an allen Sitzungen.' }));
       var steps = [['Sitzungen', n], ['In den Warenkorb gelegt', d.sessions_cart], ['Warenkorb angesehen', d.sessions_viewcart],
                    ['Kasse geöffnet', d.sessions_checkout], ['Bestellung abgeschickt', d.sessions_purchase]];
       var ul = h('ul', { class: 'funnel list-unstyled' });
@@ -886,23 +894,23 @@
           h('span', { class: 'funnel-num', text: num(st[1]) + (n > 0 ? ' (' + share.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %)' : '') })
         ]));
       });
-      pane.appendChild(ul);
+      fcard.appendChild(ul);
+      var scol = h('div', { class: 'col-lg-6' });
+      scol.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'Weitere Zahlen' }));
+      scol.appendChild(h('div', { class: 'row row-cols-2 g-3' }, [
+        statCard('Wunschliste', num(d.wishlist_adds), 'Produkte auf die Wunschliste gelegt'),
+        statCard('Suchen', num(d.searches), 'davon ohne Treffer: ' + num(d.searches_empty) + ' (Suchbegriffe werden nie gespeichert)')
+      ]));
+      pane.appendChild(h('div', { class: 'row g-4' }, [fcol, scol]));
 
       // Je Produkt
-      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-2', text: 'Zahlen je Produkt' }));
+      pane.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'Zahlen je Produkt' }));
       var prods = d.products || [];
       if (!prods.length) { pane.appendChild(h('p', { text: 'Noch keine Produkt-Ereignisse im Zeitraum.' })); }
       else {
         pane.appendChild(table('Zahlen je Produkt', ['Produkt', 'Ansichten', 'In den Warenkorb (Stück)', 'Bestellt (Stück)', 'Wunschliste'],
           prods.map(function (p) { return [p.name, num(p.views), num(p.added), num(p.ordered), num(p.wished)]; })));
       }
-
-      // Bonus
-      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-3', text: 'Weitere Zahlen' }));
-      pane.appendChild(h('div', { class: 'row row-cols-2 row-cols-lg-4 g-3' }, [
-        statCard('Wunschliste', num(d.wishlist_adds), 'Produkte auf die Wunschliste gelegt'),
-        statCard('Suchen', num(d.searches), 'davon ohne Treffer: ' + num(d.searches_empty) + ' (Suchbegriffe werden nie gespeichert)')
-      ]));
     });
   }
   var statsTab = $('#tab-stats');
