@@ -401,6 +401,11 @@ img { max-width: 100%; height: auto; }
 .pay-icons { display: flex; gap: .6rem; flex-wrap: wrap; font-size: 1.9rem; }
 .cookie-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1080; background: var(--c-white); border-top: 3px solid var(--c-vinho); box-shadow: 0 -8px 30px rgba(22, 24, 29, .18); padding: 1rem 0; }
 .cookie-bar[hidden] { display: none; }
+.cookie-bar:focus { outline: none; }
+.cookie-bar:focus-visible { outline: 3px solid var(--c-vinho); outline-offset: -6px; }
+/* „Ablehnen“ und „Annehmen“: gleich groß, gleich gestaltet, nebeneinander (auch bei 320 px) */
+.cookie-actions { display: flex; gap: .75rem; }
+.cookie-actions .btn { flex: 1 1 0; min-height: 44px; }
 .toast-container { z-index: 1100; }
 .toast { border-radius: var(--ai-radius-card); }
 

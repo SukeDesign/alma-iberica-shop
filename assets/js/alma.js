@@ -559,18 +559,30 @@
     $$('[data-occasion]').forEach(function (c) { c.hidden = !(b.dataset.occ === 'alle' || c.dataset.occasion.split(' ').indexOf(b.dataset.occ) > -1); });
   }); });
 
-  /* ---------- Cookie-Consent ---------- */
+  /* ---------- Einwilligung zur Statistik ----------
+     ai_consent = { stat: true/false, v: 2 } (nur die Entscheidung, ohne Kennung; unbedingt erforderlich,
+     damit der Banner nicht bei jedem Aufruf neu kommt). Version 2 = aktueller Bannertext; ältere Werte
+     fragen noch einmal. Jede Änderung meldet ai:consent-changed (track.js hört darauf). */
   var bar = $('#cookieBar');
   if (bar) {
-    var consent = function (v) { store('ai_consent', v); bar.hidden = true; };
-    if (!store('ai_consent')) { bar.hidden = false; }
-    $$('[data-cookie]').forEach(function (b) { b.addEventListener('click', function () {
-      var a = b.dataset.cookie;
-      if (a === 'accept') { consent({ stat: true, mkt: true }); }
-      if (a === 'decline') { consent({ stat: false, mkt: false }); }
-      if (a === 'save') { consent({ stat: $('#ck-stat').checked, mkt: $('#ck-mkt').checked }); bootstrap.Modal.getInstance($('#cookieModal')).hide(); }
+    var current = function () { var c = store('ai_consent'); return (c && c.v === 2) ? c : null; };
+    var statusEl = $('#cookieStatus');
+    var showStatus = function () {
+      var c = current();
+      statusEl.textContent = c ? (c.stat ? 'Aktuell: Sie haben die Statistik angenommen.' : 'Aktuell: Sie haben die Statistik abgelehnt.') : '';
+    };
+    var consent = function (stat) {
+      store('ai_consent', { stat: !!stat, v: 2 });
+      if (!stat) { try { sessionStorage.removeItem('ai_sid'); } catch (e) { /* ignorieren */ } }
+      bar.hidden = true;
+      document.dispatchEvent(new CustomEvent('ai:consent-changed', { detail: { stat: !!stat } }));
+      toast(stat ? 'Danke, die Statistik ist an.' : 'Alles klar, es wird nichts gezählt.');
+    };
+    if (!current()) { bar.hidden = false; }
+    $$('[data-cookie]').forEach(function (b) { b.addEventListener('click', function () { consent(b.dataset.cookie === 'accept'); }); });
+    $$('[data-cookie-settings]').forEach(function (b) { b.addEventListener('click', function () {
+      showStatus(); bar.hidden = false; bar.focus();
     }); });
-    $$('[data-cookie-settings]').forEach(function (b) { b.addEventListener('click', function () { var c = store('ai_consent') || {}; $('#ck-stat').checked = !!c.stat; $('#ck-mkt').checked = !!c.mkt; bootstrap.Modal.getOrCreateInstance($('#cookieModal')).show(); }); });
   }
 
   /* ---------- Hero-Button „Zum Shop“: swing nach Lesezeit und bei Hover/Fokus ---------- */
