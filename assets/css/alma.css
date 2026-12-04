@@ -468,3 +468,15 @@ img { max-width: 100%; height: auto; }
 .ai-badge[hidden] { display: none; }
 .teaser-media { position: relative; }
 .ai-badge-right { left: auto; right: .6rem; }
+
+/* Tab "Statistik" (Verwaltung): Kennzahlen-Karten und Trichter. Zahlen immer auch als Text, Farbe nie allein. */
+.stat-card { background: var(--c-white); border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1rem; height: 100%; }
+.stat-card .stat-lbl { font-weight: 600; }
+.stat-card .stat-val { font-size: 1.75rem; font-weight: 700; line-height: 1.2; color: var(--c-ink); }
+.stat-card .stat-sub { font-size: .875rem; color: var(--c-ink); opacity: .8; }
+.stat-select .form-select { min-height: 44px; }
+.funnel-row { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr minmax(7rem, auto); align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.funnel-track { display: block; height: 14px; background: rgba(22, 24, 29, .08); border-radius: 7px; overflow: hidden; }
+.funnel-fill { display: block; height: 100%; background: var(--c-vinho); border-radius: 7px; }
+.funnel-num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+@media (max-width: 575.98px) { .funnel-row { grid-template-columns: 1fr auto; } .funnel-track { grid-column: 1 / -1; order: 3; } }

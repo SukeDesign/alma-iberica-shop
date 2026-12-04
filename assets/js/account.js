@@ -809,6 +809,95 @@
     });
   }
 
+  /* Statistik (nur Admin): Die Datenbank rechnet (Funktion admin_stats), hier wird nur angezeigt.
+     Daten aus der Datenbank immer per textContent (Hilfe h()). Plan: implementierungsplan.md */
+  var statsDays = 30;
+  function pct(v) { return v == null ? na() : h('span', { text: Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' }); }
+  function num(v) { return Number(v || 0).toLocaleString('de-DE'); }
+  function statCard(label, value, note) {
+    return h('div', { class: 'col' }, [h('div', { class: 'stat-card' }, [
+      h('div', { class: 'stat-lbl', text: label }),
+      h('div', { class: 'stat-val' }, [typeof value === 'string' ? document.createTextNode(value) : value]),
+      h('div', { class: 'stat-sub', text: note })
+    ])]);
+  }
+  function adminStats() {
+    if (!can('admin')) { return; }
+    var pane = $('#pane-stats');
+    client.rpc('admin_stats', { p_days: statsDays }).then(function (r) {
+      if (r.error) { return failBox(pane, r.error); }
+      var d = r.data || {}, n = d.sessions || 0;
+      clear(pane);
+
+      // Kopf: Zeitraum, Aktualisieren, Löschen
+      var sel = select('Zeitraum', [[7, 'Letzte 7 Tage'], [30, 'Letzte 30 Tage']], statsDays);
+      sel.addEventListener('change', function () { statsDays = parseInt(sel.value, 10) || 30; adminStats(); });
+      var reload = btn('Aktualisieren'); reload.addEventListener('click', adminStats);
+      var wipe = btn('Alle Statistikdaten löschen', 'btn-outline-danger');
+      wipe.addEventListener('click', function () {
+        if (!window.confirm('Wirklich ALLE Statistik-Ereignisse löschen? Das kann nicht rückgängig gemacht werden. (Bestellungen bleiben unberührt.)')) { return; }
+        busy(wipe, true);
+        client.from('events').delete().gte('id', 0).then(function (x) {
+          busy(wipe, false);
+          if (x.error) { return failBox(pane, x.error); }
+          adminStats();
+        });
+      });
+      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-3' }, [
+        h('div', { class: 'stat-select' }, [sel]), reload, wipe
+      ]));
+      pane.appendChild(h('p', { class: 'small', text: 'Gezählt wird nur nach „Annehmen“ im Banner, ohne Namen und Adressen, höchstens 30 Tage lang. Die Zahlen zeigen Trends und Verhältnisse, keine exakte Zahl von Menschen: Wer ablehnt, einen Blocker nutzt oder den Speicher löscht, fehlt oder zählt doppelt. ' + num(d.events_total) + ' Ereignisse im Zeitraum.' }));
+
+      // Kennzahlen
+      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-3', text: 'Kennzahlen' }));
+      pane.appendChild(h('div', { class: 'row row-cols-2 row-cols-lg-4 g-3' }, [
+        statCard('Sitzungen', num(d.sessions), 'Besuche mit Einwilligung; nach 30 Minuten Pause beginnt eine neue'),
+        statCard('Seitenaufrufe', num(d.page_views), 'alle aufgerufenen Seiten'),
+        statCard('Produktansichten', num(d.item_views), 'Aufrufe von Produktseiten'),
+        statCard('Warenkorb-Quote', pct(d.cart_rate), 'Sitzungen mit „In den Warenkorb“ von allen Sitzungen (' + num(d.sessions_cart) + ' von ' + num(n) + ')'),
+        statCard('Bestellquote', pct(d.purchase_rate), 'Sitzungen mit Bestellung von allen Sitzungen (' + num(d.sessions_purchase) + ' von ' + num(n) + ')'),
+        statCard('Abbruch im Warenkorb', pct(d.abandon_rate), 'Sitzungen mit Warenkorb, aber ohne Bestellung, von Sitzungen mit Warenkorb (' + num(d.sessions_abandoned) + ' von ' + num(d.sessions_cart) + ')'),
+        statCard('Bestellungen', num(d.orders), 'aus der Tabelle Bestellungen (ohne stornierte), nicht aus der Statistik'),
+        statCard('Umsatz', eur(d.revenue_cents || 0), 'Summe der Bestellungen (ohne stornierte), inkl. Versand')
+      ]));
+
+      // Trichter
+      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-2', text: 'Trichter vom Besuch bis zur Bestellung' }));
+      pane.appendChild(h('p', { class: 'small', text: 'Anzahl der Sitzungen, die den Schritt erreicht haben, und ihr Anteil an allen Sitzungen.' }));
+      var steps = [['Sitzungen', n], ['In den Warenkorb gelegt', d.sessions_cart], ['Warenkorb angesehen', d.sessions_viewcart],
+                   ['Kasse geöffnet', d.sessions_checkout], ['Bestellung abgeschickt', d.sessions_purchase]];
+      var ul = h('ul', { class: 'funnel list-unstyled' });
+      steps.forEach(function (st) {
+        var share = n > 0 ? Math.round((st[1] || 0) / n * 1000) / 10 : 0;
+        var bar = h('span', { class: 'funnel-fill', 'aria-hidden': 'true' }); bar.style.width = share + '%';
+        ul.appendChild(h('li', { class: 'funnel-row' }, [
+          h('span', { class: 'funnel-lbl', text: st[0] }),
+          h('span', { class: 'funnel-track', 'aria-hidden': 'true' }, [bar]),
+          h('span', { class: 'funnel-num', text: num(st[1]) + (n > 0 ? ' (' + share.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %)' : '') })
+        ]));
+      });
+      pane.appendChild(ul);
+
+      // Je Produkt
+      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-2', text: 'Zahlen je Produkt' }));
+      var prods = d.products || [];
+      if (!prods.length) { pane.appendChild(h('p', { text: 'Noch keine Produkt-Ereignisse im Zeitraum.' })); }
+      else {
+        pane.appendChild(table('Zahlen je Produkt', ['Produkt', 'Ansichten', 'In den Warenkorb (Stück)', 'Bestellt (Stück)', 'Wunschliste'],
+          prods.map(function (p) { return [p.name, num(p.views), num(p.added), num(p.ordered), num(p.wished)]; })));
+      }
+
+      // Bonus
+      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-3', text: 'Weitere Zahlen' }));
+      pane.appendChild(h('div', { class: 'row row-cols-2 row-cols-lg-4 g-3' }, [
+        statCard('Wunschliste', num(d.wishlist_adds), 'Produkte auf die Wunschliste gelegt'),
+        statCard('Suchen', num(d.searches), 'davon ohne Treffer: ' + num(d.searches_empty) + ' (Suchbegriffe werden nie gespeichert)')
+      ]));
+    });
+  }
+  var statsTab = $('#tab-stats');
+  if (statsTab) { statsTab.addEventListener('shown.bs.tab', adminStats); }
+
   /* ---------- Start und Anmelde-Wechsel ---------- */
   // Wunschliste ist je Konto getrennt (alma.js, wishKey): bei Wechsel der Anmeldung einmal neu laden
   function uidOf(session) { return session && session.user ? session.user.id : null; }
