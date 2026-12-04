@@ -44,7 +44,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Mitarbeiter | **Dritte Rolle `mitarbeiter`** mit einzeln vergebenen Rechten. Die Person registriert sich normal, der Admin macht das Konto in der Verwaltung zum Mitarbeiter (kein geheimer Schlüssel nötig). Admins werden nur im SQL Editor ernannt | `profiles.role`, Tabelle `staff_permissions` (4.13), Funktion `admin_set_staff` |
 | Wer hat was geändert? | **Änderungsprotokoll** für alle Änderungen von Admins und Mitarbeitern; nur der Admin liest es | Tabelle `audit_log` (4.14) |
 
-## 3. Überblick: dreizehn Tabellen
+## 3. Überblick: vierzehn Tabellen
 
 | Tabelle | Zweck |
 |---|---|
@@ -61,6 +61,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | `reviews` | Bewertungen zu Produkten (Titel, Text, Autor, Link zur Plattform) |
 | `staff_permissions` | Rechte der Mitarbeiter (eine Zeile pro Recht) |
 | `audit_log` | Änderungsprotokoll: wer hat wann was geändert |
+| `events` | Statistik-Ereignisse (nur nach Einwilligung, ohne Personenbezug, 30 Tage) |
 
 Namen: klein, ohne Umlaute, Wörter mit Unterstrich. Geld immer in **Cent** (ganze Zahl), Zeit immer als **timestamptz**, Postleitzahl als **Text**.
 
@@ -335,6 +336,33 @@ Protokolliert werden Änderungen an `products`, `categories`, `regions`, `discou
 
 `jsonb` ist hier eine bewusste Ausnahme von „ein Feld = eine Information“ (Abschnitt 7): Das Protokoll muss Änderungen an verschiedenen Tabellen aufnehmen, ohne für jede Tabelle eigene Spalten zu brauchen. Es wird nur gelesen, nie gepflegt.
 
+### 4.15 `events` (Statistik-Ereignisse)
+
+Zählt, wie der Shop genutzt wird (Messplan in `implementierungsplan.md`). Eine Zeile = ein Ereignis. Der Browser sendet **nur nach „Annehmen“** im Banner, und er schreibt nie direkt in die Tabelle, sondern **nur über die Funktion `track_event`**, die jeden Wert prüft. Ereignisse von Admins und Mitarbeitern werden verworfen.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `id` | bigint | Primärschlüssel, fortlaufend | `1` |
+| `created_at` | timestamptz | Standard: jetzt | automatisch |
+| `session_id` | uuid | Pflicht; zufällige Sitzungsnummer aus dem Browser (`ai_sid`), ohne Bezug zu Konto oder Person; neue Nummer nach 30 Minuten ohne Aktivität | `3f2a…` |
+| `name` | text | erlaubt: `page_view`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `purchase`, `begin_checkout`, `add_to_wishlist`, `search` | `add_to_cart` |
+| `path` | text | Pflicht; nur der Pfad der Seite (ohne `?…` und `#…`), beginnt mit `/`, höchstens 200 Zeichen, nur `A–Z a–z 0–9 / _ . -` | `/product.html` |
+| `product_id` | text | optional; Fremdschlüssel → `products.id`, beim Löschen des Produkts **leeren** | `bacalhau-graudo` |
+| `quantity` | integer | optional; 1 bis 999 (Stück bzw. Anzahl Artikel) | `2` |
+| `value_cents` | integer | optional; 0 bis 10.000.000 (Wert in Cent) | `4980` |
+| `items` | jsonb | nur bei `purchase`: Liste `[{product_id, quantity}]`, höchstens 50 Einträge, nur vorhandene Produkte | `[{"product_id": "bacalhau-graudo", "quantity": 2}]` |
+| `has_results` | boolean | nur bei `search`: gab es Treffer? Der Suchbegriff wird **nie** gespeichert | `true` |
+
+**Nie in dieser Tabelle:** Name, E-Mail-Adresse, IP-Adresse, Konto-ID, Bestellnummer, Eingaben. Supabase verarbeitet die IP-Adresse technisch für die Sicherheit; in `events` kommt sie nicht.
+
+**Aufbewahrung:** 30 Tage. Ein Aufräum-Job der Datenbank (`pg_cron`, täglich 03:15 Uhr) löscht ältere Zeilen; die Auswertung liest ohnehin höchstens 30 Tage. Der Admin darf alle Zeilen löschen (Testdaten vor dem Livegang).
+
+**Auswertung:** nur über die Funktion `admin_stats(tage)`. Die Datenbank rechnet Kennzahlen (Warenkorb-Quote, Bestellquote, Abbruch im Warenkorb), Trichter und Zahlen je Produkt aus; der Browser zeigt sie im Tab „Statistik“ an.
+
+**Missbrauchsschutz:** Eintragen darf jeder (auch ohne Login). Deshalb prüft `track_event` jeden Wert, übernimmt nur vorhandene Produkte und nimmt höchstens 60 Ereignisse je Sitzung und Minute an; alles andere wird still verworfen.
+
+`items` (jsonb) ist eine bewusste Ausnahme wie in 4.14: Eine Bestellung hat mehrere Artikel, gespeichert wird sie aber als **ein** Ereignis. Die Daten werden nur gelesen und nach 30 Tagen gelöscht.
+
 ## 5. Beziehungen
 
 - Login-Konto **1 : 1** Profil (gleiche ID)
@@ -349,6 +377,7 @@ Protokolliert werden Änderungen an `products`, `categories`, `regions`, `discou
 - Produkt **1 : n** Bewertungen
 - Profil (Mitarbeiter) **1 : n** Rechte (`staff_permissions`)
 - Profil (Admin oder Mitarbeiter) **1 : n** Protokolleinträge (`audit_log`; der Eintrag bleibt, wenn das Profil gelöscht wird)
+- Produkt **1 : n** Statistik-Ereignisse (`events`, optional; beim Löschen des Produkts bleibt das Ereignis ohne Produkt). `events` hat **keine** Beziehung zu Profilen oder Bestellungen.
 
 ## 6. ER-Diagramm
 
@@ -501,6 +530,19 @@ erDiagram
         text record_id
         jsonb changes
     }
+    PRODUCTS |o--o{ EVENTS : "wird gezählt in"
+    EVENTS {
+        bigint id PK
+        timestamptz created_at
+        uuid session_id "zufällig, ohne Personenbezug"
+        text name "9 erlaubte Ereignisse"
+        text path
+        text product_id FK "optional"
+        integer quantity
+        integer value_cents
+        jsonb items "nur purchase"
+        boolean has_results "nur search"
+    }
 ```
 
 Lesehilfe: Am Kasten steht das Höchstens, davor das Mindestens. Beispiel: „Eine Bestellung hat eine oder viele Positionen; jede Position gehört zu genau einer Bestellung.“ Und: „Ein Profil hat keine oder viele Bestellungen; eine Bestellung gehört zu keinem oder einem Profil (Gast).“
@@ -535,14 +577,15 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | Was | Wohin stattdessen |
 |---|---|
 | Warenkorb | Browser (`ai_cart`), erst die Bestellung kommt in die Datenbank |
-| Cookie-Einwilligung | Browser (`ai_consent`), ohne Kennung |
+| Einwilligung zur Statistik | Browser (`ai_consent` = `{stat, v}`), ohne Kennung |
 | Bilddateien | Dateien im Projekt (oder später Speicher des CMS); in der Datenbank nur Pfad, Alt-Text und Nachweis |
 | Passwörter | nur beim Login-Dienst, als Hashwert |
 | Zahlungsdaten | im Kurs wird nicht bezahlt; im echten Shop ein Zahlungsdienst |
 | Wunschliste, zuletzt angesehen | Browser (`ai_wish`, `ai_recent`), **keine Tabelle** (so entschieden) |
 | Importservice-Anfragen | keine Tabelle; Anfragen laufen über WhatsApp, E-Mail oder Kontaktformular |
 | Wertgutscheine | nicht im Modell (kein Lager, kein Versand) |
-| Statistik-Ereignisse | kommen am Donnerstag als eigene Tabelle `events`, ohne Kundenbezug |
+| Statistik-Ereignisse vor der Einwilligung | nirgends: Vor „Annehmen“ wird nichts gesendet. Danach Tabelle `events` (4.15), ohne Kundenbezug |
+| Sitzungsnummer der Statistik | Browser (`ai_sid`), **nur nach „Annehmen“**, beim Widerruf gelöscht |
 
 ## 10. Rollen-Matrix: Wer darf was?
 
@@ -558,10 +601,11 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `reviews` | freigegebene lesen | freigegebene lesen | `bewertungen`: alle lesen, anlegen, ändern, freigeben | alle lesen, anlegen, ändern, freigeben |
 | `staff_permissions` | – | – | eigene Rechte lesen | alle lesen; schreiben nur über `admin_set_staff` |
 | `audit_log` | – | – | – | lesen (schreiben nur Trigger) |
+| `events` | eintragen **nur über `track_event`**, nie lesen | wie Besucher | – (wird nicht gezählt) | lesen über `admin_stats`, löschen; wird nicht gezählt |
 
 `stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 
-**Funktionen mit Recht „ausführen“:** `place_order` darf jeder aufrufen (Besucher und Kunden). Alle anderen nur Angemeldete, und sie prüfen Rolle bzw. Recht zusätzlich selbst: `admin_set_customer` und `admin_set_staff` (nur Admin), `admin_cancel_order` (`bestellungen`), `admin_low_stock`, `staff_stock` und `staff_adjust_stock` (`bestand`). Die Hilfsfunktionen `is_admin()`, `is_staff()` und `has_permission(recht)` nutzen die Zugriffsregeln (ein Admin hat immer jedes Recht).
+**Funktionen mit Recht „ausführen“:** `place_order` und `track_event` darf jeder aufrufen (Besucher und Kunden). `admin_stats` nur Angemeldete; sie prüft selbst, ob der Aufrufer Admin ist. Alle anderen nur Angemeldete, und sie prüfen Rolle bzw. Recht zusätzlich selbst: `admin_set_customer` und `admin_set_staff` (nur Admin), `admin_cancel_order` (`bestellungen`), `admin_low_stock`, `staff_stock` und `staff_adjust_stock` (`bestand`). Die Hilfsfunktionen `is_admin()`, `is_staff()` und `has_permission(recht)` nutzen die Zugriffsregeln (ein Admin hat immer jedes Recht).
 
 `reorder_level` (Meldebestand) ist intern: Besucher und Kunden dürfen die Spalte nicht lesen (Spaltenrecht auf `products`). Der Admin sieht die Nachbestell-Liste über die Funktion `admin_low_stock()`. Die Website fragt `products` deshalb mit Spaltennamen ab, nicht mit `select *`.
 
@@ -572,6 +616,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 - **Datenminimierung:** nur Spalten, die der Shop braucht; kein Geburtsdatum, keine Telefonnummer.
 - **Gäste:** nur E-Mail, Name und Lieferadresse (bei Abholung ohne Adresse), nichts darüber hinaus. Die Daten werden in `orders` gespeichert, dazu der Zeitpunkt der Zustimmung (`terms_accepted_at`). Die Bestell-Funktion gibt nur Bestellnummer und Summe zurück, keine personenbezogenen Daten.
 - **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht, wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
+- **Statistik (`events`):** nur nach Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO), ohne Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer und Eingaben; nur der Pfad der Seite; zufällige Sitzungsnummer; Löschen nach 30 Tagen; lesen nur der Admin. Details: `implementierungsplan.md`.
 - **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.
 - **Mitarbeiter:** sehen nur, was ihr Recht verlangt. Kundendaten (Name, Adresse, E-Mail) sieht nur, wer das Recht `bestellungen` hat, weil sie für den Versand gebraucht werden; die Liste aller Profile sieht nur der Admin.
