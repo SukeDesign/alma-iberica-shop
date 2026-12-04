@@ -163,7 +163,11 @@
 
   function can(need) { return me.role === 'admin' || (need !== 'admin' && me.perms.indexOf(need) >= 0); }
 
+  // Merker für die Statistik (track.js): Verwaltung wird nicht gezählt
+  function markStaff(on) { try { if (on) { localStorage.setItem('ai_staff', '1'); } else { localStorage.removeItem('ai_staff'); } } catch (e) { /* ignorieren */ } }
+
   function showGuest() {
+    markStaff(false);
     current = null; me = { role: null, perms: [] };
     guest.hidden = false; user.hidden = true; admin.hidden = true;
     $('#wishlist').hidden = false;
@@ -180,6 +184,7 @@
       .eq('id', session.user.id).maybeSingle().then(function (r) {
         if (r.error || !r.data) { say('Dein Profil konnte nicht geladen werden.', 'danger'); return; }
         var p = r.data, staff = p.role === 'admin' || p.role === 'mitarbeiter';
+        markStaff(staff);
         // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" und Wunschliste ausblenden
         $('#ord-title').closest('section').hidden = staff;
         $('#wishlist').hidden = staff;

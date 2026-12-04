@@ -403,6 +403,7 @@ img { max-width: 100%; height: auto; }
 .cookie-bar[hidden] { display: none; }
 .cookie-bar:focus { outline: none; }
 .cookie-bar:focus-visible { outline: 3px solid var(--c-vinho); outline-offset: -6px; }
+.cookie-bar p { max-width: 110ch; } /* angenehme Zeilenlänge auf breiten Bildschirmen */
 /* „Ablehnen“ und „Annehmen“: gleich groß, gleich gestaltet, nebeneinander (auch bei 320 px) */
 .cookie-actions { display: flex; gap: .75rem; }
 .cookie-actions .btn { flex: 1 1 0; min-height: 44px; }

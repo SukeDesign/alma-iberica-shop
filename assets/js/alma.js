@@ -23,6 +23,9 @@
     try { if (val === undefined) { return JSON.parse(localStorage.getItem(key)); } localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* ignorieren */ }
     return null;
   }
+  // Statistik: meldet ein Ereignis an track.js (das sendet nur nach „Annehmen“, siehe implementierungsplan.md)
+  function track(detail) { try { document.dispatchEvent(new CustomEvent('ai:track', { detail: detail })); } catch (e) { /* ignorieren */ } }
+  function realId(id) { return String(id).indexOf('x-') !== 0; }   // Geschenkkörbe (x-…) sind keine echten Produkte
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; }
   function icon(cls) { var i = el('i', 'bi ' + cls); i.setAttribute('aria-hidden', 'true'); return i; }
   function byId(id) { return PRODUCTS.filter(function (p) { return p.id === id; })[0]; }
@@ -57,9 +60,20 @@
       var f = this.items.filter(function (x) { return x.id === item.id; })[0];
       if (f) { f.qty = Math.min(99, f.qty + qty); } else { item.qty = qty; this.items.push(item); }
       this.save(); render();
+      if (realId(item.id)) { track({ name: 'add_to_cart', product_id: item.id, quantity: qty, value_cents: Math.round(item.price * qty * 100) }); }
     },
-    setQty: function (id, q) { this.items.forEach(function (x) { if (x.id === id) { x.qty = Math.max(1, Math.min(99, q)); } }); this.save(); render(); },
-    remove: function (id) { this.items = this.items.filter(function (x) { return x.id !== id; }); this.save(); render(); },
+    setQty: function (id, q) {
+      var old = 0, price = 0;
+      this.items.forEach(function (x) { if (x.id === id) { old = x.qty; price = x.price; x.qty = Math.max(1, Math.min(99, q)); q = x.qty; } });
+      this.save(); render();
+      var d = q - old;   // mehr = in den Warenkorb gelegt, weniger = entfernt (nur die Differenz)
+      if (d && old && realId(id)) { track({ name: d > 0 ? 'add_to_cart' : 'remove_from_cart', product_id: id, quantity: Math.abs(d), value_cents: Math.round(price * Math.abs(d) * 100) }); }
+    },
+    remove: function (id) {
+      var gone = this.items.filter(function (x) { return x.id === id; })[0];
+      this.items = this.items.filter(function (x) { return x.id !== id; }); this.save(); render();
+      if (gone && realId(id)) { track({ name: 'remove_from_cart', product_id: id, quantity: gone.qty, value_cents: Math.round(gone.price * gone.qty * 100) }); }
+    },
     clear: function () { this.items = []; this.save(); render(); },
     count: function () { return this.items.reduce(function (s, x) { return s + x.qty; }, 0); },
     subtotal: function () { return this.items.reduce(function (s, x) { return s + x.qty * x.price; }, 0); },
@@ -130,6 +144,11 @@
       cart.add(item, qty); bump(); toast(qty + ' × ' + item.name + ' im Warenkorb');
     }, reduceMotion ? 0 : 350);
   }
+
+  /* ---------- Statistik: Warenkorb angesehen (Seite cart.html oder Seitenwarenkorb, nur mit Inhalt) ---------- */
+  if (document.body.dataset.page === 'cart' && cart.items.length) { track({ name: 'view_cart' }); }
+  var cartOff = document.getElementById('cartOffcanvas');
+  if (cartOff) { cartOff.addEventListener('shown.bs.offcanvas', function () { if (cart.items.length) { track({ name: 'view_cart' }); } }); }
 
   /* ---------- Delegierte Klicks ---------- */
   document.addEventListener('click', function (e) {
@@ -426,6 +445,8 @@
       gi.src = 'assets/img/' + t.dataset.thumb + '.webp' + IMG_V; $$('[data-thumb]').forEach(function (o) { o.setAttribute('aria-current', 'false'); }); t.setAttribute('aria-current', 'true'); gm.classList.remove('is-zoomed'); }); });
     var addWork = function (n) { var d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) { n--; } } return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); };
     $('[data-delivery-date]').textContent = addWork(2) + ' – ' + addWork(4);
+    // Statistik: Produktseite angesehen (Preis nur, wenn das Produkt schon bekannt ist)
+    track({ name: 'view_item', product_id: pid, value_cents: pp.id === pid ? Math.round(pp.price * 100) : undefined });
     // pid statt pp.id: Ein neues Produkt (nur in der Datenbank) kennt products.js noch nicht
     var rec = (store('ai_recent') || []).filter(function (x) { return x !== pid; });
     var rbox = $('[data-recent]');
@@ -540,6 +561,7 @@
       }).then(function (r) {
         done();
         if (r.error) { orderError(ORDER_ERR[String(r.error.message || '').trim()] || 'Die Bestellung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.'); return; }
+        if (r.data) { track({ name: 'purchase' }); }   // ohne Betrag und Artikel (Datenschutz, siehe datenmodell.md 4.15)
         showDone(r.data);
       }, function () { done(); orderError('Keine Verbindung zur Datenbank. Bitte versuchen Sie es später erneut.'); });
     });

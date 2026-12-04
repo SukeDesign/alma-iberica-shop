@@ -1,0 +1,87 @@
+/* =========================================================================
+   Statistik (Eigenbau): sendet Ereignisse an die Datenbank, aber NUR nach „Annehmen“.
+   Plan: implementierungsplan.md · Tabelle: events (datenmodell.md 4.15) · Funktion: track_event
+
+   Regeln (nicht aufweichen):
+   - Vor dem Ja wird nichts gesendet und nichts gespeichert (auch keine Sitzungsnummer).
+   - Nie Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer, Eingaben oder Suchbegriffe senden.
+     Von der Adresse nur der Pfad (location.pathname, ohne ? und #).
+   - Verwaltung (Admin, Mitarbeiter) wird nicht gezählt: Merker "ai_staff" aus account.js.
+   - Fehler beim Senden werden ignoriert: Der Shop läuft immer weiter.
+   - Läuft VOR alma.js (Reihenfolge in footer.html), damit schon die ersten Ereignisse ankommen.
+   Ereignisse kommen von alma.js über document.dispatchEvent(new CustomEvent('ai:track', { detail })).
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  var SESSION_MS = 30 * 60 * 1000;   // Sitzung endet nach 30 Minuten ohne Aktivität
+  var NAMES = ['page_view', 'view_item', 'add_to_cart', 'remove_from_cart', 'view_cart',
+               'purchase', 'begin_checkout', 'add_to_wishlist', 'search'];
+  var client = null;
+
+  function agreed() {
+    try { var c = JSON.parse(localStorage.getItem('ai_consent')); return !!(c && c.v === 2 && c.stat === true); } catch (e) { return false; }
+  }
+  function isStaff() {
+    try { return !!localStorage.getItem('ai_staff'); } catch (e) { return false; }
+  }
+
+  // zufällige Sitzungsnummer, nur im sessionStorage (dieser Tab), erst nach dem Ja angelegt
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) { return crypto.randomUUID(); }
+    var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function sessionId() {
+    var now = Date.now(), s = null;
+    try { s = JSON.parse(sessionStorage.getItem('ai_sid')); } catch (e) { s = null; }
+    if (!s || !s.id || !s.last || now - s.last > SESSION_MS) { s = { id: uuid() }; }
+    s.last = now;
+    try { sessionStorage.setItem('ai_sid', JSON.stringify(s)); } catch (e) { /* ignorieren */ }
+    return s.id;
+  }
+  function forget() { try { sessionStorage.removeItem('ai_sid'); } catch (e) { /* ignorieren */ } }
+
+  function getClient() {
+    var C = window.AI_SUPABASE;
+    if (!C || !window.supabase || !window.supabase.createClient) { return null; }
+    if (!client) {
+      client = window.supabase.createClient(C.url, C.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ai_track' } });
+    }
+    return client;
+  }
+
+  function send(d) {
+    try {
+      if (!d || NAMES.indexOf(d.name) < 0) { return; }
+      if (!agreed() || isStaff()) { return; }
+      var c = getClient(); if (!c) { return; }
+      var num = function (v) { return typeof v === 'number' && isFinite(v) ? Math.round(v) : null; };
+      // Menge und Betrag nur, wo der Messplan sie vorsieht (nie bei purchase, view_cart, begin_checkout)
+      var withProduct = ['view_item', 'add_to_cart', 'remove_from_cart', 'add_to_wishlist'].indexOf(d.name) >= 0;
+      var withMoney = ['view_item', 'add_to_cart', 'remove_from_cart'].indexOf(d.name) >= 0;
+      var withQty = ['add_to_cart', 'remove_from_cart'].indexOf(d.name) >= 0;
+      var p = c.rpc('track_event', {
+        p_session: sessionId(),
+        p_name: d.name,
+        p_path: location.pathname,           // nur der Pfad, nie Abfrage (?) oder Anker (#)
+        p_product: withProduct && typeof d.product_id === 'string' ? d.product_id : null,
+        p_quantity: withQty ? num(d.quantity) : null,
+        p_value_cents: withMoney ? num(d.value_cents) : null,
+        p_has_results: d.name === 'search' && typeof d.has_results === 'boolean' ? d.has_results : null
+      });
+      if (p && p.then) { p.then(function () { /* Antwort egal */ }, function () { /* Fehler ignorieren */ }); }
+    } catch (e) { /* die Statistik darf den Shop nie stören */ }
+  }
+
+  document.addEventListener('ai:track', function (e) { send(e.detail); });
+
+  // Entscheidung im Banner: bei Ja die aktuelle Seite einmal nachzählen, bei Nein alles vergessen
+  document.addEventListener('ai:consent-changed', function (e) {
+    if (e.detail && e.detail.stat) { send({ name: 'page_view' }); } else { forget(); }
+  });
+
+  // Seitenaufruf (wenn schon eingewilligt wurde)
+  send({ name: 'page_view' });
+})();
