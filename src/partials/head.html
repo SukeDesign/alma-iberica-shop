@@ -12,6 +12,8 @@
   <meta name="author" content="{{brand}}">
   <!-- Content-Security-Policy: erlaubt nur eigene Dateien, Bootstrap (selbst gehostet) und die Datenbank (Supabase).
        Ändert sich die Supabase-URL, hier connect-src UND assets/js/supabase-config.js anpassen. -->
+  <!-- Referrer-Policy: keine Herkunftsangabe an andere Seiten (Supabase, externe Links) -->
+  <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self' https://ufpfhyhezxyyobyabunx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#7F1D23">
   <!-- GEO / Local SEO: Standort Essen (Werte aus build.py → BRAND) -->
