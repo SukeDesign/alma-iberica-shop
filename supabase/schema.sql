@@ -50,11 +50,13 @@ create table if not exists public.discounts (
 
 create table if not exists public.products (
   id            text primary key check (id ~ '^[a-z0-9-]+$'),
-  -- Sets haben keinen eigenen Bestand
+  -- Sets und Gutscheine haben keinen eigenen Bestand
   stock         integer check (stock >= 0),
   name          text not null check (length(name) between 1 and 200),
   brand         text not null check (length(brand) between 1 and 100),
   is_bundle     boolean not null default false,
+  -- Wertgutschein: kein Bestand, keine Menge/Einheit, nie Kühlware, nie zugleich Set
+  is_voucher    boolean not null default false,
   active        boolean not null default true,
   price_cents   integer not null check (price_cents >= 0),
   category_id   text not null references public.categories (id),
@@ -75,16 +77,37 @@ create table if not exists public.products (
   description   text not null default '' check (length(description) <= 4000),
   created_at    timestamptz not null default now(),
   constraint products_stock_bundle check (
-    (is_bundle and stock is null) or (not is_bundle and stock is not null)
+    ((is_bundle or is_voucher) and stock is null)
+    or (not is_bundle and not is_voucher and stock is not null)
   ),
   constraint products_amount_unit check (
-    is_bundle or (amount is not null and unit is not null)
+    is_bundle or is_voucher or (amount is not null and unit is not null)
+  ),
+  constraint products_voucher_kind check (
+    not is_voucher or (not is_bundle and not cool)
   )
 );
 -- Hauptbild: Dateiname ohne Endung in assets/img (dazu <img>-s.webp). Nachträglich
 -- angefügt, deshalb "add column if not exists" (Schema darf mehrfach laufen).
 alter table public.products add column if not exists img text
   check (img ~ '^[a-z0-9-]{1,100}$');
+
+-- Nachtrag Wertgutschein (bestehende Datenbank: Spalte ergänzen, Prüfregeln ersetzen;
+-- bei einer frischen Datenbank tut dieser Block nichts Neues).
+alter table public.products add column if not exists is_voucher boolean not null default false;
+alter table public.products drop constraint if exists products_stock_bundle;
+alter table public.products add constraint products_stock_bundle check (
+  ((is_bundle or is_voucher) and stock is null)
+  or (not is_bundle and not is_voucher and stock is not null)
+);
+alter table public.products drop constraint if exists products_amount_unit;
+alter table public.products add constraint products_amount_unit check (
+  is_bundle or is_voucher or (amount is not null and unit is not null)
+);
+alter table public.products drop constraint if exists products_voucher_kind;
+alter table public.products add constraint products_voucher_kind check (
+  not is_voucher or (not is_bundle and not cool)
+);
 
 create table if not exists public.bundle_items (
   bundle_id  text not null references public.products (id) on delete cascade,
@@ -139,7 +162,7 @@ create table if not exists public.orders (
   customer_id      uuid references public.profiles (id) on delete set null,
   status           text not null default 'eingegangen'
                    check (status in ('eingegangen', 'versendet', 'storniert')),
-  delivery_mode    text not null check (delivery_mode in ('versand', 'abholung')),
+  delivery_mode    text not null check (delivery_mode in ('versand', 'abholung', 'email')),
   email            text not null check (length(email) between 3 and 254),
   first_name       text not null check (length(first_name) between 1 and 100),
   last_name        text not null check (length(last_name) between 1 and 100),
@@ -157,7 +180,7 @@ create table if not exists public.orders (
   created_at       timestamptz not null default now(),
   -- bei Versand muss die Adresse vollständig sein
   constraint orders_address_for_shipping check (
-    delivery_mode = 'abholung'
+    delivery_mode in ('abholung', 'email')
     or (street <> '' and postal_code ~ '^[0-9]{5}$' and city <> '')
   )
 );
@@ -265,6 +288,16 @@ alter table public.orders drop constraint if exists orders_email_format;
 alter table public.orders add constraint orders_email_format
   check (email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') not valid;
 
+-- Nachtrag Lieferart "email" (Gutschein zum Selbstausdrucken): Prüfregeln ersetzen
+alter table public.orders drop constraint if exists orders_delivery_mode_check;
+alter table public.orders add constraint orders_delivery_mode_check
+  check (delivery_mode in ('versand', 'abholung', 'email'));
+alter table public.orders drop constraint if exists orders_address_for_shipping;
+alter table public.orders add constraint orders_address_for_shipping check (
+  delivery_mode in ('abholung', 'email')
+  or (street <> '' and postal_code ~ '^[0-9]{5}$' and city <> '')
+);
+
 -- Ein Set darf nur Einzelprodukte enthalten; der Korb muss is_bundle = wahr sein.
 create or replace function public.check_bundle_item()
 returns trigger
@@ -275,7 +308,7 @@ begin
   if not exists (select 1 from public.products where id = new.bundle_id and is_bundle) then
     raise exception 'bundle_id % ist kein Set (is_bundle)', new.bundle_id;
   end if;
-  if exists (select 1 from public.products where id = new.product_id and is_bundle) then
+  if exists (select 1 from public.products where id = new.product_id and (is_bundle or is_voucher)) then
     raise exception 'product_id % ist selbst ein Set', new.product_id;
   end if;
   return new;
@@ -437,7 +470,7 @@ begin
   return query
     select p.id, p.name, p.stock, p.reorder_level
       from public.products p
-     where not p.is_bundle and p.stock <= p.reorder_level
+     where not p.is_bundle and not p.is_voucher and p.stock <= p.reorder_level
      order by p.stock, p.name;
 end;
 $$;
@@ -479,6 +512,7 @@ declare
   c_free_ship_cents constant integer := 6900;  -- ab hier kostenlos (Warenwert nach Rabatt)
   c_ship_cents      constant integer := 590;
   c_cool_cents      constant integer := 490;   -- Kühlaufschlag, auch bei Gratisversand
+  c_letter_cents    constant integer := 190;   -- Briefporto, wenn nur Gutscheine per Post kommen
   -- Grenzen gegen Missbrauch (siehe datenmodell.md 4.10a)
   c_max_positions   constant integer := 30;
   c_max_per_email_h constant integer := 3;     -- Bestellungen je E-Mail und Stunde
@@ -494,6 +528,7 @@ declare
   v_need     jsonb;    -- [{pid, n}] Bestand, der abgebucht wird (bei Sets die Bestandteile)
   v_subtotal bigint;
   v_cool     boolean;
+  v_physical boolean;  -- mindestens ein Artikel, der versendet werden muss (kein Gutschein)
   v_short    boolean;
   v_customer uuid;
   v_percent  integer;
@@ -503,7 +538,7 @@ declare
   v_order_id bigint;
 begin
   -- 0. Eingabe prüfen ------------------------------------------------
-  if p_delivery_mode is null or p_delivery_mode not in ('versand', 'abholung') then
+  if p_delivery_mode is null or p_delivery_mode not in ('versand', 'abholung', 'email') then
     raise exception 'eingabe';
   end if;
   if p_terms is distinct from true then
@@ -577,7 +612,7 @@ begin
         from (
           select p.id as pid, i.qty as n
             from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
-            join public.products p on p.id = i.product_id and not p.is_bundle
+            join public.products p on p.id = i.product_id and not p.is_bundle and not p.is_voucher
           union all
           select bi.product_id, i.qty * bi.quantity
             from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
@@ -616,6 +651,12 @@ begin
     from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
     join public.products p on p.id = i.product_id;
 
+  -- Nur Gutscheine im Warenkorb? Dann gibt es nichts zu versenden.
+  select coalesce(bool_or(not p.is_voucher), false)
+    into v_physical
+    from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
+    join public.products p on p.id = i.product_id;
+
   -- Kühlware und Bestand
   select coalesce(bool_or(p.cool), false), coalesce(bool_or(p.stock < x.n), false)
     into v_cool, v_short
@@ -636,8 +677,14 @@ begin
   v_discount := round(v_subtotal * v_percent / 100.0)::integer;
 
   -- 3. Versand nach Warenwert NACH Rabatt; Abholung 0 € ----------------------
+  if p_delivery_mode = 'email' and v_physical then
+    raise exception 'eingabe';   -- E-Mail-Zustellung gibt es nur für reine Gutschein-Bestellungen
+  end if;
   if p_delivery_mode = 'abholung' then
     v_shipping := 0;
+  elsif not v_physical then
+    -- nur Gutscheine: per E-Mail kostenlos, per Post (Brief) das Briefporto
+    v_shipping := case when p_delivery_mode = 'versand' then c_letter_cents else 0 end;
   else
     v_shipping := case when v_subtotal - v_discount >= c_free_ship_cents then 0 else c_ship_cents end
                   + case when v_cool then c_cool_cents else 0 end;
@@ -722,7 +769,7 @@ begin
         from (
           select oi.product_id as pid, oi.quantity as n
             from public.order_items oi
-            join public.products p on p.id = oi.product_id and not p.is_bundle
+            join public.products p on p.id = oi.product_id and not p.is_bundle and not p.is_voucher
            where oi.order_id = p_order_id
           union all
           select bi.product_id, oi.quantity * bi.quantity
@@ -860,7 +907,7 @@ begin
   return query
     select p.id, p.name, p.active, p.stock, p.reorder_level
       from public.products p
-     where not p.is_bundle
+     where not p.is_bundle and not p.is_voucher
      order by (p.stock <= p.reorder_level) desc, p.name;
 end;
 $$;
@@ -889,7 +936,7 @@ begin
   begin
     update public.products p
        set stock = p.stock + p_change
-     where p.id = p_product_id and not p.is_bundle
+     where p.id = p_product_id and not p.is_bundle and not p.is_voucher
     returning p.stock into v_stock;
   exception when check_violation then
     raise exception 'bestand_negativ';
@@ -912,7 +959,7 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  if not new.is_bundle and new.stock is null then
+  if not new.is_bundle and not new.is_voucher and new.stock is null then
     new.stock := 0;
   end if;
   return new;
@@ -1255,7 +1302,7 @@ grant select on public.categories, public.regions, public.bundle_items,
 -- Produkte: alle Spalten außer reorder_level (Meldebestand ist intern).
 -- Folge: Die Website fragt die Spalten namentlich ab, kein "select *" auf products.
 -- Der Admin sieht den Meldebestand über admin_low_stock() (siehe unten).
-grant select (id, name, brand, is_bundle, active, created_at, category_id, region_id,
+grant select (id, name, brand, is_bundle, is_voucher, active, created_at, category_id, region_id,
               price_cents, amount, unit, stock, cool, description, allergens,
               bio, trad, badges, rating, rating_count, img)
   on public.products to anon, authenticated;
@@ -1279,8 +1326,8 @@ grant insert, update, delete on public.categories, public.regions,
 
 -- Produkte: alle Spalten außer stock. Den Bestand ändern nur Funktionen
 -- (place_order, admin_cancel_order, staff_adjust_stock); neue Produkte starten mit 0.
--- id und is_bundle sind nach dem Anlegen fest (id = URL, is_bundle hängt am Bestand).
-grant insert (id, name, brand, is_bundle, active, price_cents, category_id, region_id,
+-- id, is_bundle und is_voucher sind nach dem Anlegen fest (id = URL, beides hängt am Bestand).
+grant insert (id, name, brand, is_bundle, is_voucher, active, price_cents, category_id, region_id,
               amount, unit, reorder_level, cool, allergens, bio, trad, badges,
               rating, rating_count, description, img)
   on public.products to authenticated;

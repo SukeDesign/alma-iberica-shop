@@ -250,7 +250,7 @@
   });
 
   var ORDER_STATUS = { eingegangen: 'Eingegangen', versendet: 'Versendet', storniert: 'Storniert' };
-  var DELIVERY = { versand: 'Versand', abholung: 'Abholung' };
+  var DELIVERY = { versand: 'Versand', abholung: 'Abholung', email: 'E-Mail (Gutschein)' };
 
   function loadOrders() {
     var box = $('#user-orders'); clear(box);

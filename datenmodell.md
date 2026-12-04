@@ -32,7 +32,8 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Bilder | **eigene Tabelle** (später); **vorerst ein Hauptbild je Produkt** in `products.img`, in der Verwaltung aus einer Liste wählbar | `images` + Zwischentabelle `product_images`; bis dahin `products.img` |
 | Rabatte | **Eigene Tabelle** mit 5 %, 10 % und 15 %; Kundenstatus (VIP, Premium, Standard, Neu) und Rabatt werden getrennt am Profil gepflegt | `discounts` (4.11), `profiles.customer_status`, `profiles.discount_id` |
 | Gratisversand mit Rabatt | Die 69-€-Grenze gilt für den Warenwert **nach** Rabatt | Rechenweg in 4.10 |
-| Wertgutschein, Firmengeschenk-Staffelpreis | **weglassen**; Staffelpreise später über Rabatte | kein Gutschein-Typ im Modell |
+| Wertgutschein | **Produkt mit `is_voucher` = wahr** (Festbetrag, z. B. 25 €): kein Lager, kein Versand, Zustellung als PDF per E-Mail. Gutschein-Codes und PDF-Versand sind noch nicht gebaut | `products.is_voucher` (4.3), Rechenweg in 4.10 |
+| Firmengeschenk-Staffelpreis | **weglassen**; Staffelpreise später über Rabatte | kein Staffelpreis im Modell |
 | Wunschliste | bleibt **im Browser** | keine Tabelle |
 | Importservice | keine Tabelle; nur der Text im Shop ändert sich („Wir überprüfen, ob es möglich ist.“) | – |
 | Lagerverlauf | `reorder_level` reicht | kein `stock_movements` |
@@ -97,6 +98,7 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschni
 | | `name` | text | Pflichtfeld | Bacalhau Graúdo, Stockfisch getrocknet |
 | | `brand` | text | Pflichtfeld | Casa do Mar |
 | | `is_bundle` | boolean | Standard: falsch; wahr = Geschenkkorb (Set) | falsch |
+| | `is_voucher` | boolean | Standard: falsch; wahr = Wertgutschein. Ein Gutschein hat **keinen Bestand** (`stock` leer), keine Menge/Einheit, ist nie Kühlware und nie zugleich Set | falsch |
 | | `active` | boolean | Standard: wahr (im Shop sichtbar) | wahr |
 | | `created_at` | timestamptz | Standard: jetzt | automatisch |
 | Zuordnung | `category_id` | text | Pflicht; Fremdschlüssel → `categories.id` | `bacalhau` |
@@ -192,10 +194,10 @@ Bewusst **nicht** gespeichert: Geburtsdatum, Telefonnummer, Passwort (Datenminim
 | `id` | bigint | Primärschlüssel, fortlaufend **ab 1** (so entschieden; verrät ungefähr, wie viele Bestellungen es gibt) | `1` |
 | `customer_id` | uuid | **darf leer sein (Gastbestellung)**; Fremdschlüssel → `profiles.id`, beim Löschen des Profils **leeren** | Mia |
 | `status` | text | erlaubt: `eingegangen`, `versendet`, `storniert`; Standard `eingegangen` | `eingegangen` |
-| `delivery_mode` | text | erlaubt: `versand`, `abholung` (wie `cart.mode` im Shop) | `versand` |
+| `delivery_mode` | text | erlaubt: `versand`, `abholung`, `email` (wie `cart.mode` im Shop). `email` nur für Bestellungen, die ausschließlich aus Gutscheinen bestehen (PDF zum Selbstausdrucken). Bei reinen Gutschein-Bestellungen heißt `versand`: Gutschein als Brief per Post | `versand` |
 | `email` | text | Pflicht (Bestätigung, auch bei Gästen); Länge 3 bis 254 und grobes E-Mail-Format (`^[^@\s]+@[^@\s]+\.[^@\s]+$`) | mia@example.org |
 | `first_name`, `last_name` | text | Pflicht; **Stand zum Bestellzeitpunkt** | Mia, Beispiel |
-| `street`, `postal_code`, `city` | text | Pflicht bei `versand`, bei `abholung` leer erlaubt; PLZ genau fünf Ziffern; **Stand zum Bestellzeitpunkt** | Musterweg 1, 01099, Dresden |
+| `street`, `postal_code`, `city` | text | Pflicht bei `versand`, bei `abholung` und `email` leer erlaubt; PLZ genau fünf Ziffern; **Stand zum Bestellzeitpunkt** | Musterweg 1, 01099, Dresden |
 | `subtotal_cents` | integer | Pflicht, mindestens 0; **Warenwert vor Rabatt** (Summe Menge × Preis) zum Bestellzeitpunkt | `4870` |
 | `discount_percent` | integer | Pflicht, Standard 0, 0 bis 100; **Rabatt in Prozent zum Bestellzeitpunkt** (aus dem Profil, bei Gästen 0) | `0` |
 | `discount_cents` | integer | Pflicht, Standard 0, mindestens 0; Rabattbetrag zum Bestellzeitpunkt | `0` |
@@ -230,7 +232,7 @@ Die Bestellung läuft über **eine Datenbank-Funktion `place_order`** in einem Z
 0. **Eingabe prüfen:** Warenkorb nicht leer, höchstens 30 Positionen, Menge je Position 1 bis 99, keine Produkt-ID doppelt; Pflichtfelder, Längen, E-Mail-Format, PLZ aus fünf Ziffern, bei Versand vollständige Adresse; Zustimmung muss „ja“ sein. Dann die **Obergrenzen gegen Missbrauch** prüfen (siehe 4.10a).
 1. Preise und Bestand aus `products` lesen (**nicht** aus dem Browser). Nur aktive Produkte sind bestellbar. Die betroffenen Zeilen werden in fester Reihenfolge gesperrt, damit zwei gleichzeitige Bestellungen nicht denselben Bestand verbrauchen.
 2. Rabatt aus dem Profil lesen und rechnen. Die Kunden-ID kommt aus dem Login (`auth.uid()`), nicht aus den Angaben; **Gäste bekommen 0 %**. Warenwert = Summe aus Menge × Preis; Rabatt = Warenwert × Prozent ÷ 100, auf ganze Cent gerundet; Warenwert nach Rabatt = Warenwert − Rabatt.
-3. Versand auf Grundlage des Warenwerts **nach Rabatt**: ab 69 € gratis, sonst 5,90 €; Kühlaufschlag 4,90 € bei Kühlware (auch bei Gratisversand); Abholung 0 €. Summe = Warenwert nach Rabatt + Versand. Weicht die Summe von der erwarteten Summe des Browsers ab, wird **nichts gespeichert** (Fehler `preis_geaendert`), der Shop zeigt die neue Summe.
+3. Versand auf Grundlage des Warenwerts **nach Rabatt**: ab 69 € gratis, sonst 5,90 €; Kühlaufschlag 4,90 € bei Kühlware (auch bei Gratisversand); Abholung 0 €. **Besteht die Bestellung nur aus Wertgutscheinen, gibt es keinen Paketversand und keinen Kühlaufschlag:** Lieferart `email` (PDF zum Selbstausdrucken) kostet 0 €, Lieferart `versand` (Brief per Post) kostet das Briefporto von 1,90 €, unabhängig vom Warenwert. `email` bei einer Bestellung mit anderen Artikeln ist ein Fehler (`eingabe`); in gemischten Bestellungen reist der Gutschein im Paket mit. Gutscheine buchen nie Bestand ab. Summe = Warenwert nach Rabatt + Versand. Weicht die Summe von der erwarteten Summe des Browsers ab, wird **nichts gespeichert** (Fehler `preis_geaendert`), der Shop zeigt die neue Summe.
 4. Bestellung und Positionen speichern, Name, Adresse, Rabatt, Warenwert und Zeitpunkt der Zustimmung festhalten.
 5. `stock` um die bestellte Menge verringern (bei Sets: Bestand der enthaltenen Produkte × Menge).
 6. Reicht der Bestand nicht (`stock` würde unter 0), wird **die ganze Bestellung abgelehnt** (Fehler `bestand`).
@@ -581,7 +583,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | Zahlungsdaten | im Kurs wird nicht bezahlt; im echten Shop ein Zahlungsdienst |
 | Wunschliste, zuletzt angesehen | Browser (`ai_wish`, `ai_recent`), **keine Tabelle** (so entschieden) |
 | Importservice-Anfragen | keine Tabelle; Anfragen laufen über WhatsApp, E-Mail oder Kontaktformular |
-| Wertgutscheine | nicht im Modell (kein Lager, kein Versand) |
+| Gutschein-Codes, PDF-Versand der Gutscheine | noch nicht gebaut: Die Bestellung speichert den Gutschein als Position; Code und PDF kommen später |
 | Statistik-Ereignisse vor der Einwilligung | nirgends: Vor „Annehmen“ wird nichts gesendet. Danach Tabelle `events` (4.15), ohne Kundenbezug |
 | Sitzungsnummer der Statistik | Browser (`ai_sid`, `sessionStorage`, nur dieser Tab), **nur nach „Annehmen“**, beim Widerruf gelöscht |
 
@@ -677,7 +679,7 @@ Kategorie `geschenke`, `is_bundle` wahr, `stock` leer, `amount`/`unit` leer, kei
 | korb-natal-iberico | Korb „Natal Ibérico“ | 5990 | 1 × porto-tawny-10, 1 × manchego-curado, 1 × jamon-iberico-bellota, 1 × mel-de-portugal | ja (Käse, Schinken) |
 | firmengeschenk-premium | Firmengeschenk Premium | 7900 | 2 × rioja-reserva, 2 × azeite-alentejo, 2 × sardinhas-azeite, 1 × chourico-carne | nein |
 
-Den Staffelpreis „ab 10 Stück“ beim Firmengeschenk ersetzt später ein Rabatt. Der **Wertgutschein** kommt bewusst **nicht** ins Modell (kein Lager, kein Versand) und bleibt vorerst ein Teaser; sein Warenkorb-Eintrag `x-…` muss beim Umstieg entfernt werden.
+Den Staffelpreis „ab 10 Stück“ beim Firmengeschenk ersetzt später ein Rabatt. Der **Wertgutschein** ist ein Produkt mit `is_voucher` = wahr (`wertgutschein-25`, 2500 Cent, Kategorie `geschenke`, ohne Bestand). Er verändert nie den Bestand; besteht eine Bestellung nur aus Gutscheinen, entfallen Versandkosten und Kühlaufschlag. Die Geschenkkörbe und der Gutschein gehen im Warenkorb mit ihrer echten ID (`korb-…`, `wertgutschein-25`); nur selbst zusammengestellte Körbe (`x-…`) sind weiter nicht bestellbar.
 
 ### 12.4 Bilder (Auszug)
 

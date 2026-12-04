@@ -338,6 +338,18 @@ img { max-width: 100%; height: auto; }
 .thumb-placeholder { aspect-ratio: 3 / 4; background: #dbeafe; border-color: #bfdbfe; }  /* Platzhalter für weitere Bilder, nicht klickbar */
 .buy-box { border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1.25rem; background: var(--c-white); }
 .buy-box-grey { background: var(--surface); }
+/* Konto: „Meine Daten“ / „Mein Status“ – unter 992 px einklappbare Karten, ab 992 px immer offen */
+.acc-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; cursor: pointer; }
+.acc-toggle:focus-visible { outline: 3px solid var(--c-azulejo, #1d4e89); outline-offset: 2px; }
+.acc-chev { transition: transform .2s; }
+.acc-toggle[aria-expanded="true"] .acc-chev { transform: rotate(180deg); }
+.acc-body { padding-top: .75rem; }
+@media (min-width: 992px) {
+  .acc-toggle { cursor: default; pointer-events: none; min-height: 0; }
+  .acc-chev { display: none; }
+  .acc-body.collapse:not(.show), .acc-body.collapsing { display: block; height: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .acc-chev { transition: none; } }
 /* Einklappbarer Kartenkopf (Verwaltung „Neues Produkt“): ganze Zeile klickbar, ≥ 44 px, + dreht offen zu × */
 .pf-toggle { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }

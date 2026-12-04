@@ -28,8 +28,8 @@
         <button class="btn btn-outline-dark" type="button" id="btn-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Abmelden</button>
       </div>
       <div class="row g-4">
-        <div class="col-lg-7"><section class="buy-box" aria-labelledby="prof-title"><h2 class="h4" id="prof-title">Meine Daten</h2>
-          <form id="form-profile">
+        <div class="col-lg-7"><section class="buy-box" aria-labelledby="prof-title"><h2 class="h4 acc-head" id="prof-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-prof" aria-expanded="false" aria-controls="acc-prof">Meine Daten<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+          <div class="collapse acc-body" id="acc-prof"><form id="form-profile">
             <div class="row g-3">
               <div class="col-sm-6"><label class="form-label" for="p-first">Vorname</label><input class="form-control" id="p-first" autocomplete="given-name" maxlength="100"></div>
               <div class="col-sm-6"><label class="form-label" for="p-last">Nachname</label><input class="form-control" id="p-last" autocomplete="family-name" maxlength="100"></div>
@@ -38,9 +38,9 @@
               <div class="col-sm-8"><label class="form-label" for="p-city">Ort</label><input class="form-control" id="p-city" autocomplete="address-level2" maxlength="100"></div>
             </div>
             <button class="btn btn-primary mt-3" type="submit">Speichern</button>
-          </form></section></div>
-        <div class="col-lg-5"><section class="buy-box buy-box-grey" aria-labelledby="stat-title"><h2 class="h4" id="stat-title">Mein Status</h2>
-          <dl class="mb-0" id="user-facts"></dl></section></div>
+          </form></div></section></div>
+        <div class="col-lg-5"><section class="buy-box buy-box-grey" aria-labelledby="stat-title"><h2 class="h4 acc-head" id="stat-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-stat" aria-expanded="false" aria-controls="acc-stat">Mein Status<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+          <div class="collapse acc-body" id="acc-stat"><dl class="mb-0" id="user-facts"></dl></div></section></div>
       </div>
       <section class="mt-4" aria-labelledby="ord-title"><h2 class="h3 mb-3" id="ord-title">Meine Bestellungen</h2><div id="user-orders"></div></section>
     </div>

@@ -65,6 +65,13 @@ insert into public.products (id, name, brand, is_bundle, active, category_id, re
   ('firmengeschenk-premium', 'Firmengeschenk Premium', 'Alma Ibérica', true, true, 'geschenke', null, 7900, null, null, null, 5, false, 'Rioja Reserva, Olivenöl, Sardinen, Chouriço – ab 10 Stück Staffelpreis', 'siehe Inhalt', false, false, '{}', null, 0)
 on conflict (id) do nothing;
 
+-- Wertgutschein (Festbetrag): kein Bestand, kein Versand. Bewusst OHNE Bild (img) in der
+-- Datenbank, damit er nicht im Shop-Raster auftaucht; er wird über die Geschenkseite gekauft.
+-- Voraussetzung: der Nachtrag "is_voucher" in schema.sql ist gelaufen.
+insert into public.products (id, name, brand, is_bundle, is_voucher, active, category_id, region_id, price_cents, amount, unit, stock, reorder_level, cool, description, allergens, bio, trad, badges, rating, rating_count) values
+  ('wertgutschein-25', 'Wertgutschein 25 €', 'Alma Ibérica', false, true, true, 'geschenke', null, 2500, null, null, null, 5, false, 'Als PDF per E-Mail, frei einlösbar', 'keine', false, false, '{}', null, 0)
+on conflict (id) do nothing;
+
 -- Hauptbilder (wie img in build.py); nur setzen, wo noch keins gewählt ist
 update public.products p set img = v.img
   from (values

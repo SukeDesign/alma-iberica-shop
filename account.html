@@ -42,7 +42,7 @@
   <script type="application/ld+json" id="ld-org">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sukedesign.github.io/alma-iberica-shop/#organization", "name": "Alma Ibérica", "alternateName": "Alma Ibérica Online Shop", "url": "https://sukedesign.github.io/alma-iberica-shop", "logo": "https://sukedesign.github.io/alma-iberica-shop/assets/img/favicon.svg", "slogan": "Die Seele der Iberischen Halbinsel – authentisch, hochwertig, mit Liebe ausgewählt.", "email": "info@almaiberica.de", "telephone": "+4917612345678", "address": {"@type": "PostalAddress", "streetAddress": "Loremipsumstr. 422", "postalCode": "45128", "addressLocality": "Essen", "addressRegion": "Nordrhein-Westfalen", "addressCountry": "DE"}, "contactPoint": [{"@type": "ContactPoint", "contactType": "customer service", "telephone": "+4917612345678", "email": "info@almaiberica.de", "areaServed": "DE", "availableLanguage": ["de"]}]}, {"@type": ["Store", "LocalBusiness"], "@id": "https://sukedesign.github.io/alma-iberica-shop/#store", "name": "Alma Ibérica", "description": "Online-Shop und Abholstation für portugiesische und spanische Feinkost, Wein, Bacalhau und Olivenöl in Essen.", "url": "https://sukedesign.github.io/alma-iberica-shop", "image": "https://sukedesign.github.io/alma-iberica-shop/assets/img/hero.webp", "logo": "https://sukedesign.github.io/alma-iberica-shop/assets/img/favicon.svg", "telephone": "+4917612345678", "email": "info@almaiberica.de", "address": {"@type": "PostalAddress", "streetAddress": "Loremipsumstr. 422", "postalCode": "45128", "addressLocality": "Essen", "addressRegion": "Nordrhein-Westfalen", "addressCountry": "DE"}, "geo": {"@type": "GeoCoordinates", "latitude": "51.4556", "longitude": "7.0116"}, "hasMap": "https://www.google.com/maps/search/?api=1&query=Loremipsumstr.+422,+45128+Essen", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "10:00", "closes": "18:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "10:00", "closes": "14:00"}], "priceRange": "€€", "currenciesAccepted": "EUR", "paymentAccepted": "PayPal, Kreditkarte, Vorkasse, Rechnung", "areaServed": [{"@type": "Country", "name": "Deutschland"}, {"@type": "City", "name": "Essen"}], "knowsAbout": ["Portugiesische Feinkost", "Spanische Feinkost", "Bacalhau", "Olivenöl", "Portwein", "Rioja", "Jamón Ibérico"], "parentOrganization": {"@id": "https://sukedesign.github.io/alma-iberica-shop/#organization"}}, {"@type": "WebSite", "@id": "https://sukedesign.github.io/alma-iberica-shop/#website", "url": "https://sukedesign.github.io/alma-iberica-shop", "name": "Alma Ibérica Online Shop", "inLanguage": "de-DE", "publisher": {"@id": "https://sukedesign.github.io/alma-iberica-shop/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://sukedesign.github.io/alma-iberica-shop/search.html?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script>
   
 </head>
-<body class="" data-page="account" data-free-ship="69" data-ship-cost="5.90" data-cool-cost="4.90">
+<body class="" data-page="account" data-free-ship="69" data-ship-cost="5.90" data-cool-cost="4.90" data-letter-cost="1.90">
 <!-- KONFIG: Öffnungszeiten, Adresse und Telefon kommen aus build.py (BRAND) -->
 <div class="topbar">
   <div class="container d-flex flex-nowrap flex-md-wrap justify-content-between align-items-start align-items-md-center gap-2 py-2">
@@ -167,8 +167,8 @@
         <button class="btn btn-outline-dark" type="button" id="btn-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Abmelden</button>
       </div>
       <div class="row g-4">
-        <div class="col-lg-7"><section class="buy-box" aria-labelledby="prof-title"><h2 class="h4" id="prof-title">Meine Daten</h2>
-          <form id="form-profile">
+        <div class="col-lg-7"><section class="buy-box" aria-labelledby="prof-title"><h2 class="h4 acc-head" id="prof-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-prof" aria-expanded="false" aria-controls="acc-prof">Meine Daten<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+          <div class="collapse acc-body" id="acc-prof"><form id="form-profile">
             <div class="row g-3">
               <div class="col-sm-6"><label class="form-label" for="p-first">Vorname</label><input class="form-control" id="p-first" autocomplete="given-name" maxlength="100"></div>
               <div class="col-sm-6"><label class="form-label" for="p-last">Nachname</label><input class="form-control" id="p-last" autocomplete="family-name" maxlength="100"></div>
@@ -177,9 +177,9 @@
               <div class="col-sm-8"><label class="form-label" for="p-city">Ort</label><input class="form-control" id="p-city" autocomplete="address-level2" maxlength="100"></div>
             </div>
             <button class="btn btn-primary mt-3" type="submit">Speichern</button>
-          </form></section></div>
-        <div class="col-lg-5"><section class="buy-box buy-box-grey" aria-labelledby="stat-title"><h2 class="h4" id="stat-title">Mein Status</h2>
-          <dl class="mb-0" id="user-facts"></dl></section></div>
+          </form></div></section></div>
+        <div class="col-lg-5"><section class="buy-box buy-box-grey" aria-labelledby="stat-title"><h2 class="h4 acc-head" id="stat-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-stat" aria-expanded="false" aria-controls="acc-stat">Mein Status<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+          <div class="collapse acc-body" id="acc-stat"><dl class="mb-0" id="user-facts"></dl></div></section></div>
       </div>
       <section class="mt-4" aria-labelledby="ord-title"><h2 class="h3 mb-3" id="ord-title">Meine Bestellungen</h2><div id="user-orders"></div></section>
     </div>

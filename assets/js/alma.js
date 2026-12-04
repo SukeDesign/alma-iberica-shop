@@ -12,7 +12,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var body = document.body;
-  var CFG = { free: parseFloat(body.dataset.freeShip) || 69, ship: parseFloat(body.dataset.shipCost) || 5.9, cool: parseFloat(body.dataset.coolCost) || 4.9 };
+  var CFG = { free: parseFloat(body.dataset.freeShip) || 69, ship: parseFloat(body.dataset.shipCost) || 5.9, cool: parseFloat(body.dataset.coolCost) || 4.9, letter: parseFloat(body.dataset.letterCost) || 1.9 };
   var PRODUCTS = window.AI_PRODUCTS || [];
   var CATS = window.AI_CATS || {};
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,7 +25,7 @@
   }
   // Statistik: meldet ein Ereignis an track.js (das sendet nur nach „Annehmen“, siehe implementierungsplan.md)
   function track(detail) { try { document.dispatchEvent(new CustomEvent('ai:track', { detail: detail })); } catch (e) { /* ignorieren */ } }
-  function realId(id) { return String(id).indexOf('x-') !== 0; }   // Geschenkkörbe (x-…) sind keine echten Produkte
+  function realId(id) { return String(id).indexOf('x-') !== 0; }   // selbst zusammengestellte Körbe (x-…) sind keine echten Produkte
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; }
   function icon(cls) { var i = el('i', 'bi ' + cls); i.setAttribute('aria-hidden', 'true'); return i; }
   function byId(id) { return PRODUCTS.filter(function (p) { return p.id === id; })[0]; }
@@ -78,8 +78,11 @@
     count: function () { return this.items.reduce(function (s, x) { return s + x.qty; }, 0); },
     subtotal: function () { return this.items.reduce(function (s, x) { return s + x.qty * x.price; }, 0); },
     hasCool: function () { return this.items.some(function (x) { return x.cool; }); },
+    hasPhysical: function () { return this.items.some(function (x) { return !x.voucher; }); },   // Gutscheine kommen per E-Mail
     shipping: function () {
-      if (this.mode === 'abholung' || !this.items.length) { return 0; }
+      if (!this.items.length) { return 0; }
+      if (!this.hasPhysical()) { return this.mode === 'versand' ? CFG.letter : 0; }   // nur Gutscheine: E-Mail kostenlos, Brief = Porto
+      if (this.mode === 'abholung') { return 0; }
       return (this.subtotal() >= CFG.free ? 0 : CFG.ship) + (this.hasCool() ? CFG.cool : 0);
     }
   };
@@ -100,6 +103,7 @@
     var mid = el('div'); mid.appendChild(el('div', 'fw-semibold text-dark', it.name));
     if (it.base) { mid.appendChild(el('div', 'small', 'Grundpreis: ' + it.base)); }
     if (it.cool) { var c = el('div', 'small'); c.appendChild(icon('bi-snow2')); c.appendChild(document.createTextNode(' kühlpflichtig')); mid.appendChild(c); }
+    if (it.voucher) { var v = el('div', 'small'); v.appendChild(icon('bi-envelope')); v.appendChild(document.createTextNode(' als PDF per E-Mail, kein Versand')); mid.appendChild(v); }
     var left = availableLeft(it);
     if (left !== null) {
       var w = el('div', 'small fw-semibold text-danger'); w.appendChild(icon('bi-exclamation-triangle-fill'));
@@ -124,6 +128,10 @@
   }
 
   function render() {
+    // Lieferart passend zum Inhalt: nur Gutscheine = E-Mail oder Brief; sonst Versand oder Abholung (Gutschein reist im Paket)
+    var physical = cart.hasPhysical() || !cart.items.length;
+    if (!physical && cart.mode === 'abholung') { cart.mode = 'email'; }
+    if (physical && cart.mode === 'email') { cart.mode = 'versand'; }
     var n = cart.count(), sub = cart.subtotal(), ship = cart.shipping();
     $$('[data-cart-badge]').forEach(function (b) { b.textContent = n; b.hidden = n === 0; });
     $$('[data-cart-btn]').forEach(function (b) { b.setAttribute('aria-label', 'Warenkorb öffnen, ' + n + ' Artikel'); });
@@ -141,11 +149,18 @@
     $$('[data-checkout-cta]').forEach(function (x) { x.classList.toggle('disabled', !cart.items.length); x.setAttribute('aria-disabled', String(!cart.items.length)); });
     var rest = Math.max(0, CFG.free - sub);
     $$('[data-free-ship-text]').forEach(function (x) {
-      x.textContent = cart.mode === 'abholung' ? 'Bei Abholung fallen keine Versandkosten an.' : (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Versand' : 'Sie erhalten kostenlosen Versand!');
+      x.textContent = !physical ? (cart.mode === 'email' ? 'Der Gutschein kommt kostenlos per E-Mail.' : 'Gutschein per Post: nur das Briefporto fällt an.') : cart.mode === 'abholung' ? 'Bei Abholung fallen keine Versandkosten an.' : (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Versand' : 'Sie erhalten kostenlosen Versand!');
     });
     $$('[data-free-ship-bar]').forEach(function (x) { x.value = Math.min(100, Math.round(sub / CFG.free * 100)); });
     $$('[data-delivery]').forEach(function (r) { r.checked = (r.value === cart.mode); });
-    $$('[data-address]').forEach(function (a) { a.hidden = cart.mode === 'abholung'; var i = $('input', a); if (i) { i.required = cart.mode !== 'abholung'; } });
+    var noAddr = cart.mode === 'abholung' || cart.mode === 'email';
+    $$('[data-address]').forEach(function (a) { a.hidden = noAddr; var i = $('input', a); if (i) { i.required = !noAddr; } });
+    $$('[data-mode="email"]').forEach(function (x) { x.hidden = physical; });
+    $$('[data-mode="abholung"]').forEach(function (x) { x.hidden = !physical; });
+    $$('[data-ship-title], [data-ship-desc]').forEach(function (x) {
+      if (x.dataset.tPhys === undefined) { x.dataset.tPhys = x.textContent; }
+      x.textContent = physical ? x.dataset.tPhys : x.dataset.tVoucher;
+    });
   }
   function bump() {
     if (reduceMotion) { return; }
@@ -177,7 +192,10 @@
       addToCart(add, itemFrom(p), qin ? Math.max(1, parseInt(qin.value, 10) || 1) : 1); return;
     }
     var gift = t.closest('[data-add-gift]');
-    if (gift) { addToCart(gift, { id: 'x-' + gift.dataset.addGift, name: gift.dataset.addGift, price: parseFloat(gift.dataset.price), img: 'geschenkkorb', cool: false }, 1); return; }
+    if (gift) {
+      // Mit data-product-id ist es ein echtes Produkt der Datenbank (Geschenkkorb, Gutschein); ohne bleibt es x-… (nicht bestellbar)
+      addToCart(gift, { id: gift.dataset.productId || ('x-' + gift.dataset.addGift), name: gift.dataset.addGift, price: parseFloat(gift.dataset.price), img: gift.dataset.img || 'geschenkkorb', cool: false, voucher: !!gift.dataset.voucher }, 1); return;
+    }
     var wish = t.closest('[data-wish]'); if (wish) { toggleWish(wish.dataset.wish); return; }
     var quick = t.closest('[data-quick]'); if (quick) { openQuick(quick.dataset.quick); return; }
     var minus = t.closest('[data-qty-minus]'), plus = t.closest('[data-qty-plus]');
@@ -509,8 +527,8 @@
     };
     var review = function () {
       var dl = $('[data-review]'); dl.textContent = ''; var f = new FormData(co);
-      var rows = [['Lieferart', f.get('lieferart') === 'abholung' ? 'Click & Collect am [Standort auswählen]' : 'Versand'], ['Name', f.get('vorname') + ' ' + f.get('nachname')], ['E-Mail', f.get('email')]];
-      if (f.get('lieferart') !== 'abholung') { rows.push(['Adresse', f.get('strasse') + ', ' + f.get('plz') + ' ' + f.get('ort')]); }
+      var mode = f.get('lieferart'), rows = [['Lieferart', mode === 'abholung' ? 'Click & Collect am [Standort auswählen]' : mode === 'email' ? 'Gutschein per E-Mail (PDF zum Selbstausdrucken)' : !cart.hasPhysical() ? 'Gutschein per Post (Brief)' : 'Versand'], ['Name', f.get('vorname') + ' ' + f.get('nachname')], ['E-Mail', f.get('email')]];
+      if (mode !== 'abholung' && mode !== 'email') { rows.push(['Adresse', f.get('strasse') + ', ' + f.get('plz') + ' ' + f.get('ort')]); }
       rows.push(['Zahlung', f.get('zahlung')]);
       rows.forEach(function (r) { dl.appendChild(el('dt', 'col-sm-3', r[0])); dl.appendChild(el('dd', 'col-sm-9', r[1])); });
     };
@@ -562,14 +580,14 @@
       if (!client) { orderError('Die Bestellung ist gerade nicht möglich (keine Verbindung zur Datenbank). Bitte laden Sie die Seite neu.'); return; }
       cart.items.forEach(function (x) { var p = byId(x.id); if (p) { x.price = p.price; x.cool = !!p.cool; } });   // aktuelle Preise aus der Datenbank
       cart.save(); render();
-      var btn = $('button[type=submit]', co), pickup = f.get('lieferart') === 'abholung';
+      var btn = $('button[type=submit]', co), mode = f.get('lieferart'), pickup = mode === 'abholung' || mode === 'email';
       var done = function () { sending = false; btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy'); };
       sending = true; btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
       client.auth.getSession().then(function (s) {
         // Erwartete Summe nur für Gäste: Angemeldete bekommen ggf. Rabatt, den der Warenkorb nicht kennt.
         var guest = !(s && s.data && s.data.session);
         return client.rpc('place_order', {
-          p_delivery_mode: pickup ? 'abholung' : 'versand',
+          p_delivery_mode: mode === 'email' ? 'email' : mode === 'abholung' ? 'abholung' : 'versand',
           p_email: String(f.get('email') || '').trim(),
           p_first_name: String(f.get('vorname') || '').trim(),
           p_last_name: String(f.get('nachname') || '').trim(),
