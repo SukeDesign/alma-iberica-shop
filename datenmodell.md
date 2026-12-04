@@ -130,7 +130,7 @@ Ein Geschenkkorb ist ein Produkt mit `is_bundle` = wahr. Was drin ist, steht hie
 |---|---|---|---|
 | `bundle_id` | text | Fremdschlüssel → `products.id` (der Korb), **Kaskade**; der Korb muss `is_bundle` = wahr sein | `geschenkkorb-lisboa` |
 | `product_id` | text | Fremdschlüssel → `products.id` (Inhalt), **Löschen verhindern**; darf selbst kein Set sein | `sardinhas-azeite` |
-| `quantity` | integer | Pflicht, 1 bis 99 | `2` |
+| `quantity` | integer | nur bei `add_to_cart`, `remove_from_cart`; 1 bis 999 (Stück) | `2` |
 | – | – | Primärschlüssel: `bundle_id` + `product_id` | – |
 
 **Lager bei Sets:** Ein Set hat keinen eigenen Bestand. Verfügbar sind so viele Körbe, wie die Bestandteile hergeben (kleinster Wert aus Bestand ÷ Menge je Bestandteil). Bestellt jemand einen Korb, sinkt der Bestand der **enthaltenen Produkte**. Kühlaufschlag: gilt, wenn ein Bestandteil `cool` ist.
@@ -142,7 +142,7 @@ Die Bilddatei bleibt eine Datei im Projekt; die Tabelle hält Pfad, Alt-Text und
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
 | `id` | bigint | Primärschlüssel | `1` |
-| `path` | text | Pflicht, eindeutig; Hauptdatei | `assets/img/bacalhau.webp` |
+| `path` | text | Pflicht; nur der Pfad einer echten Shop-Seite (Positivliste: `/`, `/index.html`, `/shop.html`, `/product.html`, `/cart.html`, `/checkout.html` usw., mit oder ohne Präfix `/alma-iberica-shop`), ohne `?…` und `#…` | `/product.html` |
 | `path_small` | text | darf leer sein; kleine Variante (180×240, `-s`) | `assets/img/bacalhau-s.webp` |
 | `alt` | text | Pflicht, bei Produktbildern nicht leer (reine Dekoration: leer erlaubt) | Bacalhau Graúdo, Stockfisch getrocknet |
 | `author` | text | Urheber | Alma Ibérica (Eigenleistung) |
@@ -213,7 +213,7 @@ Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus de
 | `id` | bigint | Primärschlüssel | `1` |
 | `order_id` | bigint | Fremdschlüssel → `orders.id`, **Kaskade** (Positionen werden mitgelöscht) | `1` |
 | `product_id` | text | Fremdschlüssel → `products.id` (auch Sets), **Löschen verhindern** | `azeite-alentejo` |
-| `quantity` | integer | Pflicht, **1 bis 99** | `2` |
+| `quantity` | integer | nur bei `add_to_cart`, `remove_from_cart`; 1 bis 999 (Stück) | `2` |
 | `unit_price_cents` | integer | Pflicht, mindestens 0; **Preis zum Kaufzeitpunkt** | `1190` |
 | – | – | eindeutig: `order_id` + `product_id` (jedes Produkt einmal je Bestellung) | – |
 
@@ -344,24 +344,23 @@ Zählt, wie der Shop genutzt wird (Messplan in `implementierungsplan.md`). Eine 
 |---|---|---|---|
 | `id` | bigint | Primärschlüssel, fortlaufend | `1` |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
-| `session_id` | uuid | Pflicht; zufällige Sitzungsnummer aus dem Browser (`ai_sid`), ohne Bezug zu Konto oder Person; neue Nummer nach 30 Minuten ohne Aktivität | `3f2a…` |
+| `session_id` | uuid | Pflicht; zufällige Sitzungsnummer aus dem Browser (`ai_sid`, nur im `sessionStorage`, also nur dieser Tab), ohne Bezug zu Konto oder Person; neue Nummer nach 30 Minuten ohne Aktivität | `3f2a…` |
 | `name` | text | erlaubt: `page_view`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `purchase`, `begin_checkout`, `add_to_wishlist`, `search` | `add_to_cart` |
-| `path` | text | Pflicht; nur der Pfad der Seite (ohne `?…` und `#…`), beginnt mit `/`, höchstens 200 Zeichen, nur `A–Z a–z 0–9 / _ . -` | `/product.html` |
-| `product_id` | text | optional; Fremdschlüssel → `products.id`, beim Löschen des Produkts **leeren** | `bacalhau-graudo` |
-| `quantity` | integer | optional; 1 bis 999 (Stück bzw. Anzahl Artikel) | `2` |
-| `value_cents` | integer | optional; 0 bis 10.000.000 (Wert in Cent) | `4980` |
-| `items` | jsonb | nur bei `purchase`: Liste `[{product_id, quantity}]`, höchstens 50 Einträge, nur vorhandene Produkte | `[{"product_id": "bacalhau-graudo", "quantity": 2}]` |
+| `path` | text | Pflicht; nur der Pfad einer echten Shop-Seite (Positivliste: `/`, `/index.html`, `/shop.html`, `/product.html`, `/cart.html`, `/checkout.html` usw., mit oder ohne Präfix `/alma-iberica-shop`), ohne `?…` und `#…` | `/product.html` |
+| `product_id` | text | nur bei `view_item`, `add_to_cart`, `remove_from_cart`, `add_to_wishlist` (Pflicht); Fremdschlüssel → `products.id`, nur **aktive** Produkte, beim Löschen des Produkts **leeren** | `bacalhau-graudo` |
+| `quantity` | integer | nur bei `add_to_cart`, `remove_from_cart`; 1 bis 999 (Stück) | `2` |
+| `value_cents` | integer | nur bei `view_item`, `add_to_cart`, `remove_from_cart`; 0 bis 10.000.000 (Wert in Cent) | `4980` |
 | `has_results` | boolean | nur bei `search`: gab es Treffer? Der Suchbegriff wird **nie** gespeichert | `true` |
 
 **Nie in dieser Tabelle:** Name, E-Mail-Adresse, IP-Adresse, Konto-ID, Bestellnummer, Eingaben. Supabase verarbeitet die IP-Adresse technisch für die Sicherheit; in `events` kommt sie nicht.
 
 **Aufbewahrung:** 30 Tage. Ein Aufräum-Job der Datenbank (`pg_cron`, täglich 03:15 Uhr) löscht ältere Zeilen; die Auswertung liest ohnehin höchstens 30 Tage. Der Admin darf alle Zeilen löschen (Testdaten vor dem Livegang).
 
-**Auswertung:** nur über die Funktion `admin_stats(tage)`. Die Datenbank rechnet Kennzahlen (Warenkorb-Quote, Bestellquote, Abbruch im Warenkorb), Trichter und Zahlen je Produkt aus; der Browser zeigt sie im Tab „Statistik“ an.
+**Auswertung:** nur über die Funktion `admin_stats(tage)`. Die Datenbank rechnet Quoten (Warenkorb-Quote, Bestellquote, Abbruch im Warenkorb) und den Trichter aus den Ereignissen; Bestellungen, Umsatz und „bestellt je Produkt“ aus `orders` und `order_items` (nicht storniert). Der Browser zeigt nur an.
 
-**Missbrauchsschutz:** Eintragen darf jeder (auch ohne Login). Deshalb prüft `track_event` jeden Wert, übernimmt nur vorhandene Produkte und nimmt höchstens 60 Ereignisse je Sitzung und Minute an; alles andere wird still verworfen.
+**Missbrauchsschutz:** Eintragen darf jeder (auch ohne Login). Deshalb prüft `track_event` jeden Wert, übernimmt nur aktive Produkte und echte Shop-Pfade und nimmt höchstens 60 Ereignisse je Sitzung und Minute sowie 300 je Minute insgesamt an. Ist die Tabelle größer als 50 MB, nimmt sie nichts mehr an (der Shop läuft weiter, sonst könnte jemand den Speicher der Datenbank füllen). Alles andere wird still verworfen.
 
-`items` (jsonb) ist eine bewusste Ausnahme wie in 4.14: Eine Bestellung hat mehrere Artikel, gespeichert wird sie aber als **ein** Ereignis. Die Daten werden nur gelesen und nach 30 Tagen gelöscht.
+`purchase`, `view_cart` und `begin_checkout` tragen **keine** Menge, keinen Betrag und keine Artikel, nur den Pfad. Sonst ließe sich das Ereignis über Zeitpunkt, Summe und Artikel einer Bestellung mit Name und E-Mail zuordnen (und über die Sitzungsnummer der ganze Klickverlauf). Umsatz, Bestellzahl und „bestellt je Produkt“ kommen deshalb aus `orders` und `order_items`, nicht aus `events`. Restrisiko: Der Zeitpunkt bleibt sekundengenau; bei nur einem Admin hinzunehmen.
 
 ## 5. Beziehungen
 
@@ -540,7 +539,6 @@ erDiagram
         text product_id FK "optional"
         integer quantity
         integer value_cents
-        jsonb items "nur purchase"
         boolean has_results "nur search"
     }
 ```
@@ -585,7 +583,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | Importservice-Anfragen | keine Tabelle; Anfragen laufen über WhatsApp, E-Mail oder Kontaktformular |
 | Wertgutscheine | nicht im Modell (kein Lager, kein Versand) |
 | Statistik-Ereignisse vor der Einwilligung | nirgends: Vor „Annehmen“ wird nichts gesendet. Danach Tabelle `events` (4.15), ohne Kundenbezug |
-| Sitzungsnummer der Statistik | Browser (`ai_sid`), **nur nach „Annehmen“**, beim Widerruf gelöscht |
+| Sitzungsnummer der Statistik | Browser (`ai_sid`, `sessionStorage`, nur dieser Tab), **nur nach „Annehmen“**, beim Widerruf gelöscht |
 
 ## 10. Rollen-Matrix: Wer darf was?
 

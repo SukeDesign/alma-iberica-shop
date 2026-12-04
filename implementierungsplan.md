@@ -32,14 +32,16 @@ Alle Quoten werden **je Sitzung** gerechnet und nennen ihre Grundlage („Anteil
 | **Warenkorb-Quote** | Sitzungen mit `add_to_cart` ÷ alle Sitzungen | 3 |
 | **Bestellquote** | Sitzungen mit `purchase` ÷ alle Sitzungen | 3 |
 | **Abbruch im Warenkorb** | Sitzungen mit `add_to_cart`, aber ohne `purchase` ÷ Sitzungen mit `add_to_cart` | 3 |
-| Demo-Bestellungen | Anzahl `purchase` | 4 |
-| Demo-Umsatz | Summe `value_cents` aller `purchase` | 4 |
-| je Produkt | Ansichten, in den Warenkorb gelegt (Stück), bestellt (Stück) | 2 |
+| Demo-Bestellungen | Anzahl Zeilen in `orders` (nicht storniert), **nicht** aus den Ereignissen | 4 |
+| Demo-Umsatz | Summe `total_cents` aus `orders` (nicht storniert), **nicht** aus den Ereignissen | 4 |
+| je Produkt | Ansichten und in den Warenkorb gelegt (Stück) aus `events`, bestellt (Stück) aus `order_items` | 2 |
 | (Bonus) Kasse geöffnet | Sitzungen mit `begin_checkout` | 3 |
 | (Bonus) Wunschliste | Anzahl `add_to_wishlist` | 5 |
 | (Bonus) Suchen | Anzahl `search`, davon ohne Treffer | 5 |
 
 **Trichter:** Sitzungen → In den Warenkorb gelegt → Warenkorb angesehen → Kasse geöffnet → Demo-Bestellung.
+
+**Warum Umsatz und Bestellungen aus `orders` kommen:** Das Ereignis `purchase` kann jeder mit der Funktion `track_event` senden und damit fälschen (z. B. 100.000 € Umsatz). Echte Bestellungen stehen nur in `orders`, die nur `place_order` füllt. Die Ereignisse dienen nur für den Trichter und die Quoten je Sitzung.
 
 Zum Vergleich: Im Schnitt werden etwa 70 % der Warenkörbe nicht bestellt (Baymard Institute).
 
@@ -54,16 +56,19 @@ Jedes Ereignis bekommt automatisch: Zeitpunkt (mit Zeitzone), Sitzungsnummer und
 | `view_item` | Produktseite ist geladen und das Produkt ist bekannt | `product_id`, Preis in Cent | 2 |
 | `add_to_cart` | Artikel liegt wirklich im Warenkorb (`cart.add`) oder Menge wurde erhöht | `product_id`, Menge, Wert in Cent | 2, 3 |
 | `remove_from_cart` | Artikel entfernt (`cart.remove`) oder Menge verringert | `product_id`, Menge, Wert in Cent | 3 |
-| `view_cart` | Seite `cart.html` geladen oder Seitenwarenkorb geöffnet | Anzahl Artikel, Summe in Cent | 3 |
-| `purchase` | Demo-Bestellung von der Datenbank bestätigt (`place_order` erfolgreich) | Summe in Cent, Artikel (`product_id`, Menge) | 3, 4 |
-| `begin_checkout` (Bonus) | Seite `checkout.html` geladen, Warenkorb nicht leer | Anzahl Artikel, Summe in Cent | 3 |
+| `view_cart` | Seite `cart.html` geladen oder Seitenwarenkorb geöffnet | keine (nur Pfad) | 3 |
+| `purchase` | Demo-Bestellung von der Datenbank bestätigt (`place_order` erfolgreich) | **keine** (kein Betrag, keine Artikel) | 3 |
+| `begin_checkout` (Bonus) | Seite `checkout.html` geladen, Warenkorb nicht leer | keine (nur Pfad) | 3 |
 | `add_to_wishlist` (Bonus) | Produkt auf die Wunschliste gelegt | `product_id` | 5 |
 | `search` (Bonus) | Suche abgeschickt | nur `has_results` (ja/nein), **nie der Suchbegriff** | 5 |
 
 Bewusst **nicht** gezählt:
 - Geschenkkörbe (`x-…`): keine echten Produkte, die Bestellung lehnt sie ab.
 - Leeren des Warenkorbs nach der Bestellung: Das ist kein „Entfernen“.
-- Bestellnummer: Über sie käme man an Name und Adresse. Die Statistik bleibt ohne Personenbezug.
+- Bestellnummer, Betrag und Artikel beim `purchase`: Zeitpunkt, Betrag und Artikel würden das Ereignis eindeutig einer Bestellung mit Name und E-Mail zuordnen, und über die Sitzungsnummer hinge der ganze Klickverlauf daran. Deshalb trägt `purchase` nur den Pfad; Summe und Artikel stehen nur in `orders` und `order_items`.
+- Betrag und Menge auch bei `view_cart` und `begin_checkout`: Der Warenkorbwert wäre fast die Bestellsumme.
+
+**Erlaubte Pfade:** Die Datenbank nimmt nur die echten Seiten des Shops an (`/`, `/index.html`, `/shop.html`, `/product.html`, `/cart.html`, `/checkout.html` usw., auf GitHub Pages mit dem Präfix `/alma-iberica-shop`). Freier Text im Pfad wird verworfen.
 
 **Nie in Ereignissen:** Name, E-Mail-Adresse, IP-Adresse, Konto-ID, Bestellnummer, Eingaben (auch kein Suchbegriff), Abfrageteil der Adresse (`?…`).
 
@@ -86,19 +91,22 @@ Bewusst **nicht** gezählt:
 
 - **Wo:** Supabase-Datenbank in Frankfurt. Supabase ist Auftragsverarbeiter (Art. 28 DSGVO).
 - **Wie lange:** 30 Tage. Ein täglicher Aufräum-Job der Datenbank (`pg_cron`, 03:15 Uhr) löscht ältere Zeilen. Das Dashboard liest ohnehin höchstens 30 Tage.
-- **Was:** Ereignisname, Zeitpunkt, zufällige Sitzungsnummer, Pfad, ggf. Produkt, Menge, Wert in Cent, Artikel, Treffer ja/nein.
+- **Was:** Ereignisname, Zeitpunkt, zufällige Sitzungsnummer, Pfad (nur echte Shop-Seiten), bei Produkt-Ereignissen Produkt, Menge und Wert in Cent, bei der Suche Treffer ja/nein.
+- **Schutz vor Missbrauch:** Eintragen kann jeder, deshalb prüft `track_event` jeden Wert und nimmt höchstens 60 Ereignisse je Sitzung und 300 je Minute insgesamt an. Ist die Tabelle größer als 50 MB, nimmt sie nichts mehr an (der Shop läuft weiter). Nur aktive Produkte werden gezählt. Fehler beim Senden ignoriert `track.js`.
 - **IP-Adresse:** Supabase verarbeitet sie technisch für die Sicherheit (z. B. Begrenzung von Anmeldungen). In die Tabelle `events` kommt sie nicht.
 
-Im Browser (localStorage):
+Im Browser:
 
 | Schlüssel | Inhalt | Wann |
 |---|---|---|
-| `ai_cart` | Warenkorb | sobald etwas hineingelegt wird (unbedingt erforderlich) |
-| `ai_consent` | Entscheidung im Banner, ohne Kennung | nach Klick auf Ablehnen oder Annehmen |
-| `ai_sid` | zufällige Sitzungsnummer + Zeit der letzten Aktivität | **nur nach „Annehmen“**; beim Widerruf gelöscht |
-| `ai_staff` | Merker „Verwaltung, nicht zählen“ | nur bei angemeldeten Admins/Mitarbeitern; beim Abmelden gelöscht |
+| `ai_cart` (localStorage) | Warenkorb | sobald etwas hineingelegt wird (unbedingt erforderlich) |
+| `ai_consent` (localStorage) | Entscheidung im Banner, ohne Kennung | nach Klick auf Ablehnen oder Annehmen |
+| `ai_sid` | zufällige Sitzungsnummer + Zeit der letzten Aktivität, im **sessionStorage** (nur dieser Tab, weg beim Schließen) | **nur nach „Annehmen“**; beim Widerruf gelöscht |
+| `ai_staff` (localStorage) | Merker „Verwaltung, nicht zählen“ | nur bei angemeldeten Admins/Mitarbeitern; beim Abmelden gelöscht |
 
-**Sitzung:** Sie beginnt mit dem ersten Ereignis nach dem Ja und endet nach 30 Minuten ohne Aktivität. Danach gibt es eine neue zufällige Nummer.
+**Sitzung:** Sie beginnt mit dem ersten Ereignis nach dem Ja und endet nach 30 Minuten ohne Aktivität oder mit dem Schließen des Tabs. Danach gibt es eine neue zufällige Nummer. Die Nummer bleibt bewusst nicht über mehrere Besuche gleich (sessionStorage statt localStorage), sonst ließe sich ein Verlauf über Tage verfolgen.
+
+**Bekannte Restgenauigkeit:** Der Zeitpunkt eines `purchase`-Ereignisses ist sekundengenau und liegt nah an `orders.created_at`. Ein Admin, der beides sieht, könnte Ereignis und Bestellung vermuten. Das ist beim Eigenbau mit nur einem Admin hinzunehmen; es steht in der Datenschutzseite.
 
 ## 6. Rollen und Rechte
 
@@ -161,3 +169,4 @@ Zusätzlich: keine CSP-Fehler in der Konsole, `python build.py` ohne `WARN`.
 | Datum | Änderung |
 |---|---|
 | 04.12.2026 | Plan angelegt (6 Pflicht-Ereignisse + 3 Bonus-Ereignisse) |
+| 04.12.2026 | Nach Angreifer-Prüfung des SQL: Größenbremse (50 MB) und Limit 300/Minute; Umsatz, Bestellungen und „bestellt“ je Produkt aus `orders`/`order_items`; `purchase`, `view_cart`, `begin_checkout` ohne Betrag und Artikel; Sitzungsnummer im sessionStorage; Pfade nur aus Positivliste; nur aktive Produkte |
