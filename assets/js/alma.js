@@ -147,6 +147,7 @@
 
   /* ---------- Statistik: Warenkorb angesehen (Seite cart.html oder Seitenwarenkorb, nur mit Inhalt) ---------- */
   if (document.body.dataset.page === 'cart' && cart.items.length) { track({ name: 'view_cart' }); }
+  if (document.body.dataset.page === 'checkout' && cart.items.length) { track({ name: 'begin_checkout' }); }
   var cartOff = document.getElementById('cartOffcanvas');
   if (cartOff) { cartOff.addEventListener('shown.bs.offcanvas', function () { if (cart.items.length) { track({ name: 'view_cart' }); } }); }
 
@@ -206,7 +207,7 @@
   }
   function toggleWish(id) {
     var i = wishes.indexOf(id); var p = byId(id); var nm = p ? p.name : 'Artikel';
-    if (i > -1) { wishes.splice(i, 1); toast(nm + ' von der Wunschliste entfernt', 'bi-info-circle-fill'); } else { wishes.push(id); toast(nm + ' zur Wunschliste hinzugefügt', 'bi-heart-fill'); }
+    if (i > -1) { wishes.splice(i, 1); toast(nm + ' von der Wunschliste entfernt', 'bi-info-circle-fill'); } else { wishes.push(id); toast(nm + ' zur Wunschliste hinzugefügt', 'bi-heart-fill'); if (p) { track({ name: 'add_to_wishlist', product_id: id }); } }
     store(WISH_KEY, wishes); syncWish();
   }
   function cardsFromTemplate(ids) {
@@ -309,12 +310,14 @@
     var sq = (new URLSearchParams(location.search).get('q') || '').trim(); var ql = sq.toLowerCase();
     $('[data-search-term]').textContent = sq ? '„' + sq + '“' : '';
     // neu aufbauen: beim Laden und nachdem db.js die Produkte aktualisiert hat (auch neue aus der Datenbank)
+    var searchSent = false;
     var renderSearch = function () {
     sr.textContent = '';
     $('[data-noresult]').hidden = true; $('[data-didyoumean]').hidden = true;
     var hits = sq ? PRODUCTS.filter(function (p) { return (p.name + ' ' + p.brand + ' ' + (CATS[p.cat] || '')).toLowerCase().indexOf(ql) > -1; }).map(function (p) { return p.id; }) : [];
     cardsFromTemplate(hits).forEach(function (c) { sr.appendChild(c); });
     $('[data-search-status]').textContent = !sq ? 'Bitte geben Sie einen Suchbegriff ein.' : hits.length + ' Treffer gefunden.';
+    if (sq && !searchSent) { searchSent = true; track({ name: 'search', has_results: hits.length > 0 }); }   // Statistik: nur Treffer ja/nein, nie der Suchbegriff
     if (!hits.length) {
       $('[data-noresult]').hidden = false;
       var words = []; PRODUCTS.forEach(function (p) { p.name.split(/[\s,]+/).forEach(function (w) { if (w.length > 3) { words.push(w); } }); });

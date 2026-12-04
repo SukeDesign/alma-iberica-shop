@@ -334,6 +334,28 @@ def static_body(f):
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
 <h2 class="h4 mt-4" id="ai-images">KI-generierte Bilder</h2>
 <p>Ein Teil der Bilder auf dieser Website (Produkt-, Teaser- und Hintergrundbilder) wurde mit Hilfe von künstlicher Intelligenz (KI) erzeugt. Diese Bilder zeigen keine echten Aufnahmen und können vom tatsächlichen Produkt abweichen. Maßgeblich sind die Produktangaben im Text und die Angaben auf der Verpackung.</p>'''
+    elif f == "privacy.html":
+        # Der Rest bleibt Platzhalter; der Abschnitt "Statistik" muss zur Technik passen (implementierungsplan.md,
+        # assets/js/track.js, supabase/schema.sql). Banner, Datenschutzseite und Technik müssen dasselbe sagen.
+        inner = '<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> ' + notes[f] + '</p>' + '''
+<section aria-labelledby="statistik"><h2 class="h4 mt-4" id="statistik">Statistik (Webanalyse im Eigenbau)</h2>
+<p class="small text-muted">Stand 04.12.2026. Beispieltext für diesen Demo-Shop, keine Rechtsberatung. Angaben in [eckigen Klammern] sind zu ergänzen.</p>
+<dl class="row">
+<dt class="col-md-3">Verantwortlicher</dt><dd class="col-md-9">[PLATZHALTER – Name und Anschrift des Verantwortlichen, Kontakt für Datenschutzanfragen]</dd>
+<dt class="col-md-3">Zweck</dt><dd class="col-md-9">Wir wollen verstehen, wie der Shop genutzt wird: Welche Seiten und Produkte werden angesehen, was kommt in den Warenkorb, wo brechen Besucher ab? Daraus verbessern wir den Shop.</dd>
+<dt class="col-md-3">Rechtsgrundlage</dt><dd class="col-md-9">Ihre Einwilligung: § 25 Abs. 1 TDDDG (Speichern von Informationen auf Ihrem Gerät) und Art. 6 Abs. 1 lit. a DSGVO. Ohne Ihr „Annehmen“ wird nichts gezählt und nichts gesendet.</dd>
+<dt class="col-md-3">Welche Daten</dt><dd class="col-md-9">Pro Ereignis: Name des Ereignisses (Seite aufgerufen, Produkt angesehen, in den Warenkorb gelegt, aus dem Warenkorb entfernt, Warenkorb angesehen, Kasse geöffnet, Bestellung abgeschickt, Produkt auf die Wunschliste gelegt, Suche benutzt), Zeitpunkt, eine zufällige Sitzungsnummer, der Pfad der Seite (ohne Eingaben und ohne Teile hinter „?“), bei Produkt-Ereignissen das Produkt mit Menge und Preis, bei der Suche nur ob es Treffer gab (nie Ihr Suchbegriff). <strong>Nicht</strong> gespeichert werden Name, E-Mail-Adresse, Anschrift, IP-Adresse, Konto-Nummer, Bestellnummer und Zahlungsdaten. Beim Ereignis „Bestellung abgeschickt“ werden weder Betrag noch Artikel gespeichert.</dd>
+<dt class="col-md-3">Wo</dt><dd class="col-md-9">In unserer Datenbank bei Supabase, Region Frankfurt (EU). Supabase verarbeitet die Daten in unserem Auftrag (Auftragsverarbeitung nach Art. 28 DSGVO) [PLATZHALTER – Vertrag/DPA prüfen]. Technisch bedingt sieht Supabase beim Verbindungsaufbau Ihre IP-Adresse (z. B. zum Schutz vor Missbrauch); in unsere Statistik wird sie nicht übernommen. Es gibt keine Weitergabe an Dritte und keine Werbe- oder Analysedienste.</dd>
+<dt class="col-md-3">Wie lange</dt><dd class="col-md-9">30 Tage, danach werden die Ereignisse automatisch gelöscht.</dd>
+<dt class="col-md-3">Wer sieht es</dt><dd class="col-md-9">Nur der Administrator des Shops, im geschützten Bereich „Statistik“. Besucher und Kunden sehen nichts. Konten der Verwaltung werden nicht mitgezählt.</dd>
+<dt class="col-md-3">Speicher im Browser</dt><dd class="col-md-9"><ul class="mb-0">
+<li><code>ai_cart</code> (lokaler Speicher): Ihr Warenkorb. Unbedingt erforderlich, damit der Warenkorb funktioniert; wird erst beim Hineinlegen eines Artikels angelegt.</li>
+<li><code>ai_consent</code> (lokaler Speicher): Ihre Entscheidung zur Statistik („angenommen“ oder „abgelehnt“), ohne Kennung. Unbedingt erforderlich, damit wir Sie nicht bei jedem Aufruf neu fragen.</li>
+<li><code>ai_sid</code> (Sitzungsspeicher): zufällige Sitzungsnummer, nur nach „Annehmen“. Gilt nur für diesen Tab und endet beim Schließen des Tabs oder nach 30 Minuten ohne Aktivität; beim Widerruf wird sie sofort gelöscht.</li></ul></dd>
+<dt class="col-md-3">Widerruf</dt><dd class="col-md-9">Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen: unten auf jeder Seite auf „Datenschutz-Einstellungen“ klicken und „Ablehnen“ wählen. Danach wird nichts mehr gezählt und die Sitzungsnummer gelöscht.</dd>
+<dt class="col-md-3">Ihre Rechte</dt><dd class="col-md-9">Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Beschwerde bei einer Aufsichtsbehörde (Art. 15–21, 77 DSGVO) [PLATZHALTER – zuständige Aufsichtsbehörde]. Weil die Statistik keine Namen oder Kennungen enthält, können wir einzelne Ereignisse Ihrer Person in der Regel nicht zuordnen.</dd>
+<dt class="col-md-3">Bestellungen</dt><dd class="col-md-9">Bestellungen werden unabhängig von der Statistik gespeichert (Vertragserfüllung, Aufbewahrung für die Steuer); siehe die übrige Datenschutzerklärung [PLATZHALTER].</dd>
+</dl></section>'''
     elif f == "credits.html":
         inner = credits_body()
     else:

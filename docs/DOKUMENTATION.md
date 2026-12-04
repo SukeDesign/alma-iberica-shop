@@ -60,7 +60,8 @@ Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/`
 | Mengen-Stepper | `.qty` |
 | Warenkorbzeile / Fortschritt | `.cart-line`, `.free-ship > progress` |
 | Checkout-Stepper / Auswahlkarten | `.stepper`, `.choice-card`, `.error-summary`, `.field-error` |
-| Quick-View / Cookie | `.modal`, `.cookie-bar` |
+| Quick-View / Einwilligungs-Banner | `.modal`, `.cookie-bar` (Buttons `.cookie-actions`: Ablehnen/Annehmen gleich groß) |
+| Statistik (Verwaltung) | `.stat-card`, `.funnel-row` |
 | Toast | `.toast` in `#toastRegion` (aria-live) |
 | Skeleton | `.skeleton` |
 | Tabelle → Karten (mobil) | `.table .table-stack` |
@@ -105,6 +106,8 @@ Gemessen wurde im Prototyp noch nicht (kein Lighthouse-Lauf möglich). Die Werte
 
 **Verwaltung, Mitarbeiter und Rechte (`account.html`):** Es gibt drei Rollen: Kunde, Mitarbeiter, Admin. Wer Mitarbeiter werden soll, registriert sich normal im Shop; der Admin wählt im Reiter „Mitarbeiter“ die Rolle und hakt die Rechte an (Produkte, Bestand, Bestellungen, Bewertungen). Zurück auf „Kunde“ entzieht alle Rechte. Admins werden nur im SQL Editor ernannt, die eigene Rolle lässt sich nicht ändern. Nur der Admin pflegt Kunden (Status, Rabatt), Kategorien, Regionen und Rabattstufen und liest das Änderungsprotokoll. Den Bestand ändert die Verwaltung nur im Reiter „Bestand“ (Plus = Wareneingang, Minus = Korrektur), neue Produkte starten mit 0. Die Reiter werden nur ein- und ausgeblendet; geschützt wird in der Datenbank (`has_permission()`, RLS in `supabase/schema.sql`). Grenze: Neu angelegte Produkte, Kategorien und Regionen erscheinen noch nicht als Karte oder Filter im Shop (die kommen aus `build.py`).
 
-**Nächste Schritte:** 1) Backend & Warenwirtschaft, 2) Zahlungsanbieter (PayPal, Kreditkarte, Rechnung mit Bonitätsprüfung), 3) Versand: DHL-Kühlversand, Zonen/Preise, Click & Collect je Standort, 4) Mehrsprachigkeit EN/PT/ES (Texte in Sprachdateien auslagern, `lang`-Attribute sind vorbereitet), 5) echte Bilder/Nährwerte/Allergene (LMIV), 6) Cookie-Banner mit echtem Consent-Management verbinden, 7) Barrierefreiheitsprüfung.
+**Nächste Schritte:** 1) Backend & Warenwirtschaft, 2) Zahlungsanbieter (PayPal, Kreditkarte, Rechnung mit Bonitätsprüfung), 3) Versand: DHL-Kühlversand, Zonen/Preise, Click & Collect je Standort, 4) Mehrsprachigkeit EN/PT/ES (Texte in Sprachdateien auslagern, `lang`-Attribute sind vorbereitet), 5) echte Bilder/Nährwerte/Allergene (LMIV), 6) ~~Cookie-Banner mit Consent-Management~~ erledigt: eigener Banner (Ablehnen/Annehmen) und Eigenbau-Statistik, siehe unten; 7) Barrierefreiheitsprüfung.
 
 **Bekannte Grenzen des Prototyps:** Warenkorb/Wunschliste im Browser-Speicher, Bezahlung ist simuliert, JSON-LD „Product“ gilt nur für die Standard-Produktseite, Filter „Marke“ kennt nur 4 Beispielmarken, Geschenk-Konfigurator ist nur ein Teaser.
+
+**Statistik (Tag 50, Eigenbau):** Der Shop zählt nach „Annehmen“ im Banner, wie er genutzt wird (Seitenaufrufe, Produktansichten, Warenkorb, Bestellung; Bonus Kasse, Wunschliste, Suche). Die Ereignisse landen über die Funktion `track_event` in der Tabelle `events` (Supabase Frankfurt, 30 Tage). Den Tab „Statistik“ sieht nur der Admin; die Datenbank rechnet (`admin_stats`), Bestellungen und Umsatz kommen aus `orders`. Der Admin wird nicht gezählt. Alles Wichtige steht in `implementierungsplan.md` (Plan, Messplan, Tests), `datenmodell.md` 4.15 und im Abschnitt „Statistik“ der Datenschutzseite. Vor dem Livegang: Testdaten im Tab löschen und die sieben Tests aus dem Plan durchgehen.

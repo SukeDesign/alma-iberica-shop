@@ -24,16 +24,18 @@ build.py                 Generator: BRAND-Konfig, PRODUCTS, Kategorien, Seiten-M
 src/partials/            head.html, header.html, footer.html (auf jeder Seite)
 src/pages/               Inhalt je Seite: index, shop, product, cart, checkout, search, geschenke, account
 assets/css/alma.css      eigenes Theme (Tokens in :root, ca. 370 Zeilen)
-assets/js/alma.js        gesamte Logik in einer IIFE (ca. 490 Zeilen)
+assets/js/alma.js        gesamte Logik in einer IIFE (ca. 750 Zeilen)
 assets/js/products.js    GENERIERT: window.AI_PRODUCTS / AI_CATS (Rückfall, solange die Datenbank nicht geantwortet hat)
 assets/js/db.js          holt Name, Marke, Preis, Bestand, Kurztext und die Filterwerte (Kategorie, Region, Allergene, Bio, Traditionell, Kühlware) aus Supabase (Tabelle products, nur aktive) und überschreibt HTML/products.js
-assets/js/account.js     Registrieren, Anmelden, Mein Konto, Verwaltung (nur account.html; Supabase Auth, eigener Client mit persistSession)
+assets/js/account.js     Registrieren, Anmelden, Mein Konto, Verwaltung inkl. Tab „Statistik“ (nur account.html; Supabase Auth, eigener Client mit persistSession)
+assets/js/track.js       Statistik: sendet Ereignisse nur nach „Annehmen“ an die Funktion track_event (lädt VOR alma.js); Plan: implementierungsplan.md
 assets/js/supabase-config.js  Project URL + Publishable Key (öffentlich); NIE den Secret Key
 assets/js/vendor/        supabase-js 2.119.0 (MIT, fest eingebunden, kein CDN) + Lizenz
 assets/img/              *.webp (Produkt: name.webp + name-s.webp 180×240), flags/*.svg, hero.mp4/.webm
 assets/fonts/amatic/     lokal gehostete Schrift Amatic
 tools/make_images.py     Platzhalterbilder (überschreibt nie echte Fotos)
 docs/DOKUMENTATION.md    Design-Rationale, Komponenten, Checklisten, Handover
+implementierungsplan.md  Plan der Statistik (Ziele, Kennzahlen, Messplan, Einwilligung, Datenfluss, Rollen, Tests); lebt mit dem Shop
 datenmodell.md           Datenmodell der geplanten Datenbank (Tabellen, ER-Diagramm, Rollen, Beispieldaten)
 docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Legende); online: https://sukedesign.github.io/alma-iberica-shop/docs/datenmodell/datenmodell.html
 ```
@@ -52,7 +54,7 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
 
 - Seitenspezifisches Verhalten über `<body data-page="...">`; Versandwerte über `data-free-ship`, `data-ship-cost`, `data-cool-cost` (kommen aus `BRAND`).
 - Objekt `cart` ist die vorgesehene Schnittstelle zu einem echten Shopsystem. Datenquelle für Suche/Quick-View/Warenkorb ist `window.AI_PRODUCTS`.
-- Browser-Speicher (localStorage, immer in try/catch): `ai_cart`, `ai_wish`, `ai_recent`, `ai_consent`, `ai_mode`.
+- Browser-Speicher (localStorage, immer in try/catch): `ai_cart`, `ai_wish`, `ai_recent`, `ai_consent` (= `{stat, v: 2}`, nur die Entscheidung), `ai_mode`, `ai_staff` (Merker „Verwaltung, nicht zählen“, setzt `account.js`). sessionStorage: `ai_sid` (Sitzungsnummer der Statistik, nur nach „Annehmen“).
 - Produktkarten tragen `data-*`-Attribute (cat, region, price, stock, cool, bio, trad, allergens, rating), nach denen der Shop filtert.
 - Bezahlung ist nur simuliert; kein Server-Code.
 - **Datenbank-Anbindung (`db.js`, läuft nach `alma.js`):** Das HTML bleibt der Rückfall (Seite funktioniert auch ohne JavaScript und für Suchmaschinen), die Datenbank überschreibt Name, Marke, Preis, Bestand und Kurztext. Bis die Daten da sind und bei Ausfall ist „In den Warenkorb“ gesperrt (bei Ausfall zusätzlich Hinweis nach höchstens 5 s). Nicht aktive Produkte verschwinden aus Shop, Suche und Produktseite. Preise, Bestand und Filterwerte im HTML/`build.py` deshalb gleich halten wie in der Datenbank. Nach dem Update liest der Shop die Karten neu ein und filtert neu (Ereignis `ai:products-updated`). Noch fest im HTML: Herkunft/Zutaten/Nährwerte der Produktseite, Bewertung, Badges. **Bild:** Spalte `products.img` (Dateiname ohne Endung) überschreibt das Bild aus `build.py`; die Auswahlliste in der Verwaltung ist `window.AI_IMAGES` in `products.js` (alle Paare `name.webp` + `name-s.webp` in `assets/img`). Neue Bilder also erst ins Projekt (mit `IMAGE_CREDITS`), `python build.py`, dann in der Verwaltung wählen. Fehlt die Spalte `img` in Supabase (Fehler 42703), fragt `db.js` ohne sie ab.
@@ -69,6 +71,12 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
 - Rechtstexte sind `[PLATZHALTER]`; keine echten Firmen-/Personendaten eintragen, nur erfundene Testdaten.
 - Sprachumschalter (DE/PT/EN/ES) im Header ist nur vorbereitet, Inhalte sind nur Deutsch.
 - Keine Geheimnisse (API-Schlüssel, Passwörter) im Code; bei späterer Backend-Anbindung `.env` + `.gitignore` nutzen.
+- **Statistik (Eigenbau, Tag 50):** Plan in `implementierungsplan.md`, Tabelle `events` (`datenmodell.md` 4.15), Funktionen `track_event` (eintragen, jeder) und `admin_stats` (auswerten, nur Admin) in `supabase/schema.sql`, Tab „Statistik“ in `account.html`/`account.js`. Regeln:
+  - **Erst fragen, dann zählen:** Vor „Annehmen“ im Banner wird nichts gesendet und nichts gespeichert (auch kein `ai_sid`). „Ablehnen“ und „Annehmen“ bleiben gleich groß und gleich gestaltet (`btn btn-primary`), nichts vorausgewählt, kein Schließen-X; „Datenschutz-Einstellungen“ im Fuß öffnet denselben Banner. Ändert sich der Banner-Text, `v` in `ai_consent` erhöhen (alle werden neu gefragt).
+  - **Ereignisse** haben Standardnamen wie bei Google Analytics (`page_view`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `purchase`; Bonus `begin_checkout`, `add_to_wishlist`, `search`). `alma.js` meldet sie mit `track({...})` (CustomEvent `ai:track`), nur `track.js` sendet. **Neues Ereignis:** erst `implementierungsplan.md`, dann `datenmodell.md`, dann `schema.sql` (Positivliste in Tabelle und `track_event`), dann Code.
+  - **Nie in Ereignissen:** Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer, Eingaben, Suchbegriffe; vom Link nur `location.pathname`. `purchase`, `view_cart` und `begin_checkout` tragen keinen Betrag und keine Artikel (sonst einer Bestellung zuordenbar). Bestellungen und Umsatz im Dashboard kommen aus `orders`/`order_items`, nicht aus `events` (Ereignisse kann jeder fälschen).
+  - **Eintragen nur über `track_event`** (kein Tabellenrecht `insert`), Pfad nur aus der Positivliste der Shop-Seiten (bei neuer Seite `events_path_check` und Funktion anpassen), Speicherbremse 50 MB, 300 Ereignisse/Minute, Löschen nach 30 Tagen (`pg_cron`, dazu löscht `admin_stats` mit). Lesen und Löschen nur Admin (RLS).
+  - **Verwaltung wird nicht gezählt** (`ai_staff`). Testdaten vor dem Livegang im Tab „Statistik“ löschen. Die Datenschutzseite (`build.py`, Abschnitt `#statistik`) muss zur Technik passen.
 - **Datenmodell:** Änderungen am Datenmodell erst in `datenmodell.md`, dann in Datenbank und Code umsetzen. Danach die HTML-Ansicht `docs/datenmodell/datenmodell.html` angleichen (sie ist von Hand/Skript erzeugt, nicht von `build.py`). Geld in Cent, Zeit mit Zeitzone, keine Passwörter in Tabellen.
 - Das Projekt ist ein Git-Repository (Branch `main`, GitHub: sukedesign/alma-iberica-shop) – Arbeitsstände regelmäßig committen; gepusht wird nur auf ausdrücklichen Wunsch, nach Prüfung auf Geheimnisse.
 - **Datenbank (Supabase):** `supabase/schema.sql` und `supabase/seed.sql` entstehen aus `datenmodell.md` und laufen im SQL Editor (beide Dateien dürfen mehrfach laufen). Der Publishable Key (`sb_publishable_…`) darf in die Website (`assets/js/supabase-config.js`), der Secret Key (`sb_secret_…`) und das Datenbank-Passwort nie in Code, Repository, Browser oder Chat. Es gibt keine `.env` für die Website; ein Secret Key gehört gar nicht ins Projekt.
