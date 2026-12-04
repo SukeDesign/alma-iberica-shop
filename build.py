@@ -339,21 +339,29 @@ def static_body(f):
         # assets/js/track.js, supabase/schema.sql). Banner, Datenschutzseite und Technik müssen dasselbe sagen.
         inner = '''
 <p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> Kurzfassung für diesen Demo-Shop (Stand 04.12.2026), keine Rechtsberatung. Bitte nur erfundene Angaben eingeben. Angaben in [eckigen Klammern] sind zu ergänzen.</p>
-<div class="legal-text">
+<div class="row g-4">
+<div class="col-lg-7 legal-text">
 <section class="mt-4"><h2 class="h4">Verantwortlicher</h2>
 <p>[PLATZHALTER – Name, Anschrift und E-Mail des Verantwortlichen]</p></section>
 <section class="mt-4"><h2 class="h4">Browser-Speicher</h2>
 <p>Warenkorb, Wunschliste und Ihre Datenschutz-Wahl werden nur in Ihrem Browser gespeichert und nicht übertragen. Diese Seite lädt keine Schriften oder Bilder von fremden Servern.</p></section>
 <section class="mt-4"><h2 class="h4">Konto und Bestellung</h2>
 <p>Bei einem Konto oder einer Bestellung speichern wir Name, E-Mail-Adresse, Anschrift und die bestellten Artikel in unserer Datenbank bei Supabase (EU, Frankfurt) [PLATZHALTER – Vertrag zur Auftragsverarbeitung prüfen]. Gastbestellungen werden nach 30 Tagen gelöscht.</p></section>
-<section class="mt-4"><h2 class="h4" id="statistik">Statistik (nur mit Ihrer Einwilligung)</h2>
-<p>Nur wenn Sie im Banner „Annehmen“ wählen, zählen wir, welche Seiten und Produkte aufgerufen und in den Warenkorb gelegt werden. Gespeichert werden nur Ereignis, Seitenpfad, Produkt, Zeitpunkt und eine zufällige Sitzungsnummer – <strong>nie</strong> Name, E-Mail, IP-Adresse, Suchbegriff oder Zahlungsdaten. Löschung nach 30 Tagen, einsehbar nur für den Administrator, keine Weitergabe an Dritte.</p>
-<p>Rechtsgrundlage ist Ihre Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Ablehnen hat keine Nachteile.</p></section>
 <section class="mt-4"><h2 class="h4">Ihre Rechte</h2>
 <p>Auskunft, Berichtigung, Löschung, Einschränkung, Übertragbarkeit, Widerruf und Beschwerde bei einer Aufsichtsbehörde (Art. 15–21, 77 DSGVO) [PLATZHALTER – zuständige Aufsichtsbehörde].</p>
+</section>
+</div>
+<div class="col-lg-5">
+<section class="ai-tint p-4 rounded-3 mt-4"><h2 class="h4" id="statistik">Statistik (nur mit Ihrer Einwilligung)</h2>
+<p>Nur wenn Sie im Banner „Annehmen“ wählen, zählen wir, welche Seiten und Produkte aufgerufen und in den Warenkorb gelegt werden. Gespeichert werden nur Ereignis, Seitenpfad, Produkt, Zeitpunkt und eine zufällige Sitzungsnummer – <strong>nie</strong> Name, E-Mail, IP-Adresse, Suchbegriff oder Zahlungsdaten. Löschung nach 30 Tagen, einsehbar nur für den Administrator, keine Weitergabe an Dritte.</p>
+<p>Rechtsgrundlage ist Ihre Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Ablehnen hat keine Nachteile.</p></section>
+</div>
+</div>
+<div class="legal-text mt-4">
 <p class="mb-2"><button type="button" class="btn btn-primary" data-cookie-settings><i class="bi bi-sliders" aria-hidden="true"></i> Datenschutz-Einstellungen öffnen</button></p>
-<p class="small text-muted">Hier können Sie Ihre Entscheidung zur Statistik jederzeit ansehen und ändern.</p></section>
-</div>'''
+<p class="small text-muted">Hier können Sie Ihre Entscheidung zur Statistik jederzeit ansehen und ändern.</p>
+</div>
+'''
     elif f == "credits.html":
         inner = credits_body()
     else:
