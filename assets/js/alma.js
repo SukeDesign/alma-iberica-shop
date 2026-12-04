@@ -84,12 +84,27 @@
     }
   };
 
+  /* Verfügbarer Bestand, wenn die Menge im Warenkorb größer ist (sonst null).
+     Die Datenbank prüft beim Bestellen noch einmal; das hier zeigt es nur früher und konkret. */
+  function availableLeft(it) {
+    var p = byId(it.id);
+    return (p && typeof p.stock === 'number' && p.stock > 0 && it.qty > p.stock) ? p.stock : null;
+  }
+  function stockText(it, left) {
+    return it.name + ': Sie haben ' + it.qty + ' im Warenkorb, verfügbar ' + (left === 1 ? 'ist nur 1 Stück' : 'sind nur ' + left + ' Stück') + '.';
+  }
+
   function lineEl(it, compact) {
     var row = el('div', 'cart-line');
     var img = document.createElement('img'); img.src = 'assets/img/' + it.img + '-s.webp' + IMG_V; img.alt = ''; img.width = 54; img.height = 72; img.loading = 'lazy';
     var mid = el('div'); mid.appendChild(el('div', 'fw-semibold text-dark', it.name));
     if (it.base) { mid.appendChild(el('div', 'small', 'Grundpreis: ' + it.base)); }
     if (it.cool) { var c = el('div', 'small'); c.appendChild(icon('bi-snow2')); c.appendChild(document.createTextNode(' kühlpflichtig')); mid.appendChild(c); }
+    var left = availableLeft(it);
+    if (left !== null) {
+      var w = el('div', 'small fw-semibold text-danger'); w.appendChild(icon('bi-exclamation-triangle-fill'));
+      w.appendChild(document.createTextNode(' Nur noch ' + left + ' verfügbar, bitte Menge verringern.')); mid.appendChild(w);
+    }
     if (compact) { mid.appendChild(el('div', 'small', it.qty + ' × ' + eur(it.price))); }
     else {
       var q = el('div', 'd-flex flex-wrap align-items-center gap-2 mt-2'); var s = el('div', 'qty');
@@ -423,6 +438,8 @@
       apply(true);
     });
   }
+  // Bestand aus der Datenbank da: Mengenhinweise im Warenkorb aktualisieren
+  document.addEventListener('ai:products-updated', function () { render(); });
 
   /* ---------- Produktseite: Galerie, ?id=, Lieferdatum, Zuletzt angesehen ---------- */
   var pdp = $('[data-pdp]');
@@ -539,6 +556,8 @@
       if (f.get('website')) { showDone(null); return; }           // Honeypot: nur Bots füllen das Feld aus
       var gifts = cart.items.filter(function (x) { return String(x.id).indexOf('x-') === 0; });
       if (gifts.length) { orderError('Diese Artikel können noch nicht online bestellt werden: ' + gifts.map(function (x) { return x.name; }).join(', ') + '. Bitte entfernen Sie sie aus dem Warenkorb.'); return; }
+      var tooMany = cart.items.filter(function (x) { return availableLeft(x) !== null; });
+      if (tooMany.length) { orderError('Von diesem Produkt ist nicht genug auf Lager. Bitte verringern Sie die Menge im Warenkorb. ' + tooMany.map(function (x) { return stockText(x, availableLeft(x)); }).join(' ')); return; }
       var client = getOrderClient();
       if (!client) { orderError('Die Bestellung ist gerade nicht möglich (keine Verbindung zur Datenbank). Bitte laden Sie die Seite neu.'); return; }
       cart.items.forEach(function (x) { var p = byId(x.id); if (p) { x.price = p.price; x.cool = !!p.cool; } });   // aktuelle Preise aus der Datenbank
