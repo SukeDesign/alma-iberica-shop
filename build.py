@@ -317,7 +317,7 @@ def static_body(f):
         items = "".join(f'<div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq{i}" aria-expanded="false" aria-controls="faq{i}">{q}</button></h2><div id="faq{i}" class="accordion-collapse collapse"><div class="accordion-body">{a}</div></div></div>' for i,(q,a) in enumerate(FAQ))
         inner = f'<div class="accordion" id="faqAcc">{items}</div>'
     elif f == "contact.html":
-        inner = f'''<div class="row g-4"><div class="col-lg-6"><h2 class="h4">Schreiben Sie uns</h2>
+        inner = f'''<div class="row g-4"><div class="col-lg-6" id="kontaktformular"><h2 class="h4">Schreiben Sie uns</h2>
 <form novalidate><div class="mb-3"><label class="form-label" for="contact-name">Name <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="contact-name" name="name" autocomplete="name" required></div>
 <div class="mb-3"><label class="form-label" for="contact-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="contact-mail" name="email" autocomplete="email" required></div>
 <div class="mb-3"><label class="form-label" for="contact-msg">Nachricht <span class="req" aria-hidden="true">*</span></label><textarea class="form-control" id="contact-msg" rows="5" required></textarea></div>
