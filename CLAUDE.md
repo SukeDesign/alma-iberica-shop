@@ -1,6 +1,6 @@
 # CLAUDE.md – Alma Ibérica Online Shop
 
-Statischer Prototyp eines Online-Shops für iberische Feinkost (Portugal/Spanien). Sprache der Inhalte: Deutsch (de-DE). Stack: HTML5, Bootstrap 5.3.3 (CDN), Vanilla JS, Python-Generator – **kein npm, kein Backend**. Alle Produktdaten sind erfundene Demo-Daten.
+Statischer Prototyp eines Online-Shops für iberische Feinkost (Portugal/Spanien). Sprache der Inhalte: Deutsch (de-DE). Stack: HTML5, Bootstrap 5.3.3 (selbst gehostet), Vanilla JS, Python-Generator – **kein npm, kein Backend**. Alle Produktdaten sind erfundene Demo-Daten.
 
 ## Wichtigste Regel: HTML-Dateien im Stammordner sind ERZEUGT
 
@@ -15,7 +15,7 @@ python build.py                       # alle Seiten + products.js neu erzeugen (
 python -m http.server 8123            # lokaler Server (auch in .claude/launch.json als "alma-shop" konfiguriert)
 python tools/make_images.py           # Platzhalterbilder erzeugen (braucht Pillow)
 ```
-Die Seiten laufen auch per Doppelklick auf `index.html` (Internet nötig für Bootstrap-CDN). Es gibt keine Tests und keinen Linter. Nach dem Bauen auf die Meldung `WARN ungelöste Platzhalter` achten.
+Die Seiten laufen auch per Doppelklick auf `index.html` (Bootstrap liegt lokal; Internet nur für die Datenbank). Es gibt keine Tests und keinen Linter. Nach dem Bauen auf die Meldung `WARN ungelöste Platzhalter` achten.
 
 ## Struktur
 
@@ -31,6 +31,7 @@ assets/js/account.js     Registrieren, Anmelden, Mein Konto, Verwaltung inkl. Ta
 assets/js/track.js       Statistik: sendet Ereignisse nur nach „Annehmen“ an die Funktion track_event (lädt VOR alma.js); Plan: implementierungsplan.md
 assets/js/supabase-config.js  Project URL + Publishable Key (öffentlich); NIE den Secret Key
 assets/js/vendor/        supabase-js 2.119.0 (MIT, fest eingebunden, kein CDN) + Lizenz
+assets/vendor/           Bootstrap 5.3.3 und Bootstrap Icons 1.11.3 (MIT, unverändert von jsDelivr geladen, SRI geprüft, mit Lizenz); kein CDN mehr
 assets/img/              *.webp (Produkt: name.webp + name-s.webp 180×240), flags/*.svg, hero.mp4/.webm
 assets/fonts/amatic/     lokal gehostete Schrift Amatic
 tools/make_images.py     Platzhalterbilder (überschreibt nie echte Fotos)
@@ -60,14 +61,14 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
 - **Datenbank-Anbindung (`db.js`, läuft nach `alma.js`):** Das HTML bleibt der Rückfall (Seite funktioniert auch ohne JavaScript und für Suchmaschinen), die Datenbank überschreibt Name, Marke, Preis, Bestand und Kurztext. Bis die Daten da sind und bei Ausfall ist „In den Warenkorb“ gesperrt (bei Ausfall zusätzlich Hinweis nach höchstens 5 s). Nicht aktive Produkte verschwinden aus Shop, Suche und Produktseite. Preise, Bestand und Filterwerte im HTML/`build.py` deshalb gleich halten wie in der Datenbank. Nach dem Update liest der Shop die Karten neu ein und filtert neu (Ereignis `ai:products-updated`). Noch fest im HTML: Herkunft/Zutaten/Nährwerte der Produktseite, Bewertung, Badges. **Bild:** Spalte `products.img` (Dateiname ohne Endung) überschreibt das Bild aus `build.py`; die Auswahlliste in der Verwaltung ist `window.AI_IMAGES` in `products.js` (alle Paare `name.webp` + `name-s.webp` in `assets/img`). Neue Bilder also erst ins Projekt (mit `IMAGE_CREDITS`), `python build.py`, dann in der Verwaltung wählen. Fehlt die Spalte `img` in Supabase (Fehler 42703), fragt `db.js` ohne sie ab.
 - **Neue Produkte nur aus der Datenbank** (in der Verwaltung angelegt, nicht in `PRODUCTS`): `db.js` (`addNewProducts`) kopiert eine vorhandene Karte als Vorlage, füllt sie mit den Datenbankwerten (inkl. `rating`, `rating_count`, `badges`) und hängt sie an Shop-Raster, `#card-tpl` und `window.AI_PRODUCTS` an; `alma.js` baut Suche, Wunschliste und „Zuletzt angesehen“ beim Ereignis `ai:products-updated` nach. Voraussetzung: aktiv **und** Bild gewählt (sonst nicht sichtbar). Auf der Produktseite (`fillNewPdp`) werden Zutaten durch einen `[Platzhalter]` ersetzt, Nährwerte ausgeblendet, Herkunft aus `regions` geladen. Diese Produkte stehen nicht im statischen HTML (keine Suchmaschinen, kein JSON-LD); für den Dauerbetrieb trotzdem in `PRODUCTS` (`build.py`) nachtragen.
 - **Spalten von `products` immer namentlich abfragen, nie `select('*')`:** Besucher dürfen `reorder_level` nicht lesen (spaltenweises `grant` in `supabase/schema.sql`), `select *` endet mit 42501.
-- **Content-Security-Policy** steht als Meta-Tag in `src/partials/head.html` (nur eigene Dateien, jsDelivr für Bootstrap, die Supabase-URL in `connect-src`). Neue externe Adressen dort erlauben. Ändert sich die Supabase-URL: `head.html` **und** `assets/js/supabase-config.js` anpassen, dann `python build.py`.
+- **Content-Security-Policy** steht als Meta-Tag in `src/partials/head.html` (nur eigene Dateien, die Supabase-URL in `connect-src`; kein jsDelivr mehr). Neue externe Adressen dort erlauben. Ändert sich die Supabase-URL: `head.html` **und** `assets/js/supabase-config.js` anpassen, dann `python build.py`.
 
 - **Konto und Verwaltung (`account.js`):** Registrierung/Login über Supabase Auth; der Trigger `handle_new_user` legt das Profil an (Rolle immer `kunde`). Rollen: `kunde`, `mitarbeiter`, `admin`. Admin wird man nur per SQL im SQL Editor: `update public.profiles set role = 'admin' where id = (select id from auth.users where email = '…');`. Mitarbeiter ernennt der Admin in der Verwaltung (Funktion `admin_set_staff`) und gibt Rechte aus `staff_permissions`: `produkte`, `bestand`, `bestellungen`, `bewertungen`. Nur Admin: Kunden, Mitarbeiter, Kategorien, Regionen, Rabatte, Protokoll (`audit_log`, schreiben nur Trigger). Reiter in `src/pages/account.html` tragen `data-need` (Recht oder `admin`) und werden nur ausgeblendet; der echte Schutz ist `has_permission()`/RLS/grant im Schema. `stock` hat kein Schreibrecht: Bestand nur über `staff_adjust_stock` (bzw. `place_order`/`admin_cancel_order`), neue Produkte starten mit 0. Daten aus der Datenbank nur per `textContent` einsetzen. Testzugänge stehen in `testkonten.local.txt` (in `.gitignore`).
 
 ## Konventionen
 
 - **Barrierefreiheit (WCAG 2.2 AA / BFSG) ist Kernanforderung**: Tap-Ziele ≥ 44 px, Fokusring 3 px, Icons mit `aria-hidden` + sichtbarem Text, Lagerstatus nie nur über Farbe, `aria-live` für Warenkorb/Toasts, ein H1 pro Seite. Laranja `#FF4F37` nicht für Text verwenden (Kontrast); Badges nutzen `--c-laranja-badge`.
-- Keine Fremd-Fonts-CDNs (DSGVO); Bootstrap kommt per CDN mit SRI – produktiv selbst hosten.
+- Keine Fremd-Fonts-CDNs (DSGVO); Bootstrap und Bootstrap Icons liegen selbst gehostet in `assets/vendor/` (Update: neue Version laden, SRI-Prüfsumme der CDN-Fassung vergleichen, Dateien ersetzen).
 - Rechtstexte sind `[PLATZHALTER]`; keine echten Firmen-/Personendaten eintragen, nur erfundene Testdaten.
 - Sprachumschalter (DE/PT/EN/ES) im Header ist nur vorbereitet, Inhalte sind nur Deutsch.
 - Keine Geheimnisse (API-Schlüssel, Passwörter) im Code; bei späterer Backend-Anbindung `.env` + `.gitignore` nutzen.

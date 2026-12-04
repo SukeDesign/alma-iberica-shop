@@ -170,3 +170,4 @@ Zusätzlich: keine CSP-Fehler in der Konsole, `python build.py` ohne `WARN`.
 |---|---|
 | 04.12.2026 | Plan angelegt (6 Pflicht-Ereignisse + 3 Bonus-Ereignisse) |
 | 04.12.2026 | Nach Angreifer-Prüfung des SQL: Größenbremse (50 MB) und Limit 300/Minute; Umsatz, Bestellungen und „bestellt“ je Produkt aus `orders`/`order_items`; `purchase`, `view_cart`, `begin_checkout` ohne Betrag und Artikel; Sitzungsnummer im sessionStorage; Pfade nur aus Positivliste; nur aktive Produkte |
+| 04.12.2026 | Bootstrap 5.3.3 und Bootstrap Icons 1.11.3 selbst gehostet (`assets/vendor/`), jsDelivr aus der CSP entfernt: Der Shop lädt nur noch von der eigenen Seite und von Supabase |

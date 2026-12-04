@@ -40,7 +40,7 @@ assets/img/*.webp (Platzhalter-Bilder)
 src/partials/ (head, header, footer)  src/pages/ (Seiteninhalte)
 build.py (Generator)   tools/make_images.py (Platzhalterbilder)
 ```
-Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/` machen und `python3 build.py` ausführen. Zum Ansehen genügt Doppelklick auf `index.html` (Internet nötig für Bootstrap-CDN).
+Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/` machen und `python3 build.py` ausführen. Zum Ansehen genügt Doppelklick auf `index.html` (Internet nötig für Bootstrap lokal).
 
 ## 3. Komponenten-Bibliothek
 
@@ -100,7 +100,7 @@ Gemessen wurde im Prototyp noch nicht (kein Lighthouse-Lauf möglich). Die Werte
 
 **Bilder/Produkte ersetzen:** Produktbilder sind jetzt im Hochformat 3:4 (Foto `name.webp`, Mini `name-s.webp` 180×240). Echte Fotos vorhanden für: Bacalhau, Olivenöl, Pastéis de Nata, Alentejo-Rotwein, Vinho Verde, Queijo de Cabra, Queijo da Ilha, Chouriço, Farinheira, Mel. Noch Platzhalter: Rioja, Portwein, Jamón, Manchego, Sardinen, Kaffee, Ginja sowie Hero, Story-, Geschenk- und Café-Teaser. Die Fotos haben nur 307×409 px – für scharfe Darstellung auf Retina/Produktseite bitte Originale mit mind. 900×1200 px liefern. `tools/make_images.py` überschreibt nie die echten Fotos. Produkte stehen in `build.py` (Liste `PRODUCTS`); `products.js` wird daraus erzeugt.
 
-**Rechtstexte:** `AGB`, `Datenschutz`, `Widerruf`, `Impressum`, `Versand`, `Barrierefreiheit` sind markierte `[PLATZHALTER]`. Von Anwalt/Rechtstexter-Dienst füllen lassen. Datenschutz muss das Bootstrap-CDN nennen – oder Bootstrap selbst hosten (empfohlen).
+**Rechtstexte:** `AGB`, `Datenschutz`, `Widerruf`, `Impressum`, `Versand`, `Barrierefreiheit` sind markierte `[PLATZHALTER]`. Von Anwalt/Rechtstexter-Dienst füllen lassen. Datenschutz muss das Bootstrap lokal nennen – oder Bootstrap selbst hosten (empfohlen).
 
 **Anbindung an Shopsysteme:** Das Objekt `cart` in `alma.js` durch API-Aufrufe ersetzen (Shopware Store-API, Shopify Cart-API, WooCommerce Store API). Partials (`head/header/footer`) werden zu Twig-/Fluid-/Liquid-Templates, `card()` in `build.py` zum Produktkarten-Template.
 
