@@ -30,6 +30,7 @@
 
   /* ---- Technikwerte (abgeleitet) ---- */
   --line:     rgba(22, 24, 29, .10);
+  --c-field-border: #8A9199;  /* Rand von Eingabefeldern, Select, Checkbox, Radio (ca. 3,3:1 auf Weiß) */
   --surface: rgba(90, 101, 112, .07);
   --c-vinho-dark: #6E171C;   /* Vinho ~10 % dunkler (Hover) */
   --c-vinho-tint:   #F8ECEC;   /* Badge-/Hintergrund-Tönung */
@@ -104,7 +105,13 @@ img { max-width: 100%; height: auto; }
 .ai-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .btn.is-loading { pointer-events: none; opacity: .85; }
 .btn.is-loading .btn-label { visibility: hidden; position: absolute; }
+/* Formularfelder: dunklerer Rand (WCAG 1.4.11, mind. 3:1 auf Weiß) */
+.form-control, .form-select, .form-check-input { --bs-border-color: var(--c-field-border); }
 .form-control, .form-select { min-height: 44px; border-radius: var(--ai-radius-btn); color: var(--c-ink); }
+/* Checkbox/Radio: mehr Abstand zum Label */
+.form-check { padding-left: 2.25em; }
+.form-check .form-check-input { margin-left: -2.25em; }
+
 .form-control:focus, .form-select:focus, .form-check-input:focus { border-color: var(--c-vinho); box-shadow: 0 0 0 .2rem rgba(127, 29, 35, .25); }
 .form-check-input { width: 1.4em; height: 1.4em; margin-top: .15em; }
 .form-check-input:checked { background-color: var(--c-vinho); border-color: var(--c-vinho); }
@@ -358,7 +365,7 @@ img { max-width: 100%; height: auto; }
 .stepper li { flex: 1; max-width: none; text-align: center; font-size: .875rem; font-weight: 600; padding-top: .25rem; border-top: 4px solid var(--line); color: var(--c-gray); }
 .stepper li[aria-current="step"] { border-top-color: var(--c-vinho); color: var(--c-vinho); }
 .stepper li.is-done { border-top-color: var(--c-azulejo); color: var(--c-ink); }
-.choice-card { border: 2px solid var(--line); border-radius: var(--ai-radius-card); padding: 1rem; display: flex; gap: .75rem; align-items: flex-start; cursor: pointer; }
+.choice-card { border: 2px solid var(--line); border-radius: var(--ai-radius-card); padding: 1rem; display: flex; gap: 1rem; align-items: flex-start; cursor: pointer; }
 .choice-card:has(input:checked) { border-color: var(--c-vinho); background: var(--c-vinho-tint); }
 .choice-card:focus-within { outline: 3px solid var(--c-vinho); outline-offset: 2px; }
 .error-summary { border: 3px solid var(--c-vinho); border-radius: var(--ai-radius-card); padding: 1rem 1.25rem; background: var(--c-white); color: var(--c-ink); }
