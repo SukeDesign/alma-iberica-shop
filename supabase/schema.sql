@@ -3,14 +3,17 @@
 -- Quelle: datenmodell.md (Bauplan). Änderungen erst dort, dann hier.
 --
 -- Was diese Datei tut:
---   * legt die 13 Tabellen an (nur wenn sie fehlen),
+--   * legt die 14 Tabellen an (nur wenn sie fehlen),
 --   * setzt Prüfregeln, Rechte (grant) und Zugriffsregeln (RLS),
 --   * legt den Trigger an, der bei der Registrierung das Profil erzeugt,
 --   * legt die Bestell-Funktion place_order an (auch für Gäste) und das Storno
 --     admin_cancel_order (Admin oder Mitarbeiter mit Recht "bestellungen"),
 --   * Rollen kunde / mitarbeiter / admin: Mitarbeiter bekommen einzelne Rechte
 --     (staff_permissions, nur über admin_set_staff), Änderungen von Admins und
---     Mitarbeitern landen per Trigger im Änderungsprotokoll (audit_log).
+--     Mitarbeitern landen per Trigger im Änderungsprotokoll (audit_log),
+--   * Statistik (events): Besucher tragen nur über track_event ein (nach
+--     Einwilligung im Banner), nur der Admin liest (admin_stats) und löscht;
+--     nach 30 Tagen löscht ein Aufräum-Job (Abschnitt 7, nach dem commit).
 --
 -- Sie darf mehrfach laufen: Tabellen werden nie gelöscht oder geleert,
 -- nur Regeln, Rechte und Funktionen werden neu gesetzt.
@@ -205,6 +208,34 @@ create table if not exists public.audit_log (
   changes    jsonb not null default '{}'::jsonb
 );
 create index if not exists audit_log_at on public.audit_log (at desc);
+
+-- Statistik-Ereignisse (datenmodell.md 4.15, Messplan in implementierungsplan.md).
+-- Nur nach Einwilligung, nur über track_event (Abschnitt 4g), lesen nur der Admin.
+-- Nie: Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer, Eingaben.
+create table if not exists public.events (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  session_id  uuid not null,
+  name        text not null check (name in ('page_view', 'view_item', 'add_to_cart',
+                'remove_from_cart', 'view_cart', 'purchase',
+                'begin_checkout', 'add_to_wishlist', 'search')),
+  path        text not null,
+  product_id  text references public.products (id) on delete set null,
+  quantity    integer check (quantity between 1 and 999),
+  value_cents integer check (value_cents between 0 and 10000000),
+  has_results boolean
+);
+-- Nachträge, damit die Datei auch bei bestehender Tabelle mehrfach laufen kann:
+-- "items" gibt es nicht mehr (purchase trägt keine Artikel, siehe datenmodell.md 4.15);
+-- erlaubt sind nur die echten Seiten des Shops (auch mit GitHub-Pages-Präfix).
+alter table public.events drop column if exists items;
+alter table public.events drop constraint if exists events_path_check;
+alter table public.events add constraint events_path_check check (
+  path ~ '^(/alma-iberica-shop)?/((index|shop|product|cart|checkout|search|gifts|account|terms|privacy|imprint|withdrawal|shipping|faq|contact|accessibility|credits)\.html)?$'
+);
+create index if not exists events_created_at on public.events (created_at);
+create index if not exists events_session on public.events (session_id, created_at);
+create index if not exists events_product on public.events (product_id);
 
 -- Rolle "mitarbeiter" erlauben (bei bestehenden Datenbanken die alte Prüfregel ersetzen)
 alter table public.profiles drop constraint if exists profiles_role_check;
@@ -985,6 +1016,226 @@ drop trigger if exists audit_orders on public.orders;
 create trigger audit_orders after update of status on public.orders
   for each row execute function public.audit_row('id', 'status');
 
+
+-- ---------------------------------------------------------------------
+-- 4g. Statistik: Ereignis eintragen (jeder) und auswerten (nur Admin)
+--     Der Browser sendet nur nach "Annehmen" im Banner (assets/js/track.js).
+--     track_event prüft jeden Wert und verwirft Ungültiges still (kein Fehler,
+--     damit der Shop nie wegen der Statistik hängt). Kein Tabellenrecht insert.
+--     purchase, view_cart und begin_checkout tragen keinen Betrag und keine
+--     Artikel (sonst ließe sich das Ereignis einer Bestellung zuordnen).
+-- ---------------------------------------------------------------------
+
+-- alte Fassung (mit Artikelliste) entfernen, sonst bliebe sie als Überladung
+drop function if exists public.track_event(uuid, text, text, text, integer, integer, jsonb, boolean);
+
+create or replace function public.track_event(
+  p_session     uuid,
+  p_name        text,
+  p_path        text,
+  p_product     text    default null,
+  p_quantity    integer default null,
+  p_value_cents integer default null,
+  p_has_results boolean default null
+)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_product text;
+  v_quantity integer;
+  v_value   integer;
+begin
+  -- Admin und Mitarbeiter nicht zählen (falls eine Anmeldung mitgeschickt wird)
+  if public.is_staff() then
+    return;
+  end if;
+
+  if p_session is null or p_name is null or p_path is null then
+    return;
+  end if;
+  if p_name not in ('page_view', 'view_item', 'add_to_cart', 'remove_from_cart',
+                    'view_cart', 'purchase', 'begin_checkout', 'add_to_wishlist',
+                    'search') then
+    return;
+  end if;
+  -- nur echte Seiten des Shops (Positivliste, gleiche Regel wie events_path_check)
+  if length(p_path) > 200 or p_path !~ '^(/alma-iberica-shop)?/((index|shop|product|cart|checkout|search|gifts|account|terms|privacy|imprint|withdrawal|shipping|faq|contact|accessibility|credits)\.html)?$' then
+    return;
+  end if;
+
+  -- Speicherbremse: Ist die Tabelle größer als 50 MB, wird nichts mehr angenommen
+  -- (sonst könnte jemand mit Massen-Aufrufen den Datenbankspeicher füllen und den
+  -- Shop lahmlegen). pg_total_relation_size liest nur die Dateigröße und ist billig.
+  if pg_catalog.pg_total_relation_size('public.events'::regclass) > 50 * 1024 * 1024 then
+    return;
+  end if;
+
+  -- Missbrauchsschutz: höchstens 60 Ereignisse je Sitzung und Minute,
+  -- höchstens 300 insgesamt je Minute (gegen ständig neue Sitzungsnummern)
+  if (select count(*) from public.events
+      where session_id = p_session and created_at > now() - interval '1 minute') >= 60 then
+    return;
+  end if;
+  if (select count(*) from public.events
+      where created_at > now() - interval '1 minute') >= 300 then
+    return;
+  end if;
+
+  -- Produkt nur bei Produkt-Ereignissen und nur, wenn es ein aktives Produkt gibt
+  if p_name in ('view_item', 'add_to_cart', 'remove_from_cart', 'add_to_wishlist') then
+    if p_product is not null and length(p_product) <= 100 then
+      select pr.id into v_product
+        from public.products pr
+       where pr.id = p_product and pr.active;
+    end if;
+    if v_product is null then
+      return;
+    end if;
+  end if;
+
+  -- Menge nur beim Ein- und Auslegen, Betrag nur bei Produkt-Ereignissen
+  -- (nie bei purchase, view_cart, begin_checkout: der Wert wäre fast die Bestellsumme)
+  if p_name in ('add_to_cart', 'remove_from_cart') and p_quantity between 1 and 999 then
+    v_quantity := p_quantity;
+  end if;
+  if p_name in ('view_item', 'add_to_cart', 'remove_from_cart')
+     and p_value_cents between 0 and 10000000 then
+    v_value := p_value_cents;
+  end if;
+
+  insert into public.events (session_id, name, path, product_id, quantity,
+                             value_cents, has_results)
+  values (
+    p_session,
+    p_name,
+    p_path,
+    v_product,
+    v_quantity,
+    v_value,
+    case when p_name = 'search' then p_has_results end
+  );
+end;
+$$;
+
+revoke all on function public.track_event(uuid, text, text, text, integer, integer, boolean) from public;
+grant execute on function public.track_event(uuid, text, text, text, integer, integer, boolean)
+  to anon, authenticated;
+
+-- Auswertung für den Tab "Statistik": nur der Admin. Die Datenbank rechnet,
+-- der Browser zeigt nur an.
+--   * Quoten und Trichter: aus den Ereignissen, je Sitzung, in Prozent mit einer
+--     Nachkommastelle (leer, wenn die Grundlage 0 ist).
+--   * Bestellungen, Umsatz und "bestellt je Produkt": aus orders und order_items
+--     (nicht storniert), NICHT aus events: Ereignisse kann jeder senden und damit
+--     fälschen, echte Bestellungen legt nur place_order an.
+-- Höchstens die letzten 30 Tage. Nebenbei werden ältere Ereignisse gelöscht
+-- (zweite Sicherung zum Aufräum-Job). Aufruf nur per POST (rpc-Standard), weil
+-- die Funktion löscht; ein GET-Aufruf liefe in einer Nur-Lesen-Transaktion.
+create or replace function public.admin_stats(p_days integer default 30)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_days   integer := least(greatest(coalesce(p_days, 30), 1), 30);
+  v_from   timestamptz;
+  v_totals jsonb;
+  v_prod   jsonb;
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+
+  v_from := now() - make_interval(days => v_days);
+  delete from public.events where created_at < now() - interval '30 days';
+
+  with e as (
+    select * from public.events where created_at >= v_from
+  ), s as (
+    select session_id,
+           bool_or(name = 'add_to_cart')    as carted,
+           bool_or(name = 'view_cart')      as viewed_cart,
+           bool_or(name = 'begin_checkout') as checkout,
+           bool_or(name = 'purchase')       as bought
+      from e group by session_id
+  ), k as (
+    select count(*)                                      as sessions,
+           count(*) filter (where carted)                as s_cart,
+           count(*) filter (where viewed_cart)           as s_viewcart,
+           count(*) filter (where checkout)              as s_checkout,
+           count(*) filter (where bought)                as s_bought,
+           count(*) filter (where carted and not bought) as s_abandoned
+      from s
+  )
+  select jsonb_build_object(
+    'days',               v_days,
+    'sessions',           k.sessions,
+    'page_views',         (select count(*) from e where name = 'page_view'),
+    'item_views',         (select count(*) from e where name = 'view_item'),
+    'sessions_cart',      k.s_cart,
+    'sessions_viewcart',  k.s_viewcart,
+    'sessions_checkout',  k.s_checkout,
+    'sessions_purchase',  k.s_bought,
+    'sessions_abandoned', k.s_abandoned,
+    'cart_rate',          case when k.sessions > 0 then round(100.0 * k.s_cart / k.sessions, 1) end,
+    'purchase_rate',      case when k.sessions > 0 then round(100.0 * k.s_bought / k.sessions, 1) end,
+    'abandon_rate',       case when k.s_cart > 0 then round(100.0 * k.s_abandoned / k.s_cart, 1) end,
+    'orders',             (select count(*) from public.orders o
+                            where o.created_at >= v_from and o.status <> 'storniert'),
+    'revenue_cents',      (select coalesce(sum(o.total_cents), 0) from public.orders o
+                            where o.created_at >= v_from and o.status <> 'storniert'),
+    'wishlist_adds',      (select count(*) from e where name = 'add_to_wishlist'),
+    'searches',           (select count(*) from e where name = 'search'),
+    'searches_empty',     (select count(*) from e where name = 'search' and has_results is false),
+    'events_total',       (select count(*) from e)
+  )
+  into v_totals
+  from k;
+
+  with e as (
+    select * from public.events where created_at >= v_from
+  ), pv as (
+    select product_id,
+           count(*) filter (where name = 'view_item')                     as views,
+           coalesce(sum(quantity) filter (where name = 'add_to_cart'), 0) as added,
+           count(*) filter (where name = 'add_to_wishlist')               as wished
+      from e where product_id is not null group by product_id
+  ), po as (
+    select oi.product_id, sum(oi.quantity) as ordered
+      from public.order_items oi
+      join public.orders o on o.id = oi.order_id
+     where o.created_at >= v_from and o.status <> 'storniert'
+     group by oi.product_id
+  ), ids as (
+    select product_id from pv union select product_id from po
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id',      p.id,
+           'name',    p.name,
+           'views',   coalesce(pv.views, 0),
+           'added',   coalesce(pv.added, 0),
+           'ordered', coalesce(po.ordered, 0),
+           'wished',  coalesce(pv.wished, 0))
+         order by coalesce(pv.views, 0) desc, coalesce(po.ordered, 0) desc, p.name), '[]'::jsonb)
+    into v_prod
+    from ids
+    join public.products p on p.id = ids.product_id
+    left join pv on pv.product_id = p.id
+    left join po on po.product_id = p.id;
+
+  return v_totals || jsonb_build_object('products', v_prod);
+end;
+$$;
+
+revoke all on function public.admin_stats(integer) from public, anon;
+grant execute on function public.admin_stats(integer) to authenticated;
+
 -- ---------------------------------------------------------------------
 -- 5. Rechte (grant): erst alles entziehen, dann ausdrücklich vergeben.
 --    Ohne grant gibt es "permission denied" (nicht "0 Zeilen").
@@ -993,7 +1244,7 @@ create trigger audit_orders after update of status on public.orders
 revoke all on public.categories, public.regions, public.products, public.bundle_items,
               public.images, public.product_images, public.profiles, public.orders,
               public.order_items, public.discounts, public.reviews,
-              public.staff_permissions, public.audit_log
+              public.staff_permissions, public.audit_log, public.events
   from anon, authenticated;
 
 -- Besucher: nur Katalog lesen (welche Zeilen, regelt RLS)
@@ -1042,6 +1293,11 @@ grant delete on public.products to authenticated;
 -- Verwaltung ändert den Bestellstatus (sonst nichts an Bestellungen)
 grant update (status) on public.orders to authenticated;
 
+-- Statistik: lesen und löschen nur der Admin (RLS). Bewusst KEIN insert und kein
+-- update: Eintragen nur über track_event, Ereignisse ändert niemand.
+-- Für anon gibt es gar nichts (auch nicht lesen).
+grant select, delete on public.events to authenticated;
+
 -- Bestellungen anlegen: bewusst KEIN Tabellenrecht (insert) für anon/authenticated.
 -- Das geht nur über die Funktion place_order (Abschnitt 4c), die Preise, Lager,
 -- Rabatt und Versand in einem Zug prüft. Storno nur über admin_cancel_order (4d).
@@ -1063,6 +1319,7 @@ alter table public.discounts      enable row level security;
 alter table public.reviews        enable row level security;
 alter table public.staff_permissions enable row level security;
 alter table public.audit_log      enable row level security;
+alter table public.events         enable row level security;
 
 -- Alte Regelnamen (vor den Mitarbeiterrechten) entfernen, damit keine doppelt gelten
 drop policy if exists products_admin on public.products;
@@ -1186,4 +1443,29 @@ drop policy if exists audit_log_read on public.audit_log;
 create policy audit_log_read on public.audit_log for select to authenticated
   using ((select public.is_admin()));
 
+-- events: nur der Admin liest und löscht (Testdaten); eintragen nur über track_event
+drop policy if exists events_read on public.events;
+create policy events_read on public.events for select to authenticated
+  using ((select public.is_admin()));
+drop policy if exists events_delete on public.events;
+create policy events_delete on public.events for delete to authenticated
+  using ((select public.is_admin()));
+
 commit;
+
+-- ---------------------------------------------------------------------
+-- 7. Aufräum-Job: Statistik-Ereignisse nach 30 Tagen löschen
+--    Steht bewusst NACH dem commit: Klappt pg_cron einmal nicht, bleibt der
+--    Rest trotzdem gespeichert. Läuft täglich um 03:15 Uhr (UTC) als postgres.
+--    Zweite Sicherung: admin_stats löscht beim Öffnen des Dashboards mit.
+--    Prüfen: select jobname, schedule, command from cron.job;
+-- ---------------------------------------------------------------------
+
+create extension if not exists pg_cron with schema pg_catalog;
+
+select cron.unschedule(jobid) from cron.job where jobname = 'events_cleanup';
+select cron.schedule(
+  'events_cleanup',
+  '15 3 * * *',
+  $$delete from public.events where created_at < now() - interval '30 days'$$
+);
