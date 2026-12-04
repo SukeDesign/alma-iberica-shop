@@ -815,9 +815,9 @@
   function pct(v) { return v == null ? na() : h('span', { text: Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' }); }
   function num(v) { return Number(v || 0).toLocaleString('de-DE'); }
   var STAT_ICON = {
-    'Sitzungen': 'bi-eye', 'Seitenaufrufe': 'bi-file-earmark-text', 'Produktansichten': 'bi-box-seam',
+    'Sitzungen': 'bi-people', 'Seitenaufrufe': 'bi-eye', 'Produktansichten': 'bi-box-seam',
     'Warenkorb-Quote': 'bi-cart-plus', 'Bestellquote': 'bi-bag-check', 'Abbruch im Warenkorb': 'bi-cart-x',
-    'Bestellungen': 'bi-receipt', 'Umsatz': 'bi-currency-euro', 'Wunschliste': 'bi-heart', 'Suchen': 'bi-search'
+    'Bestellungen': 'bi-basket2', 'Umsatz': 'bi-currency-euro stat-ico-circle', 'Wunschliste': 'bi-heart', 'Suchen': 'bi-search'
   };
   function statCard(label, value, note) {
     return h('div', { class: 'col' }, [h('div', { class: 'stat-card' }, [
