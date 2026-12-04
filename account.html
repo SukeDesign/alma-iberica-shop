@@ -454,6 +454,20 @@
     <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> Auf Lager</span></div>
   </div>
 </article></template>
+
+  <!-- Bestelldetails (Inhalt setzt account.js per textContent ein) -->
+  <div class="modal fade" id="order-modal" tabindex="-1" aria-labelledby="order-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="order-modal-title">Bestellung</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+        </div>
+        <div class="modal-body" id="order-modal-body"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Schließen</button></div>
+      </div>
+    </div>
+  </div>
 </main>
 <footer class="footer-ai on-dark pt-5 pb-4">
   <div class="container">

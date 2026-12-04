@@ -82,4 +82,18 @@
       <div class="row row-cols-2 row-cols-md-4 g-3" data-wishlist><p class="col-12" data-wishlist-empty>Ihre Wunschliste ist leer. Klicken Sie bei einem Produkt auf das Herz.</p></div></section>
   </div>
   <template id="card-tpl">{{cards:all}}</template>
+
+  <!-- Bestelldetails (Inhalt setzt account.js per textContent ein) -->
+  <div class="modal fade" id="order-modal" tabindex="-1" aria-labelledby="order-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="order-modal-title">Bestellung</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+        </div>
+        <div class="modal-body" id="order-modal-body"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Schließen</button></div>
+      </div>
+    </div>
+  </div>
 </main>

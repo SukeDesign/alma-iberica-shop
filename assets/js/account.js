@@ -252,14 +252,78 @@
   var ORDER_STATUS = { eingegangen: 'Eingegangen', versendet: 'Versendet', storniert: 'Storniert' };
   var DELIVERY = { versand: 'Versand', abholung: 'Abholung', email: 'E-Mail (Gutschein)' };
 
+  /* Bestelldetails: Modal mit Positionen (Rechte regelt order_items_read: eigene Bestellung oder Recht "bestellungen") */
+  var ORDER_COLS = 'id,status,delivery_mode,email,first_name,last_name,street,postal_code,city,subtotal_cents,discount_percent,discount_cents,shipping_cents,total_cents,created_at';
+
+  function productName(map, id) {
+    if (map[id]) { return map[id]; }
+    var p = (window.AI_PRODUCTS || []).filter(function (x) { return x.id === id; })[0];
+    return p ? p.name : id;
+  }
+
+  function showOrder(o, opener, withCustomer) {
+    var modalEl = $('#order-modal'), body = $('#order-modal-body');
+    $('#order-modal-title').textContent = 'Bestellung #' + o.id;
+    clear(body);
+    body.appendChild(h('p', { text: 'Wird geladen …' }));
+    var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+    // Fokus nach dem Schließen zurück auf den Button, der das Modal geöffnet hat
+    modalEl.addEventListener('hidden.bs.modal', function () { if (opener && opener.focus) { opener.focus(); } }, { once: true });
+    modal.show();
+
+    Promise.all([
+      client.from('order_items').select('product_id,quantity,unit_price_cents').eq('order_id', o.id).order('id'),
+      client.from('products').select('id,name')
+    ]).then(function (res) {
+      clear(body);
+      if (res[0].error) { body.appendChild(h('p', { class: 'text-danger', text: nice(res[0].error) })); return; }
+      var names = {};
+      (res[1].data || []).forEach(function (p) { names[p.id] = p.name; });
+
+      var dl = h('dl', { class: 'row mb-3' });
+      function row(k, v) { dl.appendChild(h('dt', { class: 'col-sm-4', text: k })); dl.appendChild(h('dd', { class: 'col-sm-8', text: v })); }
+      row('Datum', date(o.created_at));
+      row('Status', ORDER_STATUS[o.status] || o.status);
+      row('Lieferart', DELIVERY[o.delivery_mode] || o.delivery_mode);
+      if (withCustomer) {
+        row('Kunde', o.first_name + ' ' + o.last_name);
+        row('E-Mail', o.email);
+        if (o.delivery_mode === 'versand') { row('Adresse', o.street + ', ' + o.postal_code + ' ' + o.city); }
+      }
+      body.appendChild(dl);
+
+      var items = res[0].data || [];
+      if (!items.length) { body.appendChild(h('p', { text: 'Zu dieser Bestellung sind keine Positionen gespeichert.' })); }
+      else {
+        body.appendChild(table('Bestellte Artikel', ['Artikel', 'Menge', 'Einzelpreis', 'Summe'], items.map(function (i) {
+          return [productName(names, i.product_id), String(i.quantity), eur(i.unit_price_cents), eur(i.unit_price_cents * i.quantity)];
+        })));
+      }
+
+      var sums = h('dl', { class: 'row mb-0' });
+      function srow(k, v, strong) {
+        sums.appendChild(h('dt', { class: 'col-6 text-end' + (strong ? ' fw-bold' : ' fw-normal'), text: k }));
+        sums.appendChild(h('dd', { class: 'col-6' + (strong ? ' fw-bold' : ''), text: v }));
+      }
+      srow('Warenwert', eur(o.subtotal_cents));
+      if (o.discount_cents > 0) { srow('Rabatt (' + o.discount_percent + ' %)', '−' + eur(o.discount_cents)); }
+      srow('Versand', o.shipping_cents ? eur(o.shipping_cents) : 'kostenlos');
+      srow('Gesamtsumme', eur(o.total_cents), true);
+      body.appendChild(sums);
+    });
+  }
+
   function loadOrders() {
     var box = $('#user-orders'); clear(box);
-    client.from('orders').select('id,status,delivery_mode,total_cents,created_at').eq('customer_id', current)
+    client.from('orders').select(ORDER_COLS).eq('customer_id', current)
       .order('created_at', { ascending: false }).then(function (r) {
         if (r.error) { box.appendChild(h('p', { text: 'Bestellungen konnten nicht geladen werden.' })); return; }
         if (!r.data.length) { box.appendChild(h('p', { text: 'Du hast noch keine Bestellung aufgegeben.' })); return; }
-        box.appendChild(table('Meine Bestellungen', ['Nr.', 'Datum', 'Lieferart', 'Summe', 'Status'], r.data.map(function (o) {
-          return ['#' + o.id, date(o.created_at), DELIVERY[o.delivery_mode] || o.delivery_mode, eur(o.total_cents), ORDER_STATUS[o.status] || o.status];
+        box.appendChild(table('Meine Bestellungen', ['Nr.', 'Datum', 'Lieferart', 'Summe', 'Status', 'Details'], r.data.map(function (o) {
+          var d = btn('Details');
+          d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
+          d.addEventListener('click', function () { showOrder(o, d, false); });
+          return ['#' + o.id, date(o.created_at), DELIVERY[o.delivery_mode] || o.delivery_mode, eur(o.total_cents), ORDER_STATUS[o.status] || o.status, d];
         })));
       });
   }
@@ -403,14 +467,17 @@
   /* Bestellungen: Status ändern, Storno über die Funktion (Recht "bestellungen") */
   function adminOrders() {
     var pane = $('#pane-ord');
-    client.from('orders').select('id,status,delivery_mode,email,first_name,last_name,total_cents,created_at')
+    client.from('orders').select(ORDER_COLS)
       .order('created_at', { ascending: false }).limit(100).then(function (r) {
         if (r.error) { return failBox(pane, r.error); }
         clear(pane);
         if (!r.data.length) { pane.appendChild(h('p', { text: 'Noch keine Bestellungen.' })); return; }
         var stati = Object.keys(ORDER_STATUS).map(function (k) { return [k, ORDER_STATUS[k]]; });
-        pane.appendChild(table('Bestellungen', ['Nr.', 'Datum', 'Kunde', 'Lieferart', 'Summe', 'Status', 'Aktion'], r.data.map(function (o) {
+        pane.appendChild(table('Bestellungen', ['Nr.', 'Datum', 'Kunde', 'Lieferart', 'Summe', 'Details', 'Status', 'Aktion'], r.data.map(function (o) {
           var st = select('Status der Bestellung ' + o.id, stati, o.status);
+          var d = btn('Details');
+          d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
+          d.addEventListener('click', function () { showOrder(o, d, true); });
           var b = btn('Speichern');
           b.addEventListener('click', function () {
             busy(b, true);
@@ -427,7 +494,7 @@
               });
             });
           });
-          return ['#' + o.id, date(o.created_at), o.first_name + ' ' + o.last_name + ' (' + o.email + ')', DELIVERY[o.delivery_mode], eur(o.total_cents), st, b];
+          return ['#' + o.id, date(o.created_at), o.first_name + ' ' + o.last_name + ' (' + o.email + ')', DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
         })));
       });
   }
