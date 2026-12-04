@@ -511,3 +511,8 @@ img { max-width: 100%; height: auto; }
   #acc-admin .nav-tabs .nav-link.active::before { content: "\2713"; font-weight: 700; }
   #acc-admin .nav-tabs .nav-link:focus-visible { outline: 3px solid var(--c-azulejo); outline-offset: 2px; }
 }
+
+/* Smartphones bis 440 px: Produktkarten einspaltig */
+@media (max-width: 440px) {
+  .row.cols-1-narrow > * { flex: 0 0 auto; width: 100%; }
+}
