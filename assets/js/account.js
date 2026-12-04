@@ -666,10 +666,12 @@
     client.rpc('staff_stock').then(function (r) {
       if (r.error) { return failBox(pane, r.error); }
       clear(pane);
-      var low = r.data.filter(function (p) { return p.stock <= p.reorder_level; }).length;
+      // Niedrigster Bestand zuerst, bei gleichem Bestand alphabetisch
+      var rows = r.data.slice().sort(function (a, b) { return a.stock - b.stock || String(a.name).localeCompare(b.name, 'de'); });
+      var low = rows.filter(function (p) { return p.stock <= p.reorder_level; }).length;
       pane.appendChild(h('p', { text: low ? low + ' Produkte haben den Meldebestand erreicht oder unterschritten und stehen oben.' : 'Nichts nachzubestellen: Alle Bestände liegen über dem Meldebestand.' }));
-      pane.appendChild(h('p', { class: 'small', text: 'Änderung buchen: positive Zahl = Wareneingang (z. B. 12), negative Zahl = Korrektur (z. B. −2 bei Bruch). Verkäufe und Stornos bucht der Shop selbst.' }));
-      pane.appendChild(table('Bestand', ['Produkt', 'Bestand', 'Meldebestand', 'Hinweis', 'Änderung', 'Aktion'], r.data.map(function (p) {
+      pane.appendChild(h('p', { class: 'small', style: 'max-width:none', text: 'Änderung buchen: positive Zahl = Wareneingang (z. B. 12), negative Zahl = Korrektur (z. B. −2 bei Bruch). Verkäufe und Stornos bucht der Shop selbst.' }));
+      pane.appendChild(table('Bestand', ['Produkt', 'Bestand', 'Meldebestand', 'Hinweis', 'Änderung', 'Aktion'], rows.map(function (p) {
         var isLow = p.stock <= p.reorder_level;
         var n = h('input', { class: 'form-control', type: 'number', step: '1', min: '-100000', max: '100000', inputmode: 'numeric', 'aria-label': 'Änderung Bestand ' + p.name });
         var b = btn('Buchen');
