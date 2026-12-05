@@ -400,6 +400,7 @@ img { max-width: 100%; height: auto; }
 
 /* ---------- Teaser / Newsletter / Footer ---------- */
 .teaser-img { border-radius: var(--ai-radius-card); aspect-ratio: 4 / 3; object-fit: cover; width: 100%; }
+.teaser-img-korb { object-position: center 58%; }  /* Hochformat-Foto im 4:3-Ausschnitt: Korb im Bild halten */
 .newsletter { background: var(--c-vinho); color: var(--c-white); }
 .newsletter h2, .newsletter label { color: var(--c-white); }
 .footer-ai { background: var(--c-ink); color: var(--c-white); }

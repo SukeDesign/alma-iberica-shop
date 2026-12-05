@@ -101,7 +101,7 @@ def stars(r):
     return s
 
 # Produktbilder, die mit KI erzeugt wurden -> Badge "KI-generiert"
-AI_IMGS = {"bacalhau","chourico","farinheira","mel","pasteis","queijo-cabra","queijo-ilha","wein-alentejo","olivenoel","delta-cafe","gutschein","ginja","manchego","portwein","wein-rioja","jamon","sardinhas","vinho-verde","moscatel","rissois-camarao"}
+AI_IMGS = {"bacalhau","chourico","farinheira","mel","pasteis","queijo-cabra","queijo-ilha","wein-alentejo","olivenoel","delta-cafe","gutschein","ginja","manchego","portwein","wein-rioja","jamon","sardinhas","vinho-verde","moscatel","rissois-camarao","korb-sabor"}
 AI_BADGE = '<span class="ai-badge">KI-generiert</span>'
 
 def card(p, hidden=False):
@@ -259,8 +259,8 @@ IMAGE_CREDITS = [
  dict(dateien=["slider/slide-8-*"], motiv="Blaue Azulejo-Wand (Bild 8)", herkunft="Pexels (pexels.com)", urheber="Dario Fernandez Ruz", urheber_link="https://www.pexels.com/@dario-fernandez-ruz/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
  dict(dateien=["slider/slide-9-*"], motiv="Azulejo-Fassade mit Holztür (Bild 9)", herkunft="Pexels (pexels.com)", urheber="Vedat Kandemir", urheber_link="https://www.pexels.com/@vedat/", lizenz=PEXELS, link="https://www.pexels.com/license/"),
  dict(dateien=["olivenoel*", "delta-cafe*", "gutschein*", "ginja*", "manchego*", "portwein*", "wein-rioja*", "jamon*", "sardinhas*", "vinho-verde*", "moscatel*",
-               "bacalhau*", "chourico*", "farinheira*", "mel*", "pasteis*", "queijo-cabra*", "queijo-ilha*", "wein-alentejo*", "rissois-camarao*"],
-      motiv="Alle Produktbilder (Bacalhau, Chouriço, Farinheira, Honig, Pastéis, Käse, Wein, Olivenöl, Jamón, Sardinen, Rissóis de Camarão, Wertgutschein u. a.)",
+               "bacalhau*", "chourico*", "farinheira*", "mel*", "pasteis*", "queijo-cabra*", "queijo-ilha*", "korb-sabor*", "wein-alentejo*", "rissois-camarao*"],
+      motiv="Alle Produktbilder (Bacalhau, Chouriço, Farinheira, Honig, Pastéis, Käse, Wein, Olivenöl, Jamón, Sardinen, Rissóis de Camarão, Wertgutschein, Geschenkkorb „Sabor de Portugal“ u. a.)",
       herkunft="Mit KI erzeugt (mehrere KI-Bildgeneratoren); im Shop als „KI-generiert“ gekennzeichnet", urheber="–", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
  dict(dateien=["geschenkkorb-gross*"], motiv="Großer Geschenkkorb (Gift-Bereich)", herkunft="Montage aus den KI-Produktbildern oben, erzeugt mit tools/make_gift_basket.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
  dict(dateien=["hero.webp", "import*", "geschenkkorb.webp", "geschenkkorb-s.webp"], motiv="Teaser- und Platzhalterbilder (Kachelmuster, Korb)", herkunft="Selbst erzeugt mit tools/make_images.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
