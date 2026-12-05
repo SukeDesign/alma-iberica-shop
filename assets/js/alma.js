@@ -52,27 +52,29 @@
   }
 
   /* ---------- Warenkorb ---------- */
+  // Warenkorb-Schlüssel: Gutscheine mit freiem Betrag sind je eine eigene Position (key), alles andere zählt über die Produkt-ID
+  function kid(x) { return x.key || x.id; }
   var cart = {
     items: store('ai_cart') || [],
     mode: store('ai_mode') || 'versand',
     save: function () { store('ai_cart', this.items); store('ai_mode', this.mode); },
     add: function (item, qty) {
-      var f = this.items.filter(function (x) { return x.id === item.id; })[0];
+      var f = this.items.filter(function (x) { return kid(x) === kid(item); })[0];
       if (f) { f.qty = Math.min(99, f.qty + qty); } else { item.qty = qty; this.items.push(item); }
       this.save(); render();
       if (realId(item.id)) { track({ name: 'add_to_cart', product_id: item.id, quantity: qty, value_cents: Math.round(item.price * qty * 100) }); }
     },
     setQty: function (id, q) {
       var old = 0, price = 0;
-      this.items.forEach(function (x) { if (x.id === id) { old = x.qty; price = x.price; x.qty = Math.max(1, Math.min(99, q)); q = x.qty; } });
+      this.items.forEach(function (x) { if (kid(x) === id) { old = x.qty; price = x.price; x.qty = Math.max(1, Math.min(99, q)); q = x.qty; } });
       this.save(); render();
       var d = q - old;   // mehr = in den Warenkorb gelegt, weniger = entfernt (nur die Differenz)
       if (d && old && realId(id)) { track({ name: d > 0 ? 'add_to_cart' : 'remove_from_cart', product_id: id, quantity: Math.abs(d), value_cents: Math.round(price * Math.abs(d) * 100) }); }
     },
     remove: function (id) {
-      var gone = this.items.filter(function (x) { return x.id === id; })[0];
-      this.items = this.items.filter(function (x) { return x.id !== id; }); this.save(); render();
-      if (gone && realId(id)) { track({ name: 'remove_from_cart', product_id: id, quantity: gone.qty, value_cents: Math.round(gone.price * gone.qty * 100) }); }
+      var gone = this.items.filter(function (x) { return kid(x) === id; })[0];
+      this.items = this.items.filter(function (x) { return kid(x) !== id; }); this.save(); render();
+      if (gone && realId(gone.id)) { track({ name: 'remove_from_cart', product_id: id, quantity: gone.qty, value_cents: Math.round(gone.price * gone.qty * 100) }); }
     },
     clear: function () { this.items = []; this.save(); render(); },
     count: function () { return this.items.reduce(function (s, x) { return s + x.qty; }, 0); },
@@ -104,25 +106,31 @@
     if (it.base) { mid.appendChild(el('div', 'small', 'Grundpreis: ' + it.base)); }
     if (it.cool) { var c = el('div', 'small'); c.appendChild(icon('bi-snow2')); c.appendChild(document.createTextNode(' kühlpflichtig')); mid.appendChild(c); }
     if (it.voucher) { var v = el('div', 'small'); v.appendChild(icon('bi-envelope')); v.appendChild(document.createTextNode(' als PDF per E-Mail, kein Versand')); mid.appendChild(v); }
+    if (it.to) {   // Gutschein mit freiem Betrag: Für/Von/Nachricht (nur textContent, kommt vom Besucher)
+      mid.appendChild(el('div', 'small', 'Für: ' + it.to + ' · Von: ' + it.from));
+      if (it.message) { mid.appendChild(el('div', 'small fst-italic', '„' + it.message + '“')); }
+    }
     var left = availableLeft(it);
     if (left !== null) {
       var w = el('div', 'small fw-semibold text-danger'); w.appendChild(icon('bi-exclamation-triangle-fill'));
       w.appendChild(document.createTextNode(' Nur noch ' + left + ' verfügbar, bitte Menge verringern.')); mid.appendChild(w);
     }
+    var single = !!it.to;   // personalisierter Gutschein: immer genau einer, nur entfernen
     if (compact) { mid.appendChild(el('div', 'small', it.qty + ' × ' + eur(it.price))); }
     else {
       var q = el('div', 'd-flex flex-wrap align-items-center gap-2 mt-2'); var s = el('div', 'qty');
       var m = el('button'); m.type = 'button'; m.setAttribute('aria-label', 'Menge verringern: ' + it.name); m.appendChild(icon('bi-dash'));
       var inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = it.qty; inp.setAttribute('aria-label', 'Menge: ' + it.name);
       var p = el('button'); p.type = 'button'; p.setAttribute('aria-label', 'Menge erhöhen: ' + it.name); p.appendChild(icon('bi-plus'));
-      m.addEventListener('click', function () { if (it.qty > 1) { cart.setQty(it.id, it.qty - 1); } });
-      p.addEventListener('click', function () { cart.setQty(it.id, it.qty + 1); });
-      inp.addEventListener('change', function () { cart.setQty(it.id, parseInt(inp.value, 10) || 1); });
+      m.addEventListener('click', function () { if (it.qty > 1) { cart.setQty(kid(it), it.qty - 1); } });
+      p.addEventListener('click', function () { cart.setQty(kid(it), it.qty + 1); });
+      inp.addEventListener('change', function () { cart.setQty(kid(it), parseInt(inp.value, 10) || 1); });
       s.appendChild(m); s.appendChild(inp); s.appendChild(p);
       var rm = el('button', 'btn btn-link p-0'); rm.type = 'button'; rm.setAttribute('aria-label', it.name + ' entfernen');
       rm.appendChild(icon('bi-trash')); rm.appendChild(document.createTextNode(' Entfernen'));
-      rm.addEventListener('click', function () { cart.remove(it.id); toast(it.name + ' entfernt', 'bi-info-circle-fill'); });
-      q.appendChild(s); q.appendChild(rm); mid.appendChild(q);
+      rm.addEventListener('click', function () { cart.remove(kid(it)); toast(it.name + ' entfernt', 'bi-info-circle-fill'); });
+      if (!single) { q.appendChild(s); }
+      q.appendChild(rm); mid.appendChild(q);
     }
     row.appendChild(img); row.appendChild(mid); row.appendChild(el('div', 'fw-bold price text-end', eur(it.price * it.qty))); return row;
   }
@@ -578,7 +586,7 @@
       if (tooMany.length) { orderError('Von diesem Produkt ist nicht genug auf Lager. Bitte verringern Sie die Menge im Warenkorb. ' + tooMany.map(function (x) { return stockText(x, availableLeft(x)); }).join(' ')); return; }
       var client = getOrderClient();
       if (!client) { orderError('Die Bestellung ist gerade nicht möglich (keine Verbindung zur Datenbank). Bitte laden Sie die Seite neu.'); return; }
-      cart.items.forEach(function (x) { var p = byId(x.id); if (p) { x.price = p.price; x.cool = !!p.cool; } });   // aktuelle Preise aus der Datenbank
+      cart.items.forEach(function (x) { var p = x.to ? null : byId(x.id); if (p) { x.price = p.price; x.cool = !!p.cool; } });   // aktuelle Preise aus der Datenbank
       cart.save(); render();
       var btn = $('button[type=submit]', co), mode = f.get('lieferart'), pickup = mode === 'abholung' || mode === 'email';
       var done = function () { sending = false; btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy'); };
@@ -595,7 +603,11 @@
           p_postal_code: pickup ? '' : String(f.get('plz') || '').trim(),
           p_city: pickup ? '' : String(f.get('ort') || '').trim(),
           p_terms: !!f.get('agb'),
-          p_items: cart.items.map(function (x) { return { product_id: x.id, quantity: x.qty }; }),
+          p_items: cart.items.map(function (x) {
+            // Gutschein mit freiem Betrag: Betrag und Texte gehen mit, die Datenbank prüft Bereich und Länge
+            return x.to ? { product_id: x.id, quantity: 1, amount_cents: x.amountCents, voucher_to: x.to, voucher_from: x.from, voucher_message: x.message || '' }
+                        : { product_id: x.id, quantity: x.qty };
+          }),
           p_expected_total_cents: guest ? Math.round((cart.subtotal() + cart.shipping()) * 100) : null
         });
       }).then(function (r) {
@@ -614,6 +626,64 @@
     if (!i.checkValidity() || !i.value) { i.setAttribute('aria-invalid', 'true'); i.focus(); toast('Bitte geben Sie eine gültige E-Mail-Adresse ein.', 'bi-exclamation-circle-fill'); return; }
     i.removeAttribute('aria-invalid'); f.reset(); toast('Danke! Bitte bestätigen Sie Ihre Anmeldung per E-Mail (Double-Opt-in).');
   }); });
+
+  /* ---------- Wertgutschein (gutschein.html): Betrag frei, Vorderseite/Innenseite, Für/Von/Nachricht ----------
+     Mindestbetrag und Höchstbetrag müssen zu place_order (schema.sql) passen: 15 bis 500 €, ganze Euro. */
+  var vForm = $('[data-voucher-form]');
+  if (vForm) {
+    var V_MIN = 15, V_MAX = 500;
+    var vAmount = $('[data-v-amount]'), vTo = $('[data-v-to]'), vFrom = $('[data-v-from]'), vMsg = $('[data-v-msg]');
+    var vPrev = { to: $('[data-pv-to]'), from: $('[data-pv-from]'), amount: $('[data-pv-amount]'), msg: $('[data-pv-msg]') };
+    var vDef = { to: vPrev.to.textContent, from: vPrev.from.textContent, msg: vPrev.msg.textContent };
+    var vErrBox = $('[data-v-error]', vForm);
+    var showPage = function (name) {
+      $$('[data-v-tab]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.vTab === name)); });
+      $$('[data-v-page]').forEach(function (p) { p.hidden = p.dataset.vPage !== name; });
+    };
+    $$('[data-v-tab]').forEach(function (b) { b.addEventListener('click', function () { showPage(b.dataset.vTab); }); });
+    var amountOf = function () {   // ganze Euro als Zahl, sonst null
+      var t = vAmount.value.replace(/\s|€/g, '');
+      return /^[0-9]{1,4}$/.test(t) ? parseInt(t, 10) : null;
+    };
+    var preview = function () {
+      var a = amountOf();
+      vPrev.amount.textContent = (a !== null && a >= V_MIN && a <= V_MAX) ? eur(a).replace(',00', '') : '– €';
+      vPrev.to.textContent = vTo.value.trim() || vDef.to;
+      vPrev.from.textContent = vFrom.value.trim() || vDef.from;
+      vPrev.msg.textContent = vMsg.value.trim() || vDef.msg;
+      $('[data-v-count]').textContent = vMsg.value.length;
+    };
+    var fieldErr = function (input, msg) {
+      var box = document.getElementById(input.id + '-err');
+      input.classList.toggle('is-invalid-ai', !!msg); input.setAttribute('aria-invalid', String(!!msg));
+      if (box) { box.hidden = !msg; box.textContent = msg || ''; }
+    };
+    [vAmount, vTo, vFrom, vMsg].forEach(function (i) {
+      i.addEventListener('input', preview);
+      i.addEventListener('focus', function () { showPage('inner'); });   // beim Tippen die Innenseite zeigen
+    });
+    $$('[data-v-preset]').forEach(function (b) { b.addEventListener('click', function () { vAmount.value = b.dataset.vPreset; fieldErr(vAmount, ''); preview(); showPage('inner'); }); });
+    vForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var a = amountOf(), to = vTo.value.trim(), from = vFrom.value.trim(), msg = vMsg.value.trim(), bad = [];
+      var aMsg = a === null ? 'Bitte geben Sie den Betrag in ganzen Euro ein, zum Beispiel 50.' : a < V_MIN ? 'Der Mindestbetrag ist ' + V_MIN + ' €.' : a > V_MAX ? 'Der Höchstbetrag ist ' + V_MAX + ' €.' : '';
+      fieldErr(vAmount, aMsg); if (aMsg) { bad.push([vAmount, aMsg]); }
+      fieldErr(vTo, to ? '' : 'Bitte tragen Sie den Namen der beschenkten Person ein.'); if (!to) { bad.push([vTo, 'Name der beschenkten Person fehlt.']); }
+      fieldErr(vFrom, from ? '' : 'Bitte tragen Sie Ihren Namen ein.'); if (!from) { bad.push([vFrom, 'Ihr Name fehlt.']); }
+      vErrBox.textContent = '';
+      if (bad.length) {
+        vErrBox.appendChild(el('p', 'mb-1 fw-semibold', 'Bitte prüfen Sie Ihre Angaben:'));
+        var ul = el('ul', 'mb-0');
+        bad.forEach(function (b) { var li = el('li'); var l = el('a', '', b[1]); l.href = '#' + b[0].id; l.addEventListener('click', function (ev) { ev.preventDefault(); b[0].focus(); }); li.appendChild(l); ul.appendChild(li); });
+        vErrBox.appendChild(ul); vErrBox.hidden = false; vErrBox.focus(); return;
+      }
+      vErrBox.hidden = true;
+      var key = 'gutschein-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+      var btn = $('button[type=submit]', vForm);
+      addToCart(btn, { id: 'wertgutschein', key: key, name: 'Wertgutschein ' + eur(a).replace(',00', ''), price: a, amountCents: a * 100, img: 'gutschein', cool: false, voucher: true, to: to, from: from, message: msg }, 1);
+    });
+    preview();
+  }
 
   /* ---------- Geschenke: Anlass-Filter ---------- */
   $$('[data-occ]').forEach(function (b) { b.addEventListener('click', function () {

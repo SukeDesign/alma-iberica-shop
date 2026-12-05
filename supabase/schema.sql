@@ -190,9 +190,24 @@ create table if not exists public.order_items (
   order_id         bigint not null references public.orders (id) on delete cascade,
   product_id       text not null references public.products (id) on delete restrict,
   quantity         integer not null check (quantity between 1 and 99),
-  unit_price_cents integer not null check (unit_price_cents >= 0),
-  unique (order_id, product_id)
+  unit_price_cents integer not null check (unit_price_cents >= 0)
 );
+
+-- Nachtrag Wertgutschein mit freiem Betrag (datenmodell.md 4.9): Für, Von, Nachricht je Gutschein.
+-- Mehrere personalisierte Gutscheine je Bestellung sind erlaubt, darum gilt "jedes Produkt einmal
+-- je Bestellung" nur noch für Positionen ohne voucher_to.
+alter table public.order_items add column if not exists voucher_to      text;
+alter table public.order_items add column if not exists voucher_from    text;
+alter table public.order_items add column if not exists voucher_message text;
+alter table public.order_items drop constraint if exists order_items_voucher_len;
+alter table public.order_items add constraint order_items_voucher_len check (
+  length(voucher_to) between 1 and 60 and length(voucher_from) between 1 and 60
+  and coalesce(length(voucher_message), 0) <= 200
+  or (voucher_to is null and voucher_from is null and voucher_message is null)
+);
+alter table public.order_items drop constraint if exists order_items_order_id_product_id_key;
+create unique index if not exists order_items_one_per_product
+  on public.order_items (order_id, product_id) where voucher_to is null;
 
 create table if not exists public.reviews (
   id          bigint generated always as identity primary key,
@@ -249,12 +264,13 @@ create table if not exists public.events (
   has_results boolean
 );
 -- Nachträge, damit die Datei auch bei bestehender Tabelle mehrfach laufen kann:
+-- (Seite gutschein.html ist neu in der Positivliste der Pfade.)
 -- "items" gibt es nicht mehr (purchase trägt keine Artikel, siehe datenmodell.md 4.15);
 -- erlaubt sind nur die echten Seiten des Shops (auch mit GitHub-Pages-Präfix).
 alter table public.events drop column if exists items;
 alter table public.events drop constraint if exists events_path_check;
 alter table public.events add constraint events_path_check check (
-  path ~ '^(/alma-iberica-shop)?/((index|shop|product|cart|checkout|search|gifts|account|terms|privacy|imprint|withdrawal|shipping|faq|contact|accessibility|credits)\.html)?$'
+  path ~ '^(/alma-iberica-shop)?/((index|shop|product|cart|checkout|search|gifts|gutschein|account|terms|privacy|imprint|withdrawal|shipping|faq|contact|accessibility|credits)\.html)?$'
 );
 create index if not exists events_created_at on public.events (created_at);
 create index if not exists events_session on public.events (session_id, created_at);
@@ -524,7 +540,8 @@ declare
   v_street   text := trim(coalesce(p_street, ''));
   v_postal   text := trim(coalesce(p_postal_code, ''));
   v_city     text := trim(coalesce(p_city, ''));
-  v_items    jsonb;    -- [{product_id, qty}] zusammengefasst
+  v_items    jsonb;    -- [{product_id, qty}] zusammengefasst (ohne Gutscheine mit freiem Betrag)
+  v_vouch    jsonb;    -- Wertgutscheine mit freiem Betrag, je Gutschein eine Position
   v_need     jsonb;    -- [{pid, n}] Bestand, der abgebucht wird (bei Sets die Bestandteile)
   v_subtotal bigint;
   v_cool     boolean;
@@ -579,13 +596,37 @@ begin
     raise exception 'menge';
   end if;
 
+  -- Wertgutscheine mit freiem Betrag: Positionen mit amount_cents. Menge 1, ganze Euro von 15 bis 500,
+  -- Für und Von Pflicht (bis 60 Zeichen), Nachricht höchstens 200 Zeichen.
+  select coalesce(jsonb_agg(e), '[]'::jsonb) into v_vouch
+    from jsonb_array_elements(p_items) e
+   where e ? 'amount_cents';
+  if exists (
+    select 1 from jsonb_array_elements(v_vouch) e
+     where not coalesce(
+           (e ->> 'quantity') = '1'
+       and jsonb_typeof(e -> 'amount_cents') = 'number'
+       and case when (e ->> 'amount_cents') ~ '^[0-9]{4,5}$'
+                then (e ->> 'amount_cents')::integer between 1500 and 50000
+                 and (e ->> 'amount_cents')::integer % 100 = 0
+                else false end
+       and jsonb_typeof(e -> 'voucher_to') = 'string'
+       and length(trim(e ->> 'voucher_to')) between 1 and 60
+       and jsonb_typeof(e -> 'voucher_from') = 'string'
+       and length(trim(e ->> 'voucher_from')) between 1 and 60
+       and length(coalesce(e ->> 'voucher_message', '')) <= 200, false)
+  ) then
+    raise exception 'eingabe';
+  end if;
+
   -- gleiche Produkte zusammenfassen, Summe je Produkt höchstens 99
-  select jsonb_agg(jsonb_build_object('product_id', s.product_id, 'qty', s.qty))
+  select coalesce(jsonb_agg(jsonb_build_object('product_id', s.product_id, 'qty', s.qty)), '[]'::jsonb)
     into v_items
     from (
       select e ->> 'product_id' as product_id,
              sum((e ->> 'quantity')::integer)::integer as qty
         from jsonb_array_elements(p_items) e
+       where not (e ? 'amount_cents')
        group by 1
     ) s;
   if exists (
@@ -636,6 +677,14 @@ begin
      <> jsonb_array_length(v_items) then
     raise exception 'nicht_verfuegbar';
   end if;
+  -- freier Betrag gibt es nur bei aktiven Wertgutscheinen
+  if exists (
+    select 1 from jsonb_array_elements(v_vouch) e
+     where not exists (select 1 from public.products p
+                        where p.id = e ->> 'product_id' and p.active and p.is_voucher)
+  ) then
+    raise exception 'nicht_verfuegbar';
+  end if;
   if exists (
     select 1
       from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
@@ -650,6 +699,10 @@ begin
     into v_subtotal
     from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
     join public.products p on p.id = i.product_id;
+  -- dazu die Wertgutscheine mit freiem Betrag (Betrag aus der Prüfung oben)
+  v_subtotal := v_subtotal + coalesce((
+    select sum((e ->> 'amount_cents')::bigint) from jsonb_array_elements(v_vouch) e
+  ), 0);
 
   -- Nur Gutscheine im Warenkorb? Dann gibt es nichts zu versenden.
   select coalesce(bool_or(not p.is_voucher), false)
@@ -714,6 +767,14 @@ begin
   select v_order_id, i.product_id, i.qty, p.price_cents
     from jsonb_to_recordset(v_items) as i(product_id text, qty integer)
     join public.products p on p.id = i.product_id;
+
+  -- Wertgutscheine mit freiem Betrag: je Gutschein eine Position mit Für, Von, Nachricht
+  insert into public.order_items (order_id, product_id, quantity, unit_price_cents,
+                                  voucher_to, voucher_from, voucher_message)
+  select v_order_id, e ->> 'product_id', 1, (e ->> 'amount_cents')::integer,
+         trim(e ->> 'voucher_to'), trim(e ->> 'voucher_from'),
+         nullif(trim(coalesce(e ->> 'voucher_message', '')), '')
+    from jsonb_array_elements(v_vouch) e;
 
   -- 5. Bestand verringern (die Prüfregel stock >= 0 ist das Sicherheitsnetz) --
   update public.products p
@@ -1110,7 +1171,7 @@ begin
     return;
   end if;
   -- nur echte Seiten des Shops (Positivliste, gleiche Regel wie events_path_check)
-  if length(p_path) > 200 or p_path !~ '^(/alma-iberica-shop)?/((index|shop|product|cart|checkout|search|gifts|account|terms|privacy|imprint|withdrawal|shipping|faq|contact|accessibility|credits)\.html)?$' then
+  if length(p_path) > 200 or p_path !~ '^(/alma-iberica-shop)?/((index|shop|product|cart|checkout|search|gifts|gutschein|account|terms|privacy|imprint|withdrawal|shipping|faq|contact|accessibility|credits)\.html)?$' then
     return;
   end if;
 

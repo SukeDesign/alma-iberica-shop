@@ -69,8 +69,13 @@ on conflict (id) do nothing;
 -- Datenbank, damit er nicht im Shop-Raster auftaucht; er wird über die Geschenkseite gekauft.
 -- Voraussetzung: der Nachtrag "is_voucher" in schema.sql ist gelaufen.
 insert into public.products (id, name, brand, is_bundle, is_voucher, active, category_id, region_id, price_cents, amount, unit, stock, reorder_level, cool, description, allergens, bio, trad, badges, rating, rating_count) values
-  ('wertgutschein-25', 'Wertgutschein 25 €', 'Alma Ibérica', false, true, true, 'geschenke', null, 2500, null, null, null, 5, false, 'Als PDF per E-Mail, frei einlösbar', 'keine', false, false, '{}', null, 0)
+  ('wertgutschein-25', 'Wertgutschein 25 €', 'Alma Ibérica', false, true, true, 'geschenke', null, 2500, null, null, null, 5, false, 'Als PDF per E-Mail, frei einlösbar', 'keine', false, false, '{}', null, 0),
+  -- Wertgutschein mit freiem Betrag (ab 15 €, siehe gutschein.html): price_cents = Mindestbetrag,
+  -- der echte Betrag kommt je Position aus place_order (amount_cents).
+  ('wertgutschein', 'Wertgutschein', 'Alma Ibérica', false, true, true, 'geschenke', null, 1500, null, null, null, 5, false, 'Frei wählbarer Betrag ab 15 €, mit persönlicher Nachricht', 'keine', false, false, '{}', null, 0)
 on conflict (id) do nothing;
+-- Der alte Festbetrags-Gutschein wird nicht mehr angeboten (alte Bestellungen bleiben erhalten).
+update public.products set active = false where id = 'wertgutschein-25';
 
 -- Hauptbilder (wie img in build.py); nur setzen, wo noch keins gewählt ist
 update public.products p set img = v.img

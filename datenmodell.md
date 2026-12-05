@@ -217,7 +217,12 @@ Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus de
 | `product_id` | text | Fremdschlüssel → `products.id` (auch Sets), **Löschen verhindern** | `azeite-alentejo` |
 | `quantity` | integer | nur bei `add_to_cart`, `remove_from_cart`; 1 bis 999 (Stück) | `2` |
 | `unit_price_cents` | integer | Pflicht, mindestens 0; **Preis zum Kaufzeitpunkt** | `1190` |
-| – | – | eindeutig: `order_id` + `product_id` (jedes Produkt einmal je Bestellung) | – |
+| `voucher_to` | text | nur bei Wertgutscheinen mit freiem Betrag: Name der beschenkten Person, höchstens 60 Zeichen (erfundene Testdaten im Prototyp) | `Anna Beispiel` |
+| `voucher_from` | text | nur bei Wertgutscheinen: Name der schenkenden Person, höchstens 60 Zeichen | `Max Muster` |
+| `voucher_message` | text | nur bei Wertgutscheinen: kurze persönliche Nachricht, höchstens 200 Zeichen (darf leer sein) | `Alles Gute!` |
+| – | – | eindeutig: `order_id` + `product_id` (jedes Produkt einmal je Bestellung). **Ausnahme Wertgutschein:** Jeder personalisierte Gutschein ist eine eigene Position (`voucher_to` ist gefüllt), davon darf es mehrere je Bestellung geben | – |
+
+**Wertgutschein mit freiem Betrag (Produkt `wertgutschein`):** Der Betrag wird auf der Seite `gutschein.html` frei eingegeben, **ab 15 € bis 500 €, nur ganze Euro**. Weil der Preis sonst immer aus `products` kommt, ist das die **einzige Ausnahme**: Für Produkte mit `is_voucher` darf der Browser je Position `amount_cents` mitschicken, `place_order` prüft den Bereich (1500 bis 50000, durch 100 teilbar) und speichert ihn als `unit_price_cents`. Menge ist dann immer 1. Der Gutschein hat zwei Seiten: Vorderseite (Cover, fest) und Innenseite (Für, Von, Betrag, Nachricht). Alte Bestellungen mit `wertgutschein-25` bleiben gültig, das Produkt wird nicht mehr angeboten (`active = false`).
 
 **Zur Menge (Frage 4):** Eine „Prüfregel“ der Datenbank lehnt Werte außerhalb des erlaubten Bereichs ab. Im Shop kann man heute 1 bis 99 Stück in den Warenkorb legen. Würde die Datenbank nur 1 bis 10 erlauben (so stand es als Beispiel in den Kursfolien), würde sie eine Bestellung mit 12 Stück ablehnen, obwohl der Warenkorb sie zugelassen hat. Beide Grenzen müssen deshalb **übereinstimmen**. Wir nehmen die Grenze des Shops (99). Sie lässt sich später ändern, dann aber an beiden Stellen. Ob genug Ware da ist, prüft zusätzlich der Lagerbestand (siehe 4.10).
 

@@ -144,6 +144,7 @@ meta("cart.html", "Warenkorb" + SUF, "Ihr Warenkorb bei Alma Ibérica – Versan
 meta("checkout.html", "Kasse – Kontakt, Zahlung, Übersicht" + SUF, "Sicher bestellen als Gast: Kontakt & Lieferart, Zahlung per PayPal, Kreditkarte, Vorkasse oder Rechnung.", robots=NOINDEX)
 meta("search.html", "Suche" + SUF, "Suchergebnisse bei Alma Ibérica – nicht gefunden? Wir überprüfen, ob es möglich ist.", robots=NOINDEX)
 meta("gifts.html", "Geschenkkörbe mit iberischen Spezialitäten" + SUF, "Geschenkkörbe und Gutscheine mit portugiesischen & spanischen Feinkost-Spezialitäten für Geburtstag, Weihnachten und Firmen – aus Essen.")
+meta("gutschein.html", "Wertgutschein verschenken – Betrag frei wählen" + SUF, "Wertgutschein von Alma Ibérica ab 15 €: Betrag frei wählen, Namen und persönliche Nachricht eintragen, als PDF per E-Mail oder als Brief.")
 meta("account.html", "Mein Konto – Login, Registrierung, Wunschliste" + SUF, "Anmelden, registrieren oder Wunschliste ansehen.", robots=NOINDEX)
 STATIC = {
  "terms.html": ("Allgemeine Geschäftsbedingungen (AGB)", "AGB"), "privacy.html": ("Datenschutzerklärung", "Datenschutz"),
@@ -191,6 +192,7 @@ def ld_for(f):
         out.append(crumbs([("Start","index.html"),("Shop","shop.html")])); out.append(page("CollectionPage"))
         out.append({"@context":"https://schema.org","@type":"ItemList","name":"Produkte bei Alma Ibérica","itemListElement":[{"@type":"ListItem","position":i+1,"name":p["name"],"url":abs_("product.html") if i == 0 else abs_("shop.html")} for i,p in enumerate(PRODUCTS[:12])]})
     if f == "gifts.html": out.append(crumbs([("Start","index.html"),("Geschenkkörbe","gifts.html")]))
+    if f == "gutschein.html": out.append(crumbs([("Start","index.html"),("Geschenke","gifts.html"),("Wertgutschein","gutschein.html")]))
     if f == "contact.html": out.append(crumbs([("Start","index.html"),("Kontakt","contact.html")])); out.append(page("ContactPage"))
     if f == "shipping.html": out.append(crumbs([("Start","index.html"),("Versand","shipping.html")]))
     if f == "product.html":
@@ -376,7 +378,7 @@ def write_seo_files():
     import datetime
     b = BRAND["base_url"]; today = datetime.date.today().isoformat()
     pages = [f for f in PAGES if PAGES[f]["robots"] != NOINDEX]
-    prio = {"index.html": "1.0", "shop.html": "0.9", "product.html": "0.8", "gifts.html": "0.7", "faq.html": "0.6", "contact.html": "0.6", "shipping.html": "0.6"}
+    prio = {"index.html": "1.0", "shop.html": "0.9", "product.html": "0.8", "gifts.html": "0.7", "gutschein.html": "0.6", "faq.html": "0.6", "contact.html": "0.6", "shipping.html": "0.6"}
     urls = "".join(f"  <url><loc>{b}/{'' if f == 'index.html' else f}</loc><lastmod>{today}</lastmod><priority>{prio.get(f, '0.3')}</priority></url>\n" for f in pages)
     open(P("sitemap.xml"), "w", encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
     ai_bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended"]
@@ -403,6 +405,7 @@ def write_seo_files():
 - [Startseite]({b}/): Überblick und Bestseller
 - [Alle Produkte]({b}/shop.html): Sortiment mit Filtern
 - [Geschenkkörbe]({b}/gifts.html)
+- [Wertgutschein ab 15 €]({b}/gutschein.html)
 - [Versand & Click & Collect]({b}/shipping.html)
 - [Häufige Fragen]({b}/faq.html)
 - [Kontakt & Anfahrt]({b}/contact.html)

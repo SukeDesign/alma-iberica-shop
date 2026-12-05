@@ -1,0 +1,78 @@
+<main id="main">
+  <div class="container pt-3 pb-5">
+    <nav aria-label="Brotkrümelnavigation"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.html">Start</a></li><li class="breadcrumb-item"><a href="gifts.html">Geschenke</a></li><li class="breadcrumb-item active" aria-current="page">Wertgutschein</li></ol></nav>
+    <article data-voucher>
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-7">
+          <div class="btn-group mb-3" role="group" aria-label="Seite des Gutscheins anzeigen">
+            <button type="button" class="btn btn-outline-primary" aria-pressed="true" data-v-tab="cover">Vorderseite</button>
+            <button type="button" class="btn btn-outline-primary" aria-pressed="false" data-v-tab="inner">Innenseite</button>
+          </div>
+          <div class="voucher-stage">
+            <div class="voucher-page" data-v-page="cover">
+              <img src="assets/img/gutschein.webp?v=1" alt="Vorderseite des Wertgutscheins von Alma Ibérica: weinrote Karte mit Azulejo-Muster, daneben Olivenzweig, Käse und Olivenöl" width="800" height="600" fetchpriority="high" decoding="async">
+              <span class="ai-badge">KI-generiert</span>
+            </div>
+            <div class="voucher-page voucher-inner ai-pattern" data-v-page="inner" hidden role="group" aria-label="Innenseite des Gutscheins, Vorschau Ihrer Eingaben">
+              <p class="ai-eyebrow mb-3">Alma Ibérica · Wertgutschein</p>
+              <p class="voucher-line mb-1">Für</p>
+              <p class="voucher-name" data-pv-to lang="und">Name der beschenkten Person</p>
+              <p class="voucher-amount price" data-pv-amount>50 €</p>
+              <p class="voucher-msg" data-pv-msg>Hier erscheint Ihre persönliche Nachricht.</p>
+              <p class="voucher-line mt-auto mb-1">Von</p>
+              <p class="voucher-name mb-0" data-pv-from lang="und">Ihr Name</p>
+            </div>
+          </div>
+          <p class="small mt-2 mb-0">Die Innenseite ist eine Vorschau Ihrer Eingaben. Bild der Vorderseite: KI-generiert (siehe <a href="credits.html">Bildnachweis</a>).</p>
+        </div>
+
+        <div class="col-lg-5">
+          <p class="p-brand mb-1">Alma Ibérica</p>
+          <h1 class="h2">Wertgutschein</h1>
+          <p class="pdp-price price mb-1">ab 15,00 €</p>
+          <p class="small">Betrag frei wählbar bis 500 € · inkl. MwSt. · frei einlösbar im gesamten Shop</p>
+
+          <form class="buy-box" method="dialog" data-voucher-form novalidate>
+            <div class="alert alert-danger" role="alert" tabindex="-1" data-v-error hidden></div>
+
+            <fieldset class="mb-3"><legend class="h6 text-dark">Betrag</legend>
+              <div class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Betrag schnell wählen">
+                <button type="button" class="btn btn-outline-primary" data-v-preset="15">15 €</button>
+                <button type="button" class="btn btn-outline-primary" data-v-preset="25">25 €</button>
+                <button type="button" class="btn btn-outline-primary" data-v-preset="50">50 €</button>
+                <button type="button" class="btn btn-outline-primary" data-v-preset="100">100 €</button>
+              </div>
+              <label class="form-label" for="v-amount">Betrag in € <span class="req" aria-hidden="true">*</span></label>
+              <div class="input-group">
+                <input class="form-control" id="v-amount" name="betrag" type="text" inputmode="numeric" autocomplete="off" value="50" required aria-describedby="v-amount-hint v-amount-err" data-v-amount>
+                <span class="input-group-text" aria-hidden="true">€</span>
+              </div>
+              <div class="form-text" id="v-amount-hint">Ganze Euro, mindestens 15 €, höchstens 500 €.</div>
+              <div class="small fw-semibold text-danger" id="v-amount-err" hidden></div>
+            </fieldset>
+
+            <div class="mb-3">
+              <label class="form-label" for="v-to">Für wen? (Name der beschenkten Person) <span class="req" aria-hidden="true">*</span></label>
+              <input class="form-control" id="v-to" name="fuer" type="text" maxlength="60" autocomplete="off" required aria-describedby="v-to-err" data-v-to>
+              <div class="small fw-semibold text-danger" id="v-to-err" hidden></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="v-from">Von wem? (Ihr Name) <span class="req" aria-hidden="true">*</span></label>
+              <input class="form-control" id="v-from" name="von" type="text" maxlength="60" autocomplete="off" required aria-describedby="v-from-err" data-v-from>
+              <div class="small fw-semibold text-danger" id="v-from-err" hidden></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="v-msg">Persönliche Nachricht (optional)</label>
+              <textarea class="form-control" id="v-msg" name="nachricht" rows="3" maxlength="200" aria-describedby="v-msg-count" data-v-msg></textarea>
+              <div class="form-text" id="v-msg-count"><span data-v-count>0</span> von 200 Zeichen</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mb-3"><i class="bi bi-bag-plus" aria-hidden="true"></i> <span class="btn-label">In den Warenkorb</span></button>
+            <p class="small mb-0"><i class="bi bi-envelope" aria-hidden="true"></i> Zustellung als PDF per E-Mail (kostenlos) oder als Brief per Post (Porto {{letter_cost_de}} €). Mehr zu <a href="shipping.html">Versand</a>.</p>
+          </form>
+          <ul class="list-unstyled mt-3 small"><li><i class="bi bi-shield-lock" aria-hidden="true"></i> Bitte nur erfundene Testdaten eintragen (Prototyp, keine echte Zahlung).</li></ul>
+        </div>
+      </div>
+    </article>
+  </div>
+</main>

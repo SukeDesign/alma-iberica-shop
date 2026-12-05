@@ -16,6 +16,7 @@
 - [Startseite](https://sukedesign.github.io/alma-iberica-shop/): Überblick und Bestseller
 - [Alle Produkte](https://sukedesign.github.io/alma-iberica-shop/shop.html): Sortiment mit Filtern
 - [Geschenkkörbe](https://sukedesign.github.io/alma-iberica-shop/gifts.html)
+- [Wertgutschein ab 15 €](https://sukedesign.github.io/alma-iberica-shop/gutschein.html)
 - [Versand & Click & Collect](https://sukedesign.github.io/alma-iberica-shop/shipping.html)
 - [Häufige Fragen](https://sukedesign.github.io/alma-iberica-shop/faq.html)
 - [Kontakt & Anfahrt](https://sukedesign.github.io/alma-iberica-shop/contact.html)
