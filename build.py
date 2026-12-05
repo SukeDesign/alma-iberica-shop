@@ -34,8 +34,12 @@ BRAND = {
     "free_ship": "69",      # Gratis-Versand ab (EUR)
     "ship_cost": "5.90",    # Standardversand
     "cool_cost": "4.90",    # Kühlversand-Aufschlag
-    "letter_cost": "1.90",  # Briefporto, wenn nur Gutscheine per Post kommen (muss zu place_order passen)
-    "letter_cost_de": "1,90",  # dasselbe mit Komma für Texte
+    # Brief per Post (nur Gutscheine im Warenkorb) = Porto + Karte + Druck + Umschlag.
+    # Porto: Standardbrief Deutsche Post (Stand Dez. 2026: 0,95 €; ab 01.01.2027 laut Ankündigung 1,15 €).
+    # Karte, Druck, Umschlag: Richtwerte (geschätzt, keine Druckerei-Angebote). Summe muss zu place_order passen.
+    "letter_cost": "1.95",  # Gesamtpreis Brief (EUR), = c_letter_cents in supabase/schema.sql
+    "letter_cost_de": "1,95",  # dasselbe mit Komma für Texte
+    "letter_detail_de": "Porto 0,95 € plus Karte, Druck und Umschlag (zusammen 1,95 €)",
 }
 BATCH = 8  # Produkte pro "Mehr laden"
 
@@ -331,7 +335,7 @@ def static_body(f):
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
 <div class="table-responsive"><table class="table table-stack align-middle"><caption class="visually-hidden">Versandkosten nach Zone</caption><thead><tr><th scope="col">Zone</th><th scope="col">Lieferzeit</th><th scope="col">Kosten</th></tr></thead><tbody>
 <tr><th scope="row">Deutschland</th><td data-label="Lieferzeit">2–4 Werktage</td><td data-label="Kosten">{BRAND["ship_cost"].replace(".", ",")} € · frei ab {BRAND["free_ship"]} €</td></tr>
-<tr><th scope="row">Wertgutschein (nur Gutscheine im Warenkorb)</th><td data-label="Lieferzeit">per E-Mail sofort, per Post 2–4 Werktage</td><td data-label="Kosten">E-Mail (PDF zum Selbstausdrucken) kostenlos · Brief {BRAND["letter_cost_de"]} €</td></tr>
+<tr><th scope="row">Wertgutschein (nur Gutscheine im Warenkorb)</th><td data-label="Lieferzeit">per E-Mail sofort, per Post 2–4 Werktage</td><td data-label="Kosten">E-Mail (PDF zum Selbstausdrucken) kostenlos · Brief {BRAND["letter_cost_de"]} € (Porto 0,95 € + Karte 0,60 € + Druck 0,30 € + Umschlag 0,10 €, Richtwerte)</td></tr>
 <tr><th scope="row">Kühlversand (Aufschlag)</th><td data-label="Lieferzeit">1–2 Werktage</td><td data-label="Kosten">+{BRAND["cool_cost"].replace(".", ",")} €</td></tr>
 <tr><th scope="row">[EU-Länder]</th><td data-label="Lieferzeit">[x–y Werktage]</td><td data-label="Kosten">[Preis]</td></tr></tbody></table></div>
 <h2 class="h4 mt-4" id="pickup">Click &amp; Collect</h2><p>Bestellen Sie online und holen Sie Ihre Ware in {BRAND["pickup"]} ab. Kühlware bleibt bis zur Abholung gekühlt.</p>'''

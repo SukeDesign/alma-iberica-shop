@@ -157,7 +157,7 @@
     $$('[data-checkout-cta]').forEach(function (x) { x.classList.toggle('disabled', !cart.items.length); x.setAttribute('aria-disabled', String(!cart.items.length)); });
     var rest = Math.max(0, CFG.free - sub);
     $$('[data-free-ship-text]').forEach(function (x) {
-      x.textContent = !physical ? (cart.mode === 'email' ? 'Der Gutschein kommt kostenlos per E-Mail.' : 'Gutschein per Post: nur das Briefporto fällt an.') : cart.mode === 'abholung' ? 'Bei Abholung fallen keine Versandkosten an.' : (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Versand' : 'Sie erhalten kostenlosen Versand!');
+      x.textContent = !physical ? (cart.mode === 'email' ? 'Der Gutschein kommt kostenlos per E-Mail.' : 'Gutschein per Post: nur die Brief-Kosten fallen an (Porto, Karte, Druck, Umschlag).') : cart.mode === 'abholung' ? 'Bei Abholung fallen keine Versandkosten an.' : (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Versand' : 'Sie erhalten kostenlosen Versand!');
     });
     $$('[data-free-ship-bar]').forEach(function (x) { x.value = Math.min(100, Math.round(sub / CFG.free * 100)); });
     $$('[data-delivery]').forEach(function (r) { r.checked = (r.value === cart.mode); });

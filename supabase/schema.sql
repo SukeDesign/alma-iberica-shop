@@ -528,7 +528,7 @@ declare
   c_free_ship_cents constant integer := 6900;  -- ab hier kostenlos (Warenwert nach Rabatt)
   c_ship_cents      constant integer := 590;
   c_cool_cents      constant integer := 490;   -- Kühlaufschlag, auch bei Gratisversand
-  c_letter_cents    constant integer := 190;   -- Briefporto, wenn nur Gutscheine per Post kommen
+  c_letter_cents    constant integer := 195;   -- Brief per Post (Porto 95 + Karte 60 + Druck 30 + Umschlag 10 Cent), wenn nur Gutscheine
   -- Grenzen gegen Missbrauch (siehe datenmodell.md 4.10a)
   c_max_positions   constant integer := 30;
   c_max_per_email_h constant integer := 3;     -- Bestellungen je E-Mail und Stunde
@@ -736,7 +736,7 @@ begin
   if p_delivery_mode = 'abholung' then
     v_shipping := 0;
   elsif not v_physical then
-    -- nur Gutscheine: per E-Mail kostenlos, per Post (Brief) das Briefporto
+    -- nur Gutscheine: per E-Mail kostenlos, per Post (Brief) die Brief-Kosten
     v_shipping := case when p_delivery_mode = 'versand' then c_letter_cents else 0 end;
   else
     v_shipping := case when v_subtotal - v_discount >= c_free_ship_cents then 0 else c_ship_cents end
