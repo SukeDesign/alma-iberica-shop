@@ -668,12 +668,21 @@
       clear(pane);
       // Niedrigster Bestand zuerst, bei gleichem Bestand alphabetisch
       var rows = r.data.slice().sort(function (a, b) { return a.stock - b.stock || String(a.name).localeCompare(b.name, 'de'); });
-      var low = rows.filter(function (p) { return p.stock <= p.reorder_level; }).length;
-      pane.appendChild(h('p', { text: low ? low + ' Produkte haben den Meldebestand erreicht oder unterschritten und stehen oben.' : 'Nichts nachzubestellen: Alle Bestände liegen über dem Meldebestand.' }));
+      // Stufen: niedrig (≤ Meldebestand), Überbestand (> HIGH_STOCK Stück), sonst ausreichend
+      var HIGH_STOCK = 50;
+      var level = function (p) {
+        if (p.stock <= p.reorder_level) { return 'niedrig'; }
+        return p.stock > HIGH_STOCK ? 'Überbestand' : 'ausreichend';
+      };
+      var low = rows.filter(function (p) { return level(p) === 'niedrig'; }).length;
+      var high = rows.filter(function (p) { return level(p) === 'Überbestand'; }).length;
+      pane.appendChild(h('p', { text: (low ? low + ' Produkte haben den Meldebestand erreicht oder unterschritten (niedrig) und stehen oben.' : 'Nichts nachzubestellen: Kein Bestand ist niedrig.') +
+        (high ? ' ' + high + (high === 1 ? ' Produkt hat' : ' Produkte haben') + ' Überbestand.' : '') }));
+      pane.appendChild(h('p', { class: 'small', style: 'max-width:none', text: 'Hinweis: niedrig = Bestand höchstens so hoch wie der Meldebestand; ausreichend = darüber; Überbestand = mehr als ' + HIGH_STOCK + ' Stück.' }));
       pane.appendChild(h('p', { class: 'small', style: 'max-width:none', text: 'Änderung buchen: positive Zahl = Wareneingang (z. B. 12), negative Zahl = Korrektur (z. B. −2 bei Bruch). Verkäufe und Stornos bucht der Shop selbst.' }));
       pane.appendChild(table('Bestand', ['Produkt', 'Bestand', 'Meldebestand', 'Hinweis', 'Änderung', 'Aktion'], rows.map(function (p) {
-        var isLow = p.stock <= p.reorder_level;
-        var n = h('input', { class: 'form-control', type: 'number', step: '1', min: '-100000', max: '100000', inputmode: 'numeric', 'aria-label': 'Änderung Bestand ' + p.name });
+        var lv = level(p);
+        var n =h('input', { class: 'form-control', type: 'number', step: '1', min: '-100000', max: '100000', inputmode: 'numeric', 'aria-label': 'Änderung Bestand ' + p.name });
         var b = btn('Buchen');
         b.addEventListener('click', function () {
           var v = Number(n.value);
@@ -688,7 +697,7 @@
           });
         });
         return [h('span', {}, [p.name, p.active ? null : h('small', { class: 'text-muted', text: ' (inaktiv)' })]), String(p.stock), String(p.reorder_level),
-          isLow ? h('strong', { text: 'nachbestellen' }) : 'ausreichend', n, b];
+          lv === 'ausreichend' ? lv : h('strong', { text: lv === 'niedrig' ? 'niedrig (nachbestellen)' : 'Überbestand' }), n, b];
       })));
     });
   }
