@@ -34,6 +34,7 @@
   --surface: rgba(90, 101, 112, .07);
   --c-vinho-dark: #6E171C;   /* Vinho ~10 % dunkler (Hover) */
   --c-vinho-tint:   #F8ECEC;   /* Badge-/Hintergrund-Tönung */
+  --c-azulejo-text: #1F6B7A;  /* Azulejo abgedunkelt für Text auf Weiß (ca. 5,9:1; das Original hat nur 2,3:1) */
   --c-laranja-badge: #C4301B;  /* Laranja abgedunkelt: weißer Text erreicht 5,5:1 (Original nur 3,3:1) */
   --c-gold:  #e8c43c;          /* Sterne (Achtung: nur ca. 1,6:1 Kontrast auf Weiß) */
   --c-ok:    #1E6B3A;          /* Verfügbar */
@@ -123,6 +124,11 @@ img { max-width: 100%; height: auto; }
 /* ---------- Badges ---------- */
 .badge { font-size: .6875rem; font-weight: 700; letter-spacing: .02em; border-radius: 6px; padding: .35em .6em; }
 .badge-promo, .badge-bestseller { background: var(--c-laranja-badge); color: var(--c-white); }
+.guest-customer { color: var(--c-azulejo-text); font-weight: 600; }  /* Admin: Gastbestellung (nicht registriert) */
+.order-cancelled td:nth-child(-n+5) { text-decoration: line-through; }  /* Admin: stornierte Bestellung (Nr. bis Summe) */
+/* Gast-Zelle: Strich am blauen Text selbst zeichnen, damit die Linie ebenfalls blau ist */
+.order-cancelled td:has(.guest-customer) { text-decoration: none; }
+.order-cancelled .guest-customer { text-decoration: line-through; }
 .badge-new { background: var(--c-azulejo); color: var(--c-ink); }
 .badge-cool, .badge-import { background: var(--c-ink); color: var(--c-white); }
 .badge-tint { background: var(--c-vinho-tint); color: var(--c-vinho-dark); }

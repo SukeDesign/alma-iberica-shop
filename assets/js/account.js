@@ -254,7 +254,7 @@
   var DELIVERY = { versand: 'Versand', abholung: 'Abholung', email: 'E-Mail (Gutschein)' };
 
   /* Bestelldetails: Modal mit Positionen (Rechte regelt order_items_read: eigene Bestellung oder Recht "bestellungen") */
-  var ORDER_COLS = 'id,status,delivery_mode,email,first_name,last_name,street,postal_code,city,subtotal_cents,discount_percent,discount_cents,shipping_cents,total_cents,created_at';
+  var ORDER_COLS = 'id,customer_id,status,delivery_mode,email,first_name,last_name,street,postal_code,city,subtotal_cents,discount_percent,discount_cents,shipping_cents,total_cents,created_at';
 
   function productName(map, id) {
     if (map[id]) { return map[id]; }
@@ -483,7 +483,7 @@
         clear(pane);
         if (!r.data.length) { pane.appendChild(h('p', { text: 'Noch keine Bestellungen.' })); return; }
         var stati = Object.keys(ORDER_STATUS).map(function (k) { return [k, ORDER_STATUS[k]]; });
-        pane.appendChild(table('Bestellungen', ['Nr.', 'Datum', 'Kunde', 'Lieferart', 'Summe', 'Details', 'Status', 'Aktion'], r.data.map(function (o) {
+        var ordersTbl = table('Bestellungen', ['Nr.', 'Datum', 'Kunde / Gast', 'Lieferart', 'Summe', 'Details', 'Status', 'Aktion'], r.data.map(function (o) {
           var st = select('Status der Bestellung ' + o.id, stati, o.status);
           var d = btn('Details');
           d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
@@ -499,13 +499,27 @@
               busy(b, false);
               done(x, 'Bestellung #' + onr(o.id) + ' ist jetzt „' + ORDER_STATUS[st.value] + '“.' + (st.value === 'storniert' ? ' Der Bestand wurde zurückgebucht.' : ''), function () {
                 o.status = st.value;
+                var row = b.closest('tr'); if (row) { row.classList.toggle('order-cancelled', o.status === 'storniert'); }
                 if (can('bestand')) { adminStock(); }
                 if (can('admin')) { adminLog(); }
               });
             });
           });
-          return ['#' + onr(o.id), date(o.created_at), o.first_name + ' ' + o.last_name + ' (' + o.email + ')', DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
-        })));
+          var who = o.first_name + ' ' + o.last_name + ' (' + o.email + ')';
+          // Gast = ohne Konto (customer_id leer): Name in Azulejo-Blau, dazu Text für alle, die Farben nicht sehen
+          var cust = o.customer_id ? who : h('span', { class: 'guest-customer' }, [who]);
+          return ['#' + onr(o.id), date(o.created_at), cust, DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
+        }));
+        // Stornierte Bestellungen: Nr., Datum, Kunde, Lieferart und Summe durchgestrichen (siehe CSS)
+        ordersTbl.querySelectorAll('tbody tr').forEach(function (tr, i) {
+          if (r.data[i].status === 'storniert') { tr.classList.add('order-cancelled'); }
+        });
+        // Spaltenkopf: „Gast“ im selben Azulejo-Blau wie die Gast-Zeilen
+        var th = ordersTbl.querySelectorAll('thead th')[2];
+        th.textContent = '';
+        th.appendChild(document.createTextNode('Kunde / '));
+        th.appendChild(h('span', { class: 'guest-customer', text: 'Gast' }));
+        pane.appendChild(ordersTbl);
       });
   }
 
