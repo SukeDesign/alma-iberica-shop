@@ -272,7 +272,7 @@
     modal.show();
 
     Promise.all([
-      client.from('order_items').select('product_id,quantity,unit_price_cents').eq('order_id', o.id).order('id'),
+      client.from('order_items').select('product_id,quantity,unit_price_cents,voucher_to,voucher_from,voucher_message').eq('order_id', o.id).order('id'),
       client.from('products').select('id,name')
     ]).then(function (res) {
       clear(body);
@@ -298,6 +298,15 @@
         body.appendChild(table('Bestellte Artikel', ['Artikel', 'Menge', 'Einzelpreis', 'Summe'], items.map(function (i) {
           return [productName(names, i.product_id), String(i.quantity), eur(i.unit_price_cents), eur(i.unit_price_cents * i.quantity)];
         })));
+        // Wertgutscheine mit freiem Betrag: Für, Von und Nachricht (damit der Gutschein erstellt werden kann)
+        items.filter(function (i) { return i.voucher_to; }).forEach(function (i, n) {
+          var box = h('section', { class: 'border rounded p-3 mb-3' });
+          box.appendChild(h('h3', { class: 'h6', text: 'Gutschein ' + (n + 1) + ': ' + eur(i.unit_price_cents) }));
+          var vd = h('dl', { class: 'row mb-0' });
+          function vrow(k, v) { vd.appendChild(h('dt', { class: 'col-sm-4', text: k })); vd.appendChild(h('dd', { class: 'col-sm-8 mb-1', text: v })); }
+          vrow('Für', i.voucher_to); vrow('Von', i.voucher_from); vrow('Nachricht', i.voucher_message || '(keine)');
+          box.appendChild(vd); body.appendChild(box);
+        });
       }
 
       var sums = h('dl', { class: 'row mb-0' });
