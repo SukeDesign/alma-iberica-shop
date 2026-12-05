@@ -570,7 +570,7 @@
     };
     var showDone = function (data) {
       co.hidden = true; var ok = $('[data-success]'), info = $('[data-order-info]', ok);
-      if (info && data) { info.textContent = 'Vielen Dank! Ihre Bestellung Nr. ' + data.order_id + ' (Summe ' + eur(data.total_cents / 100) + ') wurde gespeichert. Das ist ein Prototyp: Es wurde keine Zahlung ausgelöst und nichts versendet.'; }
+      if (info && data) { info.textContent = 'Vielen Dank! Ihre Bestellung Nr. ' + String(data.order_id).padStart(5, '0') + ' (Summe ' + eur(data.total_cents / 100) + ') wurde gespeichert. Das ist ein Prototyp: Es wurde keine Zahlung ausgelöst und nichts versendet.'; }
       ok.hidden = false; ok.tabIndex = -1; ok.focus(); cart.clear();
     };
     co.addEventListener('submit', function (e) {

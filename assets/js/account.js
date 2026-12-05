@@ -56,6 +56,7 @@
     return e;
   }
   function eur(cents) { return (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
+  function onr(id) { return String(id).padStart(5, '0'); } // Bestellnummer mit führenden Nullen (sortiert auch als Text richtig)
   function date(s) { return new Date(s).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
   function day(s) { return new Date(s).toLocaleDateString('de-DE'); }
   function clear(n) { n.textContent = ''; }
@@ -263,7 +264,7 @@
 
   function showOrder(o, opener, withCustomer) {
     var modalEl = $('#order-modal'), body = $('#order-modal-body');
-    $('#order-modal-title').textContent = 'Bestellung #' + o.id;
+    $('#order-modal-title').textContent = 'Bestellung #' + onr(o.id);
     clear(body);
     body.appendChild(h('p', { text: 'Wird geladen …' }));
     var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -332,7 +333,7 @@
           var d = btn('Details');
           d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
           d.addEventListener('click', function () { showOrder(o, d, false); });
-          return ['#' + o.id, date(o.created_at), DELIVERY[o.delivery_mode] || o.delivery_mode, eur(o.total_cents), ORDER_STATUS[o.status] || o.status, d];
+          return ['#' + onr(o.id), date(o.created_at), DELIVERY[o.delivery_mode] || o.delivery_mode, eur(o.total_cents), ORDER_STATUS[o.status] || o.status, d];
         })));
       });
   }
@@ -496,14 +497,14 @@
               : client.from('orders').update({ status: st.value }).eq('id', o.id).select('id');
             req.then(function (x) {
               busy(b, false);
-              done(x, 'Bestellung #' + o.id + ' ist jetzt „' + ORDER_STATUS[st.value] + '“.' + (st.value === 'storniert' ? ' Der Bestand wurde zurückgebucht.' : ''), function () {
+              done(x, 'Bestellung #' + onr(o.id) + ' ist jetzt „' + ORDER_STATUS[st.value] + '“.' + (st.value === 'storniert' ? ' Der Bestand wurde zurückgebucht.' : ''), function () {
                 o.status = st.value;
                 if (can('bestand')) { adminStock(); }
                 if (can('admin')) { adminLog(); }
               });
             });
           });
-          return ['#' + o.id, date(o.created_at), o.first_name + ' ' + o.last_name + ' (' + o.email + ')', DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
+          return ['#' + onr(o.id), date(o.created_at), o.first_name + ' ' + o.last_name + ' (' + o.email + ')', DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
         })));
       });
   }

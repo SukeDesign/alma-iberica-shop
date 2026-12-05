@@ -40,7 +40,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Versandwerte in einer Tabelle | **später** | bleiben vorerst in `build.py` |
 | Gäste | Daten werden gespeichert und für die Steuererklärung aufbewahrt | `orders`, siehe Abschnitt 11 |
 | Wie bestellt ein Gast, ohne dass Tabellen offen sind? | **Nur über die Funktion `place_order`**; Besucher bekommen kein Schreibrecht auf Tabellen. Missbrauchsschutz durch Limits (4.10a) | `orders.subtotal_cents`, `orders.terms_accepted_at`; Funktionen `place_order`, `admin_cancel_order` |
-| Bestellnummer | fortlaufend **ab 1** | `orders.id` startet bei 1 |
+| Bestellnummer | fortlaufend **ab 1**, Anzeige 5-stellig mit führenden Nullen (`#00012`) | `orders.id` startet bei 1; nur die Anzeige füllt mit Nullen auf |
 | CMS | noch offen, wahrscheinlich Winter CMS oder WordPress | siehe Abschnitt 7 |
 | Mitarbeiter | **Dritte Rolle `mitarbeiter`** mit einzeln vergebenen Rechten. Die Person registriert sich normal, der Admin macht das Konto in der Verwaltung zum Mitarbeiter (kein geheimer Schlüssel nötig). Admins werden nur im SQL Editor ernannt | `profiles.role`, Tabelle `staff_permissions` (4.13), Funktion `admin_set_staff` |
 | Wer hat was geändert? | **Änderungsprotokoll** für alle Änderungen von Admins und Mitarbeitern; nur der Admin liest es | Tabelle `audit_log` (4.14) |
