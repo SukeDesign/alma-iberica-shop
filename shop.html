@@ -157,7 +157,7 @@
     <div class="collapse show" id="filterBar">
       <form class="filter-bar mb-4" data-filter-form aria-label="Produktfilter">
         <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Kategorie<span class="filter-n" data-filter-n></span></button>
-          <div class="dropdown-menu filter-menu">
+          <div class="dropdown-menu filter-menu filter-menu--cols">
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-wine" name="kat" value="wein"><label for="cat-wine">Wein</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-bacalhau" name="kat" value="bacalhau"><label for="cat-bacalhau">Bacalhau</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-oil" name="kat" value="oel"><label for="cat-oil">Olivenöl</label></div>
@@ -177,7 +177,8 @@
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="m-4" name="marke" value="Dehesa Real"><label for="m-4">Dehesa Real</label></div>
           </div></div>
         <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Region<span class="filter-n" data-filter-n></span></button>
-          <div class="dropdown-menu filter-menu">
+          <div class="dropdown-menu filter-menu filter-menu--regions">
+            <div class="filter-col">
             <p class="filter-group">Portugal</p>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-alentejo" name="region" value="alentejo"><label for="r-alentejo">Alentejo</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-douro" name="region" value="douro"><label for="r-douro">Douro</label></div>
@@ -186,11 +187,14 @@
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-lisboa" name="region" value="lisboa"><label for="r-lisboa">Lisboa</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-porto" name="region" value="porto"><label for="r-porto">Porto</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-azores" name="region" value="azoren"><label for="r-azores">Azoren</label></div>
-            <p class="filter-group mt-3">Spanien</p>
+            </div>
+            <div class="filter-col">
+            <p class="filter-group">Spanien</p>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-rioja" name="region" value="rioja"><label for="r-rioja">Rioja</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-andalusia" name="region" value="andalusien"><label for="r-andalusia">Andalusien</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-catalonia" name="region" value="katalonien"><label for="r-catalonia">Katalonien</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-castile" name="region" value="kastilien"><label for="r-castile">Kastilien-La Mancha</label></div>
+            </div>
           </div></div>
         <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Preis<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu">

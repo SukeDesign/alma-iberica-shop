@@ -315,6 +315,11 @@ img { max-width: 100%; height: auto; }
 .filter-n:not(:empty) { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .35rem; margin-left: .15rem; border-radius: 999px; background: var(--c-vinho); color: var(--c-white); font-size: .75rem; }
 .filter-menu { min-width: 16rem; max-height: 60vh; overflow-y: auto; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--ai-radius-card); box-shadow: 0 12px 32px rgba(22, 24, 29, .14); }
 .filter-menu p { max-width: 30ch; }
+/* Breite Menüs: Kategorie in 2 Spalten, Region Portugal | Spanien nebeneinander */
+.filter-menu--cols, .filter-menu--regions { min-width: min(34rem, calc(100vw - 2rem)); }
+.filter-menu--cols.show { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+.filter-menu--regions.show { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.5rem; align-items: start; }
+@media (max-width: 575.98px) { .filter-menu--cols.show, .filter-menu--regions.show { grid-template-columns: 1fr; } }
 .filter-group { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--c-vinho); margin-bottom: .25rem; }
 .filter-reset { margin-left: auto; color: var(--c-vinho); font-weight: 600; }
 @media (max-width: 575.98px) {
