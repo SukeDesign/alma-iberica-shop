@@ -137,7 +137,7 @@
     c.removeAttribute('hidden'); c.dataset.id = p.id; c.dataset.rating = p.rating == null ? '0' : String(p.rating);
     $$('a[href^="product.html"]', c).forEach(function (a) { a.href = 'product.html?id=' + encodeURIComponent(p.id); });
     var w = $('[data-wish]', c);
-    if (w) { w.dataset.wish = p.id; w.setAttribute('aria-pressed', 'false'); w.setAttribute('aria-label', p.name + ' zur Wunschliste hinzufügen'); var wi = $('i', w); if (wi) { wi.className = 'bi bi-heart'; } }
+    if (w) { w.dataset.wish = p.id; w.setAttribute('aria-pressed', 'false'); w.setAttribute('aria-label', p.name + ' zu Meine Lieblinge hinzufügen'); var wi = $('i', w); if (wi) { wi.className = 'bi bi-heart'; } }
     fillBadges($('.p-badges', c), p);
     var st = $('.stars', c); if (st) { st.parentNode.replaceChild(starsNode(p.rating), st); }
     setText(c, '.rating-count', '(' + p.ratingCount + ')');

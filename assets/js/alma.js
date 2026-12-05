@@ -1,7 +1,7 @@
 /* =========================================================================
    ALMA IBÉRICA ONLINE SHOP – alma.js (Vanilla JS, kein jQuery)
    Module: Warenkorb, Toast, Sticky-Header, Mega-Menü, Suche, Filter, Quick-View,
-   Mengen-Stepper, Wunschliste, Galerie, Checkout, Cookie-Consent.
+   Mengen-Stepper, Meine Lieblinge, Galerie, Checkout, Cookie-Consent.
    KONFIG: Versandwerte kommen aus <body data-free-ship / data-ship-cost / data-cool-cost>.
    MIGRATION: Das Objekt "cart" ist die Schnittstelle zum echten Shopsystem
    (Shopware Store-API / Shopify Cart-API / WooCommerce Store-API).
@@ -218,7 +218,7 @@
     if (t.matches('[data-delivery]')) { cart.mode = t.value; cart.save(); render(); }
   });
 
-  /* ---------- Wunschliste ---------- */
+  /* ---------- Meine Lieblinge ---------- */
   // Je Konto getrennt (nur im Browser): Gäste 'ai_wish', angemeldete 'ai_wish_<Konto-ID>'.
   // Die Konto-ID steht in der Supabase-Sitzung (ai_auth, siehe account.js).
   function wishKey() {
@@ -240,15 +240,15 @@
     $$('[data-wish]').forEach(function (b) {
       var on = wishes.indexOf(b.dataset.wish) > -1; b.setAttribute('aria-pressed', String(on));
       var p = byId(b.dataset.wish); var nm = p ? p.name + ' ' : '';
-      b.setAttribute('aria-label', nm + (on ? (nm ? 'von der Wunschliste entfernen' : 'Von der Wunschliste entfernen') : (nm ? 'zur Wunschliste hinzufügen' : 'Zur Wunschliste hinzufügen')));
+      b.setAttribute('aria-label', nm + (on ? (nm ? 'aus Meine Lieblinge entfernen' : 'Aus Meine Lieblinge entfernen') : (nm ? 'zu Meine Lieblinge hinzufügen' : 'Zu Meine Lieblinge hinzufügen')));
       var ic = $('.bi', b); if (ic) { ic.classList.toggle('bi-heart-fill', on); ic.classList.toggle('bi-heart', !on); }
     });
     $$('[data-wish-badge]').forEach(function (x) { x.textContent = wishes.length; x.hidden = !wishes.length; });
-    $$('[data-wish-link]').forEach(function (x) { x.setAttribute('aria-label', 'Wunschliste, ' + wishes.length + ' Artikel'); });
+    $$('[data-wish-link]').forEach(function (x) { x.setAttribute('aria-label', 'Meine Lieblinge, ' + wishes.length + ' Artikel'); });
   }
   function toggleWish(id) {
     var i = wishes.indexOf(id); var p = byId(id); var nm = p ? p.name : 'Artikel';
-    if (i > -1) { wishes.splice(i, 1); toast(nm + ' von der Wunschliste entfernt', 'bi-info-circle-fill'); } else { wishes.push(id); toast(nm + ' zur Wunschliste hinzugefügt', 'bi-heart-fill'); if (p) { track({ name: 'add_to_wishlist', product_id: id }); } }
+    if (i > -1) { wishes.splice(i, 1); toast(nm + ' aus Meine Lieblinge entfernt', 'bi-info-circle-fill'); } else { wishes.push(id); toast(nm + ' zu Meine Lieblinge hinzugefügt', 'bi-heart-fill'); if (p) { track({ name: 'add_to_wishlist', product_id: id }); } }
     store(WISH_KEY, wishes); syncWish();
   }
   function cardsFromTemplate(ids) {

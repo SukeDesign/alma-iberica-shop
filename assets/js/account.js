@@ -185,7 +185,7 @@
         if (r.error || !r.data) { say('Dein Profil konnte nicht geladen werden.', 'danger'); return; }
         var p = r.data, staff = p.role === 'admin' || p.role === 'mitarbeiter';
         markStaff(staff);
-        // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" und Wunschliste ausblenden
+        // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" und Meine Lieblinge ausblenden
         $('#ord-title').closest('section').hidden = staff;
         $('#wishlist').hidden = staff;
         if (!staff) { renderProfile(p, []); loadOrders(); return; }
@@ -904,7 +904,7 @@
   var STAT_ICON = {
     'Sitzungen': 'bi-people', 'Seitenaufrufe': 'bi-eye', 'Produktansichten': 'bi-box-seam',
     'Warenkorb-Quote': 'bi-cart-plus', 'Bestellquote': 'bi-bag-check', 'Abbruch im Warenkorb': 'bi-cart-x',
-    'Bestellungen': 'bi-basket2', 'Umsatz': 'bi-currency-euro stat-ico-circle', 'Wunschliste': 'bi-heart', 'Suchen': 'bi-search'
+    'Bestellungen': 'bi-basket2', 'Umsatz': 'bi-currency-euro stat-ico-circle', 'Meine Lieblinge': 'bi-heart', 'Suchen': 'bi-search'
   };
   function statCard(label, value, note) {
     return h('div', { class: 'col' }, [h('div', { class: 'stat-card' }, [
@@ -985,7 +985,7 @@
       var scol = h('div', { class: 'col-lg-6' });
       scol.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'Weitere Zahlen' }));
       scol.appendChild(h('div', { class: 'row row-cols-2 g-3' }, [
-        statCard('Wunschliste', num(d.wishlist_adds), 'Produkte auf die Wunschliste gelegt'),
+        statCard('Meine Lieblinge', num(d.wishlist_adds), 'Produkte zu Meine Lieblinge hinzugefügt'),
         statCard('Suchen', num(d.searches), 'davon ohne Treffer: ' + num(d.searches_empty) + ' (Suchbegriffe werden nie gespeichert)')
       ]));
       pane.appendChild(h('div', { class: 'row g-4' }, [fcol, scol]));
@@ -995,7 +995,7 @@
       var prods = d.products || [];
       if (!prods.length) { pane.appendChild(h('p', { text: 'Noch keine Produkt-Ereignisse im Zeitraum.' })); }
       else {
-        pane.appendChild(table('Zahlen je Produkt', ['Produkt', 'Ansichten', 'In den Warenkorb (Stück)', 'Bestellt (Stück)', 'Wunschliste'],
+        pane.appendChild(table('Zahlen je Produkt', ['Produkt', 'Ansichten', 'In den Warenkorb (Stück)', 'Bestellt (Stück)', 'Meine Lieblinge'],
           prods.map(function (p) { return [p.name, num(p.views), num(p.added), num(p.ordered), num(p.wished)]; })));
       }
     });
@@ -1004,7 +1004,7 @@
   if (statsTab) { statsTab.addEventListener('shown.bs.tab', adminStats); }
 
   /* ---------- Start und Anmelde-Wechsel ---------- */
-  // Wunschliste ist je Konto getrennt (alma.js, wishKey): bei Wechsel der Anmeldung einmal neu laden
+  // Meine Lieblinge ist je Konto getrennt (alma.js, wishKey): bei Wechsel der Anmeldung einmal neu laden
   function uidOf(session) { return session && session.user ? session.user.id : null; }
   var wishUid = (function () { try { var s = JSON.parse(localStorage.getItem('ai_auth') || 'null'); return s && s.user ? s.user.id : null; } catch (e) { return null; } })();
   function render(session) {

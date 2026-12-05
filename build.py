@@ -111,7 +111,7 @@ def card(p, hidden=False):
            f'<button type="button" class="btn p-add" data-add="{p["id"]}" aria-label="In den Warenkorb: {p["name"]}" title="In den Warenkorb"><i class="bi bi-cart-fill" aria-hidden="true"></i></button>')
     return f'''<article class="p-card" data-id="{p["id"]}" data-cat="{p["cat"]}" data-region="{p["region"]}" data-price="{p["price"]}" data-stock="{p["stock"]}" data-cool="{int(p["cool"])}" data-bio="{int(p["bio"])}" data-trad="{int(p["trad"])}" data-allergens="{p["allergens"].lower()}" data-rating="{p["rating"]}" data-name="{p["name"]}" data-brand="{p["brand"]}"{" hidden" if hidden else ""}>
   <div class="p-media"><a class="p-media-link" href="product.html?id={p["id"]}" tabindex="-1" aria-hidden="true"><img src="assets/img/{p["img"]}.webp?v=2" alt="{p["name"]}" width="307" height="409" loading="lazy" decoding="async"></a>{AI_BADGE if p["img"] in AI_IMGS else ""}<div class="p-badges">{badges}</div>
-    <button type="button" class="p-wish" data-wish="{p["id"]}" aria-pressed="false" aria-label="{p["name"]} zur Wunschliste hinzufügen"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <button type="button" class="p-wish" data-wish="{p["id"]}" aria-pressed="false" aria-label="{p["name"]} zu Meine Lieblinge hinzufügen"><i class="bi bi-heart" aria-hidden="true"></i></button>
     <div class="p-add-wrap">{add}</div></div>
   <div class="p-body">
     <span class="p-brand">{p["brand"]}</span>
@@ -149,7 +149,7 @@ meta("checkout.html", "Kasse – Kontakt, Zahlung, Übersicht" + SUF, "Sicher be
 meta("search.html", "Suche" + SUF, "Suchergebnisse bei Alma Ibérica – nicht gefunden? Wir überprüfen, ob es möglich ist.", robots=NOINDEX)
 meta("gifts.html", "Geschenkkörbe mit iberischen Spezialitäten" + SUF, "Geschenkkörbe und Gutscheine mit portugiesischen & spanischen Feinkost-Spezialitäten für Geburtstag, Weihnachten und Firmen – aus Essen.")
 meta("gutschein.html", "Wertgutschein verschenken – Betrag frei wählen" + SUF, "Wertgutschein von Alma Ibérica ab 15 €: Betrag frei wählen, Namen und persönliche Nachricht eintragen, als PDF per E-Mail oder als Brief.")
-meta("account.html", "Mein Konto – Login, Registrierung, Wunschliste" + SUF, "Anmelden, registrieren oder Wunschliste ansehen.", robots=NOINDEX)
+meta("account.html", "Mein Konto – Login, Registrierung, Meine Lieblinge" + SUF, "Anmelden, registrieren oder Meine Lieblinge ansehen.", robots=NOINDEX)
 STATIC = {
  "terms.html": ("Allgemeine Geschäftsbedingungen (AGB)", "AGB"), "privacy.html": ("Datenschutzerklärung", "Datenschutz"),
  "withdrawal.html": ("Widerrufsbelehrung", "Widerruf"), "imprint.html": ("Impressum", "Impressum"),
@@ -353,7 +353,7 @@ def static_body(f):
 <section class="mt-4"><h2 class="h4">Verantwortlicher</h2>
 <p>[PLATZHALTER – Name, Anschrift und E-Mail des Verantwortlichen]</p></section>
 <section class="mt-4"><h2 class="h4">Browser-Speicher</h2>
-<p>Warenkorb, Wunschliste und Ihre Datenschutz-Wahl werden nur in Ihrem Browser gespeichert und nicht übertragen. Diese Seite lädt keine Schriften oder Bilder von fremden Servern.</p></section>
+<p>Warenkorb, Meine Lieblinge und Ihre Datenschutz-Wahl werden nur in Ihrem Browser gespeichert und nicht übertragen. Diese Seite lädt keine Schriften oder Bilder von fremden Servern.</p></section>
 <section class="mt-4"><h2 class="h4">Konto und Bestellung</h2>
 <p>Bei einem Konto oder einer Bestellung speichern wir Name, E-Mail-Adresse, Anschrift und die bestellten Artikel in unserer Datenbank bei Supabase (EU, Frankfurt) [PLATZHALTER – Vertrag zur Auftragsverarbeitung prüfen]. Gastbestellungen werden nach 30 Tagen gelöscht.</p></section>
 <section class="mt-4"><h2 class="h4">Ihre Rechte</h2>
