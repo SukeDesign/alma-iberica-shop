@@ -164,10 +164,89 @@ Technik in der Datenbank:
 
 Zusätzlich: keine CSP-Fehler in der Konsole, `python build.py` ohne `WARN`.
 
+## 9. A/B-Tests (Plan, noch nicht umgesetzt)
+
+**Was ist ein A/B-Test?** Zwei Fassungen einer Stelle im Shop laufen gleichzeitig: **A** (Original, „Kontrolle“) und **B** (eine einzige Änderung). Jede Sitzung bekommt zufällig eine Fassung. Danach wird verglichen, in welcher Fassung mehr Besucher das Ziel erreichen. Aufbauend auf Abschnitt 1 bis 8; es gibt keinen zweiten Messweg.
+
+### 9.1 Regeln für jeden Test
+
+1. **Eine Hypothese, eine Änderung.** Format: „Wenn wir X ändern, steigt Kennzahl Y, weil Z.“ Kein Test ohne Hypothese und ohne vorab festgelegte **Hauptkennzahl** aus Abschnitt 2.
+2. **Vorab festlegen** (vor dem Start in der Testkarte, 9.5 eintragen): Hypothese, Variante B, Hauptkennzahl, Laufzeit/Stichprobe, Abbruchregel. Nicht während des Tests die Kennzahl wechseln oder früh „gewinnen“ ausrufen.
+3. **Ein Test zur Zeit** pro Seitenbereich, sonst vermischen sich die Wirkungen.
+4. **Zufall je Sitzung**, 50 % A / 50 % B. Wer Teil der Verwaltung ist (`ai_staff`), wird nicht zugeteilt und nicht gezählt.
+5. **Barrierefreiheit gilt für beide Varianten** (WCAG 2.2 AA, Tap-Ziele ≥ 44 px, Kontrast, ein H1). Eine Variante, die schlechter bedienbar ist, wird nicht getestet.
+6. **A ist der Rückfall.** Das statische HTML ist immer Variante A. Ohne JavaScript, ohne Einwilligung oder bei Fehler sieht jeder A. B wird erst nach der Zuteilung per JavaScript eingeblendet (kein Flackern: Änderung per CSS-Klasse auf `<body>` vor dem ersten Zeichnen, nur nach „Annehmen“).
+
+### 9.2 Einwilligung und Datenschutz (Pflicht)
+
+- **Erst fragen, dann zuteilen:** Vor „Annehmen“ sieht jeder A, es wird nichts gespeichert und nichts gesendet. Wer ablehnt, sieht dauerhaft A und taucht in keinem Test auf.
+- Die Zuteilung steht nur im **sessionStorage** (`ai_ab`, z. B. `{"t1":"B"}`), nur nach „Annehmen“, weg beim Schließen des Tabs und beim Widerruf. Keine Kennung über mehrere Besuche.
+- Die Variante hängt als **ein Feld `variant`** (`A`/`B`) und die Testnummer (`test_id`) am Ereignis. Keine weiteren Daten; die „Nie in Ereignissen“-Liste (Abschnitt 3) gilt unverändert.
+- Der Banner-Text nennt Tests mit („…und testen, welche Fassung einer Seite besser funktioniert“) → `v` in `ai_consent` auf 3 erhöhen, alle werden neu gefragt. Datenschutzseite, Abschnitt Statistik, anpassen.
+- Aufbewahrung wie bisher 30 Tage.
+
+### 9.3 Technik (Änderungen, Reihenfolge wie in Abschnitt 7)
+
+| Schritt | Was |
+|---|---|
+| Datenmodell | `events` um `test_id` (Text, kurz, Positivliste) und `variant` (`A`/`B`, Check-Constraint) ergänzen, beide nullable (`datenmodell.md` 4.15, dann HTML-Ansicht) |
+| SQL | `track_event` nimmt die beiden Felder an und prüft sie gegen die Positivliste aktiver Tests; `admin_stats` bekommt eine Auswertung je Test und Variante |
+| Zuteilung | in `track.js` (nur nach Einwilligung): `Math.random()` bzw. `crypto.getRandomValues`, Ergebnis in `ai_ab`; Funktion `track.variant('t1')` liefert `A` oder `B` |
+| Anzeige | `alma.js` setzt `body.ab-t1-b`; die Variante B ist reines CSS/HTML-Umschalten, keine eigene Seite |
+| Ereignisse | `page_view` u. a. tragen `test_id`/`variant`, solange ein Test läuft; die Kennzahlen aus Abschnitt 2 werden je Variante gerechnet |
+| Dashboard | Tab „Statistik“: Tabelle je Test (Sitzungen, Quote, Unterschied, Hinweis „noch zu wenig Daten“) |
+
+**Umsatz und Bestellungen** je Variante kommen weiterhin aus `orders` (nicht fälschbar): Dafür müsste die Bestellung die Variante tragen, was eine Zuordnung zu einer Person erleichtert. Deshalb im ersten Schritt **nur Quoten je Sitzung aus `events`** (Warenkorb-Quote, Kasse geöffnet, Bestellquote über `purchase`); kein Umsatz je Variante.
+
+### 9.4 Wie viele Besucher braucht ein Test?
+
+Faustformel je Variante: **n ≈ 16 · p · (1 − p) ÷ Δ²** (p = heutige Quote, Δ = kleinster Unterschied, den wir bemerken wollen).
+
+| Kennzahl | heute (Annahme) | Ziel | Sitzungen je Variante |
+|---|---|---|---|
+| Warenkorb-Quote | 10 % | 12 % | ca. 3.900 |
+| Bestellquote | 3 % | 4 % | ca. 5.400 |
+
+Der Demo-Shop hat kaum Besucher. Ehrlich festhalten: **Mit wenigen Sitzungen ist kein Ergebnis belastbar.** Dann dient der Test als Übung im Ablauf (Hypothese, Zuteilung, Messung, Auswertung), und im Dashboard steht „noch zu wenig Daten“, nicht „B gewinnt“. Ein Ergebnis zählt erst, wenn die geplante Stichprobe erreicht ist (mindestens volle 7 Tage wegen Wochentagen) und der Unterschied größer ist als der Zufall (Konfidenzintervall der Differenz schließt 0 nicht ein).
+
+### 9.5 Testkarte und erste Testvorschläge
+
+Vorlage je Test: **ID · Hypothese · Variante A · Variante B · Hauptkennzahl · Schutzkennzahl · Stichprobe · Start/Ende · Entscheidung**. *Schutzkennzahl:* darf nicht schlechter werden (z. B. Retouren-/Abbruchquote, Bedienbarkeit).
+
+| ID | Hypothese | A (heute) | B | Hauptkennzahl |
+|---|---|---|---|---|
+| `t1` | Wenn der Warenkorb zeigt, wie viel bis zum kostenlosen Versand fehlt, legen mehr Besucher noch etwas dazu und bestellen häufiger, weil die Schwelle sichtbar ist. | Hinweis nur im Text | Fortschrittsbalken + „Noch X,XX € bis zum kostenlosen Versand“ (mit Textalternative, `aria-live`) | Bestellquote |
+| `t2` | Wenn der Button „In den Warenkorb“ auf der Produktkarte mit dem Preis-pro-kg-Hinweis näher beim Preis steht, legen mehr Besucher Artikel hinein, weil der Preis im Blick bleibt. | heutige Karte | Button direkt unter dem Preis | Warenkorb-Quote |
+| `t3` | Wenn der Banner „Kostenloser Versand ab …“ unter dem Header steht, öffnen mehr Besucher die Kasse. | kein Banner | schlanker Hinweis-Banner (schließbar, 44 px) | Kasse geöffnet |
+
+Empfehlung: mit `t1` beginnen (kleine Änderung, klare Hauptkennzahl, nutzt vorhandene Werte `data-free-ship`).
+
+### 9.6 Auswerten und entscheiden
+
+1. Test endet erst bei erreichter Stichprobe oder geplantem Datum, nicht früher.
+2. Ergebnis mit Zahlen festhalten (Sitzungen, Quote A/B, Unterschied, Unsicherheit) in der Testkarte.
+3. Entscheidung: B übernehmen (Änderung in `src/` und `build.py`, Testcode entfernen), A behalten oder weiter testen.
+4. Nach dem Test: Testcode, `ai_ab` und Positivlisteneintrag entfernen, damit keine Altlasten bleiben.
+
+### 9.7 Tests vor dem ersten A/B-Test
+
+| # | Test | Erwartung |
+|---|---|---|
+| 1 | Erster Besuch, noch keine Entscheidung | Variante A; kein `ai_ab`; keine Anfrage an `track_event` |
+| 2 | Ablehnen | Immer A, auch nach Neuladen; nichts gesendet |
+| 3 | Annehmen | Zuteilung A oder B im sessionStorage; jedes Ereignis trägt `test_id` und `variant`; Verteilung über viele Sitzungen ca. 50/50 |
+| 4 | Neuladen und andere Seite im selben Tab | Variante bleibt gleich; kein Flackern |
+| 5 | Widerruf | `ai_ab` und `ai_sid` gelöscht; wieder A; nichts mehr gesendet |
+| 6 | Admin | wird nicht zugeteilt, nicht gezählt |
+| 7 | Barrierefreiheit, 320 px, Tastatur | beide Varianten bestehen wie die übrigen Seiten |
+| 8 | Fälschung | `track_event` mit unbekannter `test_id` oder `variant = 'C'` wird verworfen |
+| 9 | Nachzählen | Quoten je Variante von Hand aus `events` nachrechnen |
+
 ## Änderungen am Plan
 
 | Datum | Änderung |
 |---|---|
 | 04.12.2026 | Plan angelegt (6 Pflicht-Ereignisse + 3 Bonus-Ereignisse) |
 | 04.12.2026 | Nach Angreifer-Prüfung des SQL: Größenbremse (50 MB) und Limit 300/Minute; Umsatz, Bestellungen und „bestellt“ je Produkt aus `orders`/`order_items`; `purchase`, `view_cart`, `begin_checkout` ohne Betrag und Artikel; Sitzungsnummer im sessionStorage; Pfade nur aus Positivliste; nur aktive Produkte |
+| 05.12.2026 | Abschnitt 9 „A/B-Tests“ ergänzt (nur Plan, noch keine Umsetzung in Datenmodell, SQL und Code) |
 | 04.12.2026 | Bootstrap 5.3.3 und Bootstrap Icons 1.11.3 selbst gehostet (`assets/vendor/`), jsDelivr aus der CSP entfernt: Der Shop lädt nur noch von der eigenen Seite und von Supabase |
