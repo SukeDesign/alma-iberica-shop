@@ -676,7 +676,7 @@
       };
       var low = rows.filter(function (p) { return level(p) === 'niedrig'; }).length;
       var high = rows.filter(function (p) { return level(p) === 'Überbestand'; }).length;
-      pane.appendChild(h('p', { text: (low ? low + ' Produkte haben den Meldebestand erreicht oder unterschritten (niedrig) und stehen oben.' : 'Nichts nachzubestellen: Kein Bestand ist niedrig.') +
+      pane.appendChild(h('p', { text: (low ? low + (low === 1 ? ' Produkt hat' : ' Produkte haben') + ' den Meldebestand erreicht oder unterschritten (niedrig) und ' + (low === 1 ? 'steht' : 'stehen') + ' oben.' : 'Nichts nachzubestellen: Kein Bestand ist niedrig.') +
         (high ? ' ' + high + (high === 1 ? ' Produkt hat' : ' Produkte haben') + ' Überbestand.' : '') }));
       pane.appendChild(h('p', { class: 'small', style: 'max-width:none', text: 'Hinweis: niedrig = Bestand höchstens so hoch wie der Meldebestand; ausreichend = darüber; Überbestand = mehr als ' + HIGH_STOCK + ' Stück.' }));
       pane.appendChild(h('p', { class: 'small', style: 'max-width:none', text: 'Änderung buchen: positive Zahl = Wareneingang (z. B. 12), negative Zahl = Korrektur (z. B. −2 bei Bruch). Verkäufe und Stornos bucht der Shop selbst.' }));
