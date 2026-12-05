@@ -84,7 +84,7 @@ PRODUCTS = [
       desc="Milder Blütenhonig aus portugiesischer Imkerei mit Lavendelnote.", allergens="keine", origin="Portugal"),
 ]
 CATS = {"wein":"Wein","bacalhau":"Bacalhau","oel":"Olivenöl","brot":"Brot & Gebäck","schinken":"Schinken & Wurst","kaese":"Käse","konserven":"Konserven","kaffee":"Kaffee","spirituosen":"Spirituosen","suess":"Süßes & Gebäck"}
-REGIONS = {"alentejo":"Alentejo","douro":"Douro","minho":"Minho","setubal":"Setúbal","rioja":"Rioja","andalusien":"Andalusien","katalonien":"Katalonien","kastilien":"Kastilien-La Mancha","azoren":"Azoren"}
+REGIONS = {"alentejo":"Alentejo","douro":"Douro","minho":"Minho","setubal":"Setúbal","lisboa":"Lisboa","porto":"Porto","rioja":"Rioja","andalusien":"Andalusien","katalonien":"Katalonien","kastilien":"Kastilien-La Mancha","azoren":"Azoren"}
 BADGE = {"bestseller":("badge-bestseller","Bestseller"),"new":("badge-new","Neu"),"cool":("badge-cool","Kühlpflichtig"),"import":("badge-import","Importiert")}
 
 def eur(x): return f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") + " €"

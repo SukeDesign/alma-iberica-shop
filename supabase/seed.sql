@@ -32,7 +32,9 @@ insert into public.regions (id, name, country) values
   ('andalusien', 'Andalusien', 'Spanien'),
   ('katalonien', 'Katalonien', 'Spanien'),
   ('kastilien', 'Kastilien-La Mancha', 'Spanien'),
-  ('azoren', 'Azoren', 'Portugal')
+  ('azoren', 'Azoren', 'Portugal'),
+  ('lisboa', 'Lisboa', 'Portugal'),
+  ('porto', 'Porto', 'Portugal')
 on conflict (id) do nothing;
 
 insert into public.discounts (name, percent) values
