@@ -166,7 +166,9 @@ Zusätzlich: keine CSP-Fehler in der Konsole, `python build.py` ohne `WARN`.
 
 ## 9. A/B-Tests (Plan, noch nicht umgesetzt)
 
-**Was ist ein A/B-Test?** Zwei Fassungen einer Stelle im Shop laufen gleichzeitig: **A** (Original, „Kontrolle“) und **B** (eine einzige Änderung). Jede Sitzung bekommt zufällig eine Fassung. Danach wird verglichen, in welcher Fassung mehr Besucher das Ziel erreichen. Aufbauend auf Abschnitt 1 bis 8; es gibt keinen zweiten Messweg.
+**A/B-Test?** Zwei Fassungen einer Stelle im Shop laufen gleichzeitig: **A** (Original, „Kontrolle“) und **B** (eine einzige Änderung). 
+Jede Sitzung bekommt zufällig eine Fassung. Danach wird verglichen, in welcher Fassung mehr Besucher das Ziel erreichen. 
+Aufbauend auf Abschnitt 1 bis 8; es gibt keinen zweiten Messweg.
 
 ### 9.1 Regeln für jeden Test
 
