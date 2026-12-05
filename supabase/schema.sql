@@ -495,6 +495,67 @@ revoke all on function public.admin_low_stock() from public, anon;
 grant execute on function public.admin_low_stock() to authenticated;
 
 -- ---------------------------------------------------------------------
+-- 4b2. Automatischer Kundenstatus (datenmodell.md 4.7)
+--      standard ab 2. Bestellung; premium ab 10 Bestellungen oder 100 € Umsatz;
+--      vip ab 100 Bestellungen oder 1.000 € Umsatz. Gezählt: Bestellungen des Kunden
+--      ohne 'storniert'; Umsatz = Warenwert nach Rabatt ohne Versand. Nur aufwärts,
+--      nur Rolle 'kunde'. Wird von place_order aufgerufen, nicht vom Browser.
+-- ---------------------------------------------------------------------
+
+create or replace function public.refresh_customer_status(p_profile_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  -- Schwellen: MÜSSEN zu datenmodell.md 4.7 passen
+  c_standard_orders constant integer := 2;
+  c_premium_orders  constant integer := 10;
+  c_premium_cents   constant bigint  := 10000;
+  c_vip_orders      constant integer := 100;
+  c_vip_cents       constant bigint  := 100000;
+
+  v_orders integer;
+  v_cents  bigint;
+  v_new    text;
+  v_old    text;
+  v_rank   constant text[] := array['neu', 'standard', 'premium', 'vip'];
+begin
+  if p_profile_id is null then
+    return;
+  end if;
+
+  select pr.customer_status into v_old
+    from public.profiles pr
+   where pr.id = p_profile_id and pr.role = 'kunde'
+     for update;
+  if not found then
+    return;
+  end if;
+
+  select count(*), coalesce(sum(o.subtotal_cents - o.discount_cents), 0)
+    into v_orders, v_cents
+    from public.orders o
+   where o.customer_id = p_profile_id and o.status <> 'storniert';
+
+  v_new := case
+    when v_orders >= c_vip_orders     or v_cents >= c_vip_cents     then 'vip'
+    when v_orders >= c_premium_orders or v_cents >= c_premium_cents then 'premium'
+    when v_orders >= c_standard_orders                              then 'standard'
+    else 'neu'
+  end;
+
+  -- nur aufwärts
+  if array_position(v_rank, v_new) > coalesce(array_position(v_rank, v_old), 1) then
+    update public.profiles set customer_status = v_new where id = p_profile_id;
+  end if;
+end;
+$$;
+
+revoke all on function public.refresh_customer_status(uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- 4c. Bestellung aufgeben (auch als Gast): place_order
 --     Einziger Weg, eine Bestellung anzulegen. Besucher haben kein Schreibrecht
 --     auf Tabellen, nur das Recht, diese Funktion aufzurufen (grant execute unten).
@@ -775,6 +836,9 @@ begin
          trim(e ->> 'voucher_to'), trim(e ->> 'voucher_from'),
          nullif(trim(coalesce(e ->> 'voucher_message', '')), '')
     from jsonb_array_elements(v_vouch) e;
+
+  -- 4b. Kundenstatus automatisch anheben (Gäste: v_customer ist leer, nichts passiert)
+  perform public.refresh_customer_status(v_customer);
 
   -- 5. Bestand verringern (die Prüfregel stock >= 0 ist das Sicherheitsnetz) --
   update public.products p

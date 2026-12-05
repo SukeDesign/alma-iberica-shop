@@ -179,13 +179,30 @@ Das Konto (E-Mail, Passwort) verwaltet der **Login-Dienst**; hier steht nur, was
 | `postal_code` | text | Standard leer; sonst genau fünf Ziffern (`^([0-9]{5})?$`) | `01099` |
 | `city` | text | Standard leer | Dresden |
 | `role` | text | erlaubt: `kunde`, `mitarbeiter`, `admin`; Standard `kunde`. Zwischen `kunde` und `mitarbeiter` wechselt der Admin über `admin_set_staff` (4.13); `admin` wird nur im SQL Editor vergeben | `kunde` |
-| `customer_status` | text | erlaubt: `vip`, `premium`, `standard`, `neu`; Standard `neu`; ändern darf nur der Admin | `premium` |
+| `customer_status` | text | erlaubt: `vip`, `premium`, `standard`, `neu`; Standard `neu`; **steigt automatisch mit den Bestellungen** (siehe „Automatischer Kundenstatus“ unten); von Hand ändern darf nur der Admin | `premium` |
 | `discount_id` | bigint | **darf leer sein** (= kein Rabatt); Fremdschlüssel → `discounts.id`, beim Löschen der Rabattstufe **leeren**; ändern darf nur der Admin | `2` |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
 
 Bewusst **nicht** gespeichert: Geburtsdatum, Telefonnummer, Passwort (Datenminimierung).
 
 **Status und Rabatt sind unabhängig voneinander.** Der Status (VIP, Premium, Standard, Neu) ist ein Etikett; welche Rabattstufe ein Kunde bekommt, weist der Admin frei zu (Tabelle `discounts`, 4.11). Neue Profile starten mit Status `neu` und ohne Rabatt. Der Kunde selbst darf Status, Rabatt und Rolle nicht ändern. **Mitarbeiter und Admins sind keine Kunden:** Für sie gibt es keinen Kundenstatus und keinen Rabatt (wird jemand Mitarbeiter, wird der Rabatt entfernt).
+
+**Automatischer Kundenstatus.** Nach jeder erfolgreichen Bestellung eines angemeldeten Kunden prüft die Datenbank (Funktion `refresh_customer_status`, aufgerufen von `place_order`), ob der Status steigt. Es gilt immer die höchste erreichte Stufe:
+
+| Status | Voraussetzung (eine reicht) |
+|---|---|
+| `neu` | Registrierung, noch keine zweite Bestellung |
+| `standard` | ab der **2.** Bestellung |
+| `premium` | ab der **10.** Bestellung **oder** ab **100 €** Umsatz |
+| `vip` | ab der **100.** Bestellung **oder** ab **1.000 €** Umsatz |
+
+- **Gäste** bekommen nie einen Status (kein Profil, keine `customer_id` an der Bestellung); ihre Bestellungen zählen nirgends mit. Wer sich später registriert, startet bei `neu` ohne Rückwirkung.
+- **Gezählt wird** je Kunde (`orders.customer_id`): Bestellungen mit Status `eingegangen` oder `versendet`, **ohne** `storniert`. **Umsatz** = Summe aus Warenwert nach Rabatt (`subtotal_cents − discount_cents`), **ohne Versandkosten**; Wertgutscheine zählen als Warenwert mit. Die neue Bestellung zählt sofort mit.
+- **Nur aufwärts:** Der Status wird automatisch nie gesenkt, auch nicht durch eine Stornierung. Ein vom Admin höher gesetzter Status bleibt erhalten; senken kann nur der Admin von Hand (`admin_set_customer`). Danach steigt er bei der nächsten Bestellung wieder, wenn die Zahlen es hergeben.
+- **Nur Rolle `kunde`:** Mitarbeiter und Admins bekommen keinen Status.
+- **Status und Rabatt bleiben getrennt:** Die automatische Stufe ändert nie `discount_id`; den Rabatt weist weiterhin nur der Admin zu.
+- Die Änderung läuft innerhalb von `place_order` (Funktion mit `security definer`); der Kunde hat weiterhin kein Schreibrecht auf `customer_status`. Das Änderungsprotokoll erfasst sie nicht (es protokolliert nur Admins und Mitarbeiter).
+- Schwellen stehen als Konstanten in `refresh_customer_status`; bei Änderung hier und dort gleich halten.
 
 ### 4.8 `orders` (Bestellungen)
 
