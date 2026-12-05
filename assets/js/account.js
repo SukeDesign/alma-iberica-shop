@@ -157,6 +157,30 @@
     client.auth.signOut().then(function () { say('Du bist abgemeldet.', 'success'); });
   });
 
+  /* ---------- Passwort ändern (Mein Konto) ---------- */
+  // Zur Sicherheit wird das aktuelle Passwort erneut geprüft, erst dann setzt Supabase Auth das neue.
+  $('#form-password').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var oldPw = $('#pw-old').value, newPw = $('#pw-new').value, again = $('#pw-new2').value;
+    var mail = $('#user-mail').textContent;
+    if (newPw.length < 8) { say('Das neue Passwort muss mindestens 8 Zeichen haben.', 'danger'); return; }
+    if (newPw !== again) { say('Die beiden neuen Passwörter sind nicht gleich.', 'danger'); return; }
+    if (newPw === oldPw) { say('Das neue Passwort muss sich vom aktuellen unterscheiden.', 'danger'); return; }
+    var b = $('button[type=submit]', e.target); busy(b, true); say('Passwort wird geändert …');
+    client.auth.signInWithPassword({ email: mail, password: oldPw }).then(function (r) {
+      if (r.error) { busy(b, false); say(/invalid login/i.test(r.error.message || '') ? 'Das aktuelle Passwort stimmt nicht.' : nice(r.error), 'danger'); return; }
+      return client.auth.updateUser({ password: newPw }).then(function (u) {
+        busy(b, false);
+        if (u.error) {
+          say(/different from the old/i.test(u.error.message || '') ? 'Das neue Passwort muss sich vom aktuellen unterscheiden.' : nice(u.error), 'danger');
+          return;
+        }
+        e.target.reset();
+        say('Dein Passwort wurde geändert. Bitte verwende ab jetzt das neue Passwort.', 'success');
+      });
+    });
+  });
+
   /* ---------- Ansicht wechseln ---------- */
   var guest = $('#acc-guest'), user = $('#acc-user'), admin = $('#acc-admin');
   var current = null;   // Nutzer-ID der geladenen Ansicht
@@ -179,7 +203,7 @@
     if (current === session.user.id) { return; }
     current = session.user.id;
     guest.hidden = true; user.hidden = false; admin.hidden = true;
-    $('#user-mail').textContent = session.user.email || '';
+    $('#user-mail').textContent = session.user.email || ''; $('#pw-user').value = session.user.email || '';
     client.from('profiles')
       .select('id,first_name,last_name,street,postal_code,city,role,customer_status,discount_id,created_at')
       .eq('id', session.user.id).maybeSingle().then(function (r) {
