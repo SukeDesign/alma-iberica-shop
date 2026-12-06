@@ -145,7 +145,7 @@ meta("index.html", "Iberische Feinkost online kaufen – aus Essen" + SUF, "Port
 meta("shop.html", "Feinkost, Wein & Bacalhau aus Portugal & Spanien" + SUF, "Wein, Bacalhau, Olivenöl, Käse und Wurst aus Portugal & Spanien – filtern nach Region, Preis und Allergenen. Versand ab Essen, frei ab 69 €.")
 meta("product.html", "Bacalhau Graúdo, Stockfisch getrocknet, 1 kg" + SUF, "Bacalhau Graúdo (Gadus morhua) aus Portugal, traditionell gesalzen und getrocknet. 24,90 € pro kg. Versand ab Essen oder Abholung.", "has-sticky-buy")
 meta("cart.html", "Warenkorb" + SUF, "Ihr Warenkorb bei Alma Ibérica – Versandart wählen und sicher zur Kasse.", robots=NOINDEX)
-meta("checkout.html", "Kasse – Kontakt, Zahlung, Übersicht" + SUF, "Sicher bestellen als Gast: Kontakt & Lieferart, Zahlung per PayPal, Kreditkarte, Vorkasse oder Rechnung.", robots=NOINDEX)
+meta("checkout.html", "Kasse – Kontakt, Zahlung, Übersicht" + SUF, "Sicher bestellen als Gast: Kontakt & Lieferart, Zahlung per Kreditkarte, Google Pay oder PayPal (Stripe, Testmodus).", robots=NOINDEX)
 meta("search.html", "Suche" + SUF, "Suchergebnisse bei Alma Ibérica – nicht gefunden? Wir überprüfen, ob es möglich ist.", robots=NOINDEX)
 meta("gifts.html", "Geschenkkörbe mit iberischen Spezialitäten" + SUF, "Geschenkkörbe und Gutscheine mit portugiesischen & spanischen Feinkost-Spezialitäten für Geburtstag, Weihnachten und Firmen – aus Essen.")
 meta("gutschein.html", "Wertgutschein verschenken – Betrag frei wählen" + SUF, "Wertgutschein von Alma Ibérica ab 15 €: Betrag frei wählen, Namen und persönliche Nachricht eintragen, als PDF per E-Mail oder als Brief.")
@@ -179,7 +179,7 @@ def ld_business():
         {"@type":["Store","LocalBusiness"],"@id":b+"/#store","name":BRAND["brand"],"description":"Online-Shop und Abholstation für portugiesische und spanische Feinkost, Wein, Bacalhau und Olivenöl in Essen.",
          "url":b,"image":b+"/assets/img/hero.webp","logo":b+"/assets/img/favicon.svg","telephone":BRAND["phone_raw"],"email":BRAND["email"],"address":addr,
          "geo":{"@type":"GeoCoordinates","latitude":BRAND["lat"],"longitude":BRAND["lon"]},"hasMap":maps,
-         "openingHoursSpecification":hours,"priceRange":"€€","currenciesAccepted":"EUR","paymentAccepted":"PayPal, Kreditkarte, Vorkasse, Rechnung",
+         "openingHoursSpecification":hours,"priceRange":"€€","currenciesAccepted":"EUR","paymentAccepted":"Kreditkarte, Google Pay, PayPal",
          "areaServed":[{"@type":"Country","name":"Deutschland"},{"@type":"City","name":BRAND["city"]}],
          "knowsAbout":["Portugiesische Feinkost","Spanische Feinkost","Bacalhau","Olivenöl","Portwein","Rioja","Jamón Ibérico"],
          "parentOrganization":{"@id":b+"/#organization"}},
@@ -223,7 +223,7 @@ FAQ = [
  ("Liefern Sie auch nach Österreich oder in die Schweiz?", "Aktuell liefern wir innerhalb Deutschlands. Für andere EU-Länder fragen Sie uns bitte per E-Mail oder Telefon nach einer individuellen Lösung."),
  ("Kann ich meine Bestellung abholen?", f"Ja, per Click & Collect in {BRAND['pickup']}. Sie wählen beim Bestellen „Click & Collect“ und erhalten eine Benachrichtigung, sobald die Ware bereitliegt. Kühlware bleibt bis zur Abholung gekühlt."),
  ("Mein Produkt fehlt im Sortiment – was tun?", "Schreiben Sie uns per WhatsApp, E-Mail oder Kontaktformular. Wir überprüfen, ob es möglich ist."),
- ("Welche Zahlungsarten gibt es?", "PayPal, Kreditkarte, Vorkasse und Kauf auf Rechnung."),
+ ("Welche Zahlungsarten gibt es?", "Kreditkarte (Visa, Mastercard), Google Pay und PayPal. Bezahlt wird sicher auf der Bezahlseite von Stripe. Aktuell läuft der Shop im Testmodus, es wird kein echtes Geld abgebucht."),
  ("Woher stammen die Produkte?", "Alle Produkte stammen von ausgewählten Erzeugern aus Portugal und Spanien, z. B. aus dem Alentejo, dem Minho, dem Douro-Tal und aus La Rioja. Herkunft und Allergene stehen bei jedem Artikel."),
 ]
 
@@ -356,6 +356,8 @@ def static_body(f):
 <p>Warenkorb, Meine Lieblinge und Ihre Datenschutz-Wahl werden nur in Ihrem Browser gespeichert und nicht übertragen. Diese Seite lädt keine Schriften oder Bilder von fremden Servern.</p></section>
 <section class="mt-4"><h2 class="h4">Konto und Bestellung</h2>
 <p>Bei einem Konto oder einer Bestellung speichern wir Name, E-Mail-Adresse, Anschrift und die bestellten Artikel in unserer Datenbank bei Supabase (EU, Frankfurt) [PLATZHALTER – Vertrag zur Auftragsverarbeitung prüfen]. Gastbestellungen werden nach 30 Tagen gelöscht.</p></section>
+<section class="mt-4"><h2 class="h4" id="zahlung">Zahlung (Stripe)</h2>
+<p>Bezahlt wird auf der Bezahlseite von Stripe (Stripe Payments Europe, Ltd., Irland; Auftragsverarbeiter) mit Kreditkarte (Visa, Mastercard), Google Pay oder PayPal. Dorthin leiten wir Sie weiter, sobald Sie „Zahlungspflichtig bestellen“ wählen. Ihre Kartendaten oder PayPal-Zugangsdaten sehen und speichern wir nie. Stripe teilen wir Bestellsumme, Artikelnamen und Ihre E-Mail-Adresse mit; von Stripe erhalten wir nur Zahlstatus, Zahlart und Zeitpunkt. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO). Stripe kann Daten auch in Drittländern verarbeiten [PLATZHALTER – Datenschutzhinweise von Stripe, Vertrag zur Auftragsverarbeitung und Garantien prüfen]. Dieser Demo-Shop läuft im Testmodus: Es wird kein echtes Geld abgebucht.</p></section>
 <section class="mt-4"><h2 class="h4">Ihre Rechte</h2>
 <p>Auskunft, Berichtigung, Löschung, Einschränkung, Übertragbarkeit, Widerruf und Beschwerde bei einer Aufsichtsbehörde (Art. 15–21, 77 DSGVO) [PLATZHALTER – zuständige Aufsichtsbehörde].</p>
 </section>
@@ -402,7 +404,7 @@ def write_seo_files():
 - Öffnungszeiten: {BRAND['hours']}
 - Telefon: {BRAND['phone']} · E-Mail: {BRAND['email']}
 - Versand: innerhalb Deutschlands, 2–4 Werktage, {c('ship_cost')} € (frei ab {BRAND['free_ship']} €); Kühlversand +{c('cool_cost')} €
-- Zahlung: PayPal, Kreditkarte, Vorkasse, Rechnung
+- Zahlung: Kreditkarte (Visa, Mastercard), Google Pay, PayPal über Stripe (Testmodus)
 - Sprache: Deutsch
 
 ## Wichtige Seiten

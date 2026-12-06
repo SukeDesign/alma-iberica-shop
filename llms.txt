@@ -9,7 +9,7 @@
 - Öffnungszeiten: Mo–Fr 10–18 Uhr, Sa 10–14 Uhr
 - Telefon: 0176 12345678 · E-Mail: info@almaiberica.de
 - Versand: innerhalb Deutschlands, 2–4 Werktage, 5,90 € (frei ab 69 €); Kühlversand +4,90 €
-- Zahlung: PayPal, Kreditkarte, Vorkasse, Rechnung
+- Zahlung: Kreditkarte (Visa, Mastercard), Google Pay, PayPal über Stripe (Testmodus)
 - Sprache: Deutsch
 
 ## Wichtige Seiten

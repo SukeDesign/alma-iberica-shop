@@ -197,7 +197,7 @@ Bewusst **nicht** gespeichert: Geburtsdatum, Telefonnummer, Passwort (Datenminim
 | `vip` | ab der **100.** Bestellung **oder** ab **1.000 €** Umsatz |
 
 - **Gäste** bekommen nie einen Status (kein Profil, keine `customer_id` an der Bestellung); ihre Bestellungen zählen nirgends mit. Wer sich später registriert, startet bei `neu` ohne Rückwirkung.
-- **Gezählt wird** je Kunde (`orders.customer_id`): Bestellungen mit Status `eingegangen` oder `versendet`, **ohne** `storniert`. **Umsatz** = Summe aus Warenwert nach Rabatt (`subtotal_cents − discount_cents`), **ohne Versandkosten**; Wertgutscheine zählen als Warenwert mit. Die neue Bestellung zählt sofort mit.
+- **Gezählt wird** je Kunde (`orders.customer_id`): Bestellungen mit Status `eingegangen` oder `versendet`, **ohne** `storniert`, und mit `payment_status` `bezahlt` oder `ohne_zahlung` (unbezahlte zählen nicht; der Status steigt erst, wenn die Zahlung bestätigt ist, 4.10b). **Umsatz** = Summe aus Warenwert nach Rabatt (`subtotal_cents − discount_cents`), **ohne Versandkosten**; Wertgutscheine zählen als Warenwert mit. Die neue Bestellung zählt sofort mit.
 - **Nur aufwärts:** Der Status wird automatisch nie gesenkt, auch nicht durch eine Stornierung. Ein vom Admin höher gesetzter Status bleibt erhalten; senken kann nur der Admin von Hand (`admin_set_customer`). Danach steigt er bei der nächsten Bestellung wieder, wenn die Zahlen es hergeben.
 - **Nur Rolle `kunde`:** Mitarbeiter und Admins bekommen keinen Status.
 - **Status und Rabatt bleiben getrennt:** Die automatische Stufe ändert nie `discount_id`; den Rabatt weist weiterhin nur der Admin zu.
@@ -221,6 +221,11 @@ Bewusst **nicht** gespeichert: Geburtsdatum, Telefonnummer, Passwort (Datenminim
 | `shipping_cents` | integer | Pflicht, mindestens 0; Versand inkl. Kühlaufschlag zum Bestellzeitpunkt | `590` |
 | `total_cents` | integer | Pflicht; Warenwert minus Rabatt plus Versand. **Prüfregel:** `total_cents = subtotal_cents − discount_cents + shipping_cents` | `5460` |
 | `terms_accepted_at` | timestamptz | Pflicht; Zeitpunkt, an dem AGB, Widerrufsbelehrung und Datenschutzhinweis bestätigt wurden (Nachweis, gerade bei Gästen). Die Funktion setzt ihn, der Browser schickt nur „ja“ | automatisch |
+| `payment_status` | text | **Neu (Bezahlung, 4.10b).** Pflicht; erlaubt: `offen` (wartet auf Zahlung), `bezahlt`, `fehlgeschlagen`, `abgelaufen`, `ohne_zahlung` (Altbestellungen aus der Prototypzeit, nie bezahlt); Standard `offen`; **nur die Funktionen der Bezahlung setzen ihn**, nie der Browser | `bezahlt` |
+| `payment_method` | text | **Neu.** darf leer sein bis zur Zahlung; erlaubt: `card` (Visa, Mastercard; auch Google Pay, weil es als Karte läuft), `paypal`, `sepa_debit`; kommt vom Zahlungsdienst | `card` |
+| `paid_at` | timestamptz | **Neu.** darf leer sein; Zeitpunkt der bestätigten Zahlung | automatisch |
+| `checkout_session_id` | text | **Neu.** darf leer sein, eindeutig; Nummer der Bezahlsitzung beim Zahlungsdienst (`cs_test_…`). Enthält **keine** Kartendaten und ist kein Geheimnis, aber im Shop **nicht lesbar** (nur Funktionen und Edge Function; einsehbar im Stripe-Dashboard) | `cs_test_a1…` |
+| `pay_token` | uuid | **Neu.** Pflicht, zufällig, eindeutig; Beweis, dass der Browser die Bestellung selbst angelegt hat (Bestellnummern sind fortlaufend und damit erratbar). Nur `place_order` und die Funktion `create_checkout` kennen ihn; **niemand darf ihn lesen** | automatisch |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
 
 Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus dem Profil vorbelegt) in die Bestellung **kopiert**. Das ist keine unnötige Doppelung, sondern wie der Preis ein Wert zum Kaufzeitpunkt. Auch Gastbestellungen werden vollständig gespeichert und aufbewahrt, weil die Daten für die Steuererklärung gebraucht werden (siehe Abschnitt 11). Der Rabatt wird wie Preis und Adresse **zum Bestellzeitpunkt festgehalten**: Ändert der Admin später den Rabatt eines Kunden, bleiben alte Bestellungen unverändert.
@@ -243,6 +248,31 @@ Beim Bestellen werden Name und Adresse aus dem Formular (bei Angemeldeten aus de
 
 **Zur Menge (Frage 4):** Eine „Prüfregel“ der Datenbank lehnt Werte außerhalb des erlaubten Bereichs ab. Im Shop kann man heute 1 bis 99 Stück in den Warenkorb legen. Würde die Datenbank nur 1 bis 10 erlauben (so stand es als Beispiel in den Kursfolien), würde sie eine Bestellung mit 12 Stück ablehnen, obwohl der Warenkorb sie zugelassen hat. Beide Grenzen müssen deshalb **übereinstimmen**. Wir nehmen die Grenze des Shops (99). Sie lässt sich später ändern, dann aber an beiden Stellen. Ob genug Ware da ist, prüft zusätzlich der Lagerbestand (siehe 4.10).
 
+### 4.10b Bezahlung (Stripe Checkout, nur Testmodus im Kurs)
+
+**Entscheidung:** Bezahlt wird über die **gehostete Bezahlseite „Stripe Checkout“**. Kartendaten, PayPal-Zugang und Google Pay laufen ausschließlich dort; **Shop und Datenbank sehen nie eine Kartennummer.** Im Kurs nur **Testmodus** (Testschlüssel, Testkarten, kein echtes Geld).
+
+**Ablauf:**
+
+1. `place_order` legt die Bestellung wie bisher an (Preise, Rabatt, Versand, Bestand), jetzt mit `payment_status = 'offen'`. Rückgabe zusätzlich: `pay_token`.
+2. Der Shop ruft die **Edge Function `create_checkout`** mit Bestellnummer und `pay_token` auf. Sie liest Positionen und Summe **aus der Datenbank** (nie aus dem Browser), erzeugt die Stripe-Sitzung (Währung EUR, Ablauf nach 30 Minuten, Rücksprung-Adressen) und speichert `checkout_session_id`. Der Browser bekommt nur die Bezahl-Adresse und wird weitergeleitet.
+3. Die Kundin zahlt bei Stripe mit Visa/Mastercard, Google Pay oder PayPal.
+4. Stripe ruft die **Edge Function `stripe_webhook`** auf (Signatur wird geprüft). Sie ruft **Datenbank-Funktionen, die nur der Dienstschlüssel aufrufen darf**:
+   - `payment_mark_paid(order_id, method)` (Ereignis `checkout.session.completed`): `payment_status = 'bezahlt'`, `paid_at`, `payment_method`. Nur aus `offen`; mehrfaches Eintreffen desselben Ereignisses ändert nichts (idempotent).
+   - `payment_release(order_id, new_status)` (Ereignisse `checkout.session.expired`, Zahlung fehlgeschlagen): `payment_status` = `abgelaufen` bzw. `fehlgeschlagen`, Bestellung `storniert`, **Bestand wird zurückgebucht** (wie `admin_cancel_order`). Nur aus `offen`.
+5. Sicherheitsnetz: Ein Zeitplan (`pg_cron`, alle 10 Minuten) gibt Bestellungen mit `payment_status = 'offen'` und `created_at` älter als 45 Minuten frei (`abgelaufen`), falls der Webhook ausfällt.
+
+**Regeln:**
+
+- **Versand und Umsatz nur nach Zahlung:** Mitarbeiter sehen `payment_status` in der Bestellliste und versenden nur `bezahlt` (oder `ohne_zahlung` bei Altbestellungen). Dashboard-Umsatz und automatischer Kundenstatus zählen nur `bezahlt` und `ohne_zahlung`.
+- **Bestand** wird beim Anlegen reserviert (wie bisher) und bei Nichtzahlung automatisch freigegeben.
+- **Betrag:** Stripe bekommt Positionen und Versand in Cent aus `order_items`/`orders`; Rabatt als eigene negative Position bzw. Gutschein-Rabatt. Stimmt die Stripe-Summe nicht mit `total_cents` überein, wird die Zahlung nicht als `bezahlt` gebucht.
+- **Wertgutscheine:** Zahlung wie bei jeder Ware; der Gutschein gilt erst bei `bezahlt` (Code und PDF: noch nicht gebaut).
+- **Geheimnisse:** Der Secret Key (`sk_test_…`) und das Webhook-Geheimnis (`whsec_…`) liegen **nur als Supabase-Secrets**, nie im Browser, Code, Repository oder Chat. Der Browser kennt nur den Publishable Key, falls überhaupt.
+- **Zugriff:** Die Funktionen `payment_mark_paid`, `payment_release` und das Lesen von `pay_token` hat **kein** `grant` für Besucher oder angemeldete Nutzer, nur die Rolle `service_role`.
+- **Rückerstattung** läuft über das Stripe-Dashboard (manuell); eine Erstattungsfunktion im Shop gibt es nicht.
+- **Datenschutz:** Stripe ist Auftragsverarbeiter; Datenschutzseite (`build.py`, Abschnitt Zahlung) und Content-Security-Policy müssen Stripe nennen bzw. erlauben. PayPal und Google Pay sind Zahlungsarten **innerhalb** von Stripe Checkout.
+
 ### 4.10 Bestellablauf und Lager („ganz oder gar nicht“)
 
 Die Bestellung läuft über **eine Datenbank-Funktion `place_order`** in einem Zug. Sie ist der **einzige Weg**, eine Bestellung anzulegen, für Gäste und für angemeldete Kunden. Niemand bekommt Schreibrecht auf `orders`, `order_items` oder `products` (siehe Abschnitt 10).
@@ -259,7 +289,7 @@ Die Bestellung läuft über **eine Datenbank-Funktion `place_order`** in einem Z
 5. `stock` um die bestellte Menge verringern (bei Sets: Bestand der enthaltenen Produkte × Menge).
 6. Reicht der Bestand nicht (`stock` würde unter 0), wird **die ganze Bestellung abgelehnt** (Fehler `bestand`).
 
-**Rückgabe:** nur Bestellnummer und Summe in Cent. Keine Namen, Adressen oder E-Mail-Adressen; Gäste können Bestellungen nicht lesen.
+**Rückgabe:** nur Bestellnummer, Summe in Cent und `pay_token` (für die Bezahlung, 4.10b). Keine Namen, Adressen oder E-Mail-Adressen; Gäste können Bestellungen nicht lesen.
 
 **Fehlercodes** (damit der Shop deutsche Meldungen zeigen kann, ohne Datenbankdetails preiszugeben): `leer`, `menge`, `adresse`, `eingabe`, `zustimmung`, `nicht_verfuegbar`, `bestand`, `preis_geaendert`, `zu_viele_bestellungen`.
 
@@ -269,7 +299,7 @@ Beispiel zur Versandgrenze: Warenwert 72,00 €, Rabatt 10 % = 7,20 €, nach Ra
 
 #### 4.10a Schutz vor Missbrauch
 
-Eine Gastbestellung braucht kein Konto und hier **keine Zahlung**. Das Hauptrisiko: Ein Programm schickt massenhaft erfundene Bestellungen und leert damit den Lagerbestand.
+Eine Gastbestellung braucht kein Konto. Mit der Bezahlung (4.10b) werden unbezahlte Bestellungen nach spätestens 45 Minuten automatisch storniert und der Bestand freigegeben; das Hauptrisiko: Ein Programm schickt massenhaft erfundene Bestellungen und leert damit den Lagerbestand.
 
 | Maßnahme | Wirkung | Grenze |
 |---|---|---|
@@ -281,7 +311,7 @@ Eine Gastbestellung braucht kein Konto und hier **keine Zahlung**. Das Hauptrisi
 | Storno stellt den Bestand wieder her (`admin_cancel_order`) | Fake-Bestellungen leeren das Lager nicht dauerhaft | Der Admin muss sie erkennen |
 | Browser: Doppelklick-Sperre und verstecktes Feld (Honeypot) | Verhindert versehentliche Doppelbestellungen, hält einfache Programme ab | Nur Komfort, **kein Schutz** (Browser-Code ist änderbar) |
 
-**Ehrlich:** Die Funktion sieht die IP-Adresse nicht; die Limits sind eine Bremse, keine Mauer. Echten Schutz bringen erst eine **Bot-Prüfung (Captcha)** und/oder die **Bezahlung vor der Bestätigung**. Beides ist für den Kurs bewusst **nicht** Teil des Modells und gehört in den echten Shop (siehe Abschnitt 14).
+**Ehrlich:** Die Funktion sieht die IP-Adresse nicht; die Limits sind eine Bremse, keine Mauer. Echten Schutz bringen eine **Bot-Prüfung (Captcha)** und die **Bezahlung vor der Bestätigung**. Die Bezahlung ist jetzt Teil des Modells (4.10b); die Bot-Prüfung ist für den Kurs bewusst **nicht** Teil und gehört in den echten Shop (siehe Abschnitt 14).
 
 **Stornierung:** Setzt der Admin (oder ein Mitarbeiter mit dem Recht `bestellungen`) eine Bestellung auf `storniert`, geht das über die Funktion `admin_cancel_order`. Sie ändert den Status **und** bucht den Bestand zurück (bei Sets die enthaltenen Produkte). Storno ist nur aus dem Status `eingegangen` möglich (bei bereits versendeter Ware wird der Bestand nicht zurückgebucht). Eine stornierte Bestellung kann weder erneut storniert noch wieder geöffnet werden; ein Trigger in der Datenbank erlaubt den Status `storniert` ausschließlich über diese Funktion, damit der Bestand nie vergessen wird. Grenze: Bei Sets wird nach der **aktuellen** Zusammensetzung des Korbs zurückgebucht.
 
@@ -455,6 +485,11 @@ erDiagram
         integer shipping_cents
         integer total_cents
         timestamptz terms_accepted_at
+        text payment_status "offen, bezahlt, fehlgeschlagen, abgelaufen, ohne_zahlung"
+        text payment_method "card, paypal, sepa_debit"
+        timestamptz paid_at
+        text checkout_session_id
+        uuid pay_token
         timestamptz created_at
     }
     ORDER_ITEMS {
@@ -602,7 +637,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | Einwilligung zur Statistik | Browser (`ai_consent` = `{stat, v}`), ohne Kennung |
 | Bilddateien | Dateien im Projekt (oder später Speicher des CMS); in der Datenbank nur Pfad, Alt-Text und Nachweis |
 | Passwörter | nur beim Login-Dienst, als Hashwert |
-| Zahlungsdaten | im Kurs wird nicht bezahlt; im echten Shop ein Zahlungsdienst |
+| Zahlungsdaten (Kartennummer, PayPal-Zugang) | **nie** in Shop oder Datenbank; sie liegen bei Stripe (Checkout, 4.10b). In `orders` nur Status, Zahlart, Zeitpunkt und die Sitzungsnummer |
 | Wunschliste, zuletzt angesehen | Browser (`ai_wish`, `ai_recent`), **keine Tabelle** (so entschieden) |
 | Importservice-Anfragen | keine Tabelle; Anfragen laufen über WhatsApp, E-Mail oder Kontaktformular |
 | Gutschein-Codes, PDF-Versand der Gutscheine | noch nicht gebaut: Die Bestellung speichert den Gutschein als Position; Code und PDF kommen später |
@@ -776,7 +811,8 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 2. **Versandwerte** (69 €, 5,90 €, 4,90 €) in eine Tabelle `shop_settings`? Bewusst **später**.
 3. **Echte Bewertungen:** Wann werden die Demo-Spalten `rating` / `rating_count` entfernt? Sollen Kunden später auch direkt im Shop bewerten (dann `customer_id` und Bezug zur Bestellung)?
 4. **Gäste:** Sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein; die Daten sind gespeichert. Auch die Bestätigungs-E-Mail ist noch nicht gebaut (braucht einen Mail-Dienst).
-4a. **Missbrauchsschutz im echten Shop:** Bot-Prüfung (Captcha; externer Dienst, Datenschutz und Content-Security-Policy anpassen) und Bezahlung vor der Bestätigung (4.10a). Im Kurs reichen die Limits der Funktion.
+4a. **Missbrauchsschutz im echten Shop:** Bot-Prüfung (Captcha; externer Dienst, Datenschutz und Content-Security-Policy anpassen). Die Bezahlung vor der Bestätigung ist mit Stripe Checkout umgesetzt (4.10b, Testmodus). Im Kurs reichen sonst die Limits der Funktion.
+4b. **Bezahlung im Livebetrieb:** Wechsel von Test- auf Livemodus (Firmen- und Bankdaten bei Stripe, Livekeys als Supabase-Secrets, Webhook neu anlegen), Rückerstattungen, Rechnung/Beleg per E-Mail, PayPal und Google Pay im Livemodus freischalten.
 4b. **Versandwerte doppelt:** 69 €, 5,90 € und 4,90 € stehen in `place_order` und in `build.py`. Bis zur Tabelle `shop_settings` beide Stellen gleich halten.
 5. **Aufbewahrungsdauer** der Bestelldaten mit einer Steuerberatung klären (keine Rechtsberatung) und in der Datenschutzerklärung nennen.
 6. **Bestellnummer:** fortlaufend ab 1 verrät die Anzahl der Bestellungen. Später evtl. eine zweite, öffentliche Nummer.

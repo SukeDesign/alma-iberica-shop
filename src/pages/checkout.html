@@ -7,9 +7,10 @@
     </ol>
     <div class="row g-4">
       <div class="col-lg-8">
-        <div class="mb-3 d-flex flex-wrap gap-2" aria-label="Express-Checkout">
-          <button type="button" class="btn btn-outline-primary" data-express="PayPal"><i class="bi bi-paypal" aria-hidden="true"></i> Express mit PayPal</button>
-          <button type="button" class="btn btn-outline-primary" data-express="Apple Pay"><i class="bi bi-apple" aria-hidden="true"></i> Apple Pay</button>
+        <div class="alert alert-warning" role="status" tabindex="-1" hidden data-pay-retry>
+          <p class="mb-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <span data-pay-retry-msg>Die Zahlung wurde nicht abgeschlossen. Ihre Bestellung ist reserviert und wartet etwa 30 Minuten auf die Zahlung.</span></p>
+          <button type="button" class="btn btn-primary" data-pay-retry-btn><i class="bi bi-lock" aria-hidden="true"></i> <span class="btn-label">Zahlung erneut versuchen</span></button>
+          <a class="btn btn-outline-primary ms-2" href="cart.html">Zurück zum Warenkorb</a>
         </div>
         <div class="error-summary mb-3" role="alert" tabindex="-1" hidden data-error-summary aria-labelledby="err-title">
           <h2 class="h5" id="err-title">Bitte prüfen Sie Ihre Eingaben</h2><ul class="mb-0" data-error-list></ul>
@@ -39,12 +40,7 @@
 
           <section data-step="2" aria-labelledby="s2" hidden>
             <h2 class="h4" id="s2">Zahlung</h2>
-            <fieldset class="mb-3"><legend class="visually-hidden">Zahlungsart wählen</legend>
-              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="zahlung" value="PayPal" checked><span><strong class="text-dark d-block"><i class="bi bi-paypal" aria-hidden="true"></i> PayPal</strong>Schnell und sicher mit Käuferschutz</span></label>
-              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="zahlung" value="Kreditkarte"><span><strong class="text-dark d-block"><i class="bi bi-credit-card-2-front" aria-hidden="true"></i> Kreditkarte</strong>Visa, Mastercard – Eingabe über den Zahlungsdienstleister</span></label>
-              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="zahlung" value="Vorkasse"><span><strong class="text-dark d-block"><i class="bi bi-bank" aria-hidden="true"></i> Vorkasse</strong>Überweisung – Versand nach Zahlungseingang</span></label>
-              <label class="choice-card"><input class="form-check-input" type="radio" name="zahlung" value="Rechnung"><span><strong class="text-dark d-block"><i class="bi bi-receipt" aria-hidden="true"></i> Rechnung</strong>Zahlbar innerhalb von 14 Tagen (nach Bonitätsprüfung)</span></label>
-            </fieldset>
+            <div class="choice-card mb-3" role="group" aria-labelledby="pay-info-t"><span><strong class="text-dark d-block" id="pay-info-t"><i class="bi bi-shield-lock" aria-hidden="true"></i> Sichere Bezahlung bei Stripe</strong>Nach „Zahlungspflichtig bestellen“ wählen Sie auf der Bezahlseite von Stripe: Kreditkarte (Visa, Mastercard), Google Pay oder PayPal. Ihre Zahlungsdaten sehen wir nie.</span></div>
             <div class="mt-4 d-flex justify-content-between"><button type="button" class="btn btn-outline-primary" data-prev>Zurück</button><button type="button" class="btn btn-primary btn-lg" data-next>Weiter zur Übersicht</button></div>
           </section>
 
@@ -68,7 +64,7 @@
             <div class="d-flex justify-content-between"><dt class="fw-normal">Versand</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
             <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mt-2"><dt>Gesamt (inkl. MwSt.)</dt><dd class="mb-0" data-cart-total>0,00 €</dd></div>
           </dl>
-          <p class="small mb-0">Mit Klick auf „Zahlungspflichtig bestellen“ würden Sie in einem echten Shop Ihr Geld gegen köstliche Feinkost tauschen. Hier ist zum Glück alles nur Demo: Es wird nichts abgebucht und nichts geliefert, nur der Appetit geweckt. <a href="terms.html">AGB</a> · <a href="privacy.html">Datenschutz</a> · <a href="withdrawal.html">Widerruf</a></p>
+          <p class="small mb-0">Bezahlt wird sicher bei Stripe (Karte, Google Pay, PayPal). Das ist ein Demo-Shop im <strong>Testmodus</strong>: Es wird kein echtes Geld abgebucht und nichts geliefert. Testkarte: 4242 4242 4242 4242 mit beliebigem Datum in der Zukunft und beliebiger Prüfziffer. <a href="terms.html">AGB</a> · <a href="privacy.html">Datenschutz</a> · <a href="withdrawal.html">Widerruf</a></p>
         </aside>
       </div>
     </div>

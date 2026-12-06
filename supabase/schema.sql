@@ -185,6 +185,25 @@ create table if not exists public.orders (
   )
 );
 
+-- Nachtrag Bezahlung (datenmodell.md 4.8 und 4.10b, Stripe Checkout, Testmodus).
+-- Bestehende Bestellungen aus der Prototypzeit bekommen 'ohne_zahlung'; neue starten mit 'offen'.
+alter table public.orders add column if not exists payment_status      text;
+alter table public.orders add column if not exists payment_method      text;
+alter table public.orders add column if not exists paid_at             timestamptz;
+alter table public.orders add column if not exists checkout_session_id text;
+alter table public.orders add column if not exists pay_token           uuid not null default gen_random_uuid();
+update public.orders set payment_status = 'ohne_zahlung' where payment_status is null;
+alter table public.orders alter column payment_status set default 'offen';
+alter table public.orders alter column payment_status set not null;
+alter table public.orders drop constraint if exists orders_payment_status_check;
+alter table public.orders add constraint orders_payment_status_check
+  check (payment_status in ('offen', 'bezahlt', 'fehlgeschlagen', 'abgelaufen', 'ohne_zahlung'));
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders add constraint orders_payment_method_check
+  check (payment_method is null or payment_method in ('card', 'paypal', 'sepa_debit'));
+create unique index if not exists orders_checkout_session_uq on public.orders (checkout_session_id);
+create unique index if not exists orders_pay_token_uq on public.orders (pay_token);
+
 create table if not exists public.order_items (
   id               bigint generated always as identity primary key,
   order_id         bigint not null references public.orders (id) on delete cascade,
@@ -537,7 +556,8 @@ begin
   select count(*), coalesce(sum(o.subtotal_cents - o.discount_cents), 0)
     into v_orders, v_cents
     from public.orders o
-   where o.customer_id = p_profile_id and o.status <> 'storniert';
+   where o.customer_id = p_profile_id and o.status <> 'storniert'
+     and o.payment_status in ('bezahlt', 'ohne_zahlung');   -- unbezahlte zählen nicht (4.10b)
 
   v_new := case
     when v_orders >= c_vip_orders     or v_cents >= c_vip_cents     then 'vip'
@@ -562,7 +582,9 @@ revoke all on function public.refresh_customer_status(uuid) from public, anon, a
 --     Vom Browser kommen nur Lieferart, Kontaktdaten, Zustimmung und die Positionen
 --     (Produkt-ID + Menge). Preise, Rabatt, Versand, Summe und Kunden-ID berechnet
 --     die Funktion selbst. Alles läuft in einer Transaktion: Fehler = nichts gespeichert.
---     Rückgabe: nur {order_id, total_cents}. Fehler: nur ein Code als Meldung
+--     Rückgabe: nur {order_id, total_cents, pay_token} (pay_token für create_checkout, 4.10b).
+--     Die Bestellung startet mit payment_status 'offen'; der Kundenstatus steigt erst bei
+--     bestätigter Zahlung (payment_mark_paid). Fehler: nur ein Code als Meldung
 --     (leer, menge, eingabe, adresse, zustimmung, nicht_verfuegbar, bestand,
 --      preis_geaendert, zu_viele_bestellungen).
 -- ---------------------------------------------------------------------
@@ -614,6 +636,7 @@ declare
   v_shipping integer;
   v_total    integer;
   v_order_id bigint;
+  v_pay_token uuid;
 begin
   -- 0. Eingabe prüfen ------------------------------------------------
   if p_delivery_mode is null or p_delivery_mode not in ('versand', 'abholung', 'email') then
@@ -822,7 +845,7 @@ begin
     v_subtotal::integer, v_percent, v_discount, v_shipping, v_total,
     now()
   )
-  returning id into v_order_id;
+  returning id, pay_token into v_order_id, v_pay_token;
 
   insert into public.order_items (order_id, product_id, quantity, unit_price_cents)
   select v_order_id, i.product_id, i.qty, p.price_cents
@@ -837,8 +860,7 @@ begin
          nullif(trim(coalesce(e ->> 'voucher_message', '')), '')
     from jsonb_array_elements(v_vouch) e;
 
-  -- 4b. Kundenstatus automatisch anheben (Gäste: v_customer ist leer, nichts passiert)
-  perform public.refresh_customer_status(v_customer);
+  -- 4b. Kundenstatus: steigt erst nach bestätigter Zahlung (payment_mark_paid, 4.10b)
 
   -- 5. Bestand verringern (die Prüfregel stock >= 0 ist das Sicherheitsnetz) --
   update public.products p
@@ -846,7 +868,7 @@ begin
     from jsonb_to_recordset(v_need) as x(pid text, n integer)
    where p.id = x.pid;
 
-  return jsonb_build_object('order_id', v_order_id, 'total_cents', v_total);
+  return jsonb_build_object('order_id', v_order_id, 'total_cents', v_total, 'pay_token', v_pay_token);
 end;
 $$;
 
@@ -862,31 +884,17 @@ grant execute on function public.place_order(text, text, text, text, text, text,
 --     Der Trigger darunter erlaubt 'storniert' nur über diese Funktion.
 -- ---------------------------------------------------------------------
 
-create or replace function public.admin_cancel_order(p_order_id bigint)
+-- Bestand einer Bestellung zurückbuchen (Sets: Bestandteile). Gemeinsamer Baustein von
+-- admin_cancel_order und payment_release; nur intern, niemand ruft ihn direkt auf.
+create or replace function public.restock_order(p_order_id bigint)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_status text;
-  v_need   jsonb;
+  v_need jsonb;
 begin
-  if not public.has_permission('bestellungen') then
-    raise exception 'Kein Zugriff' using errcode = '42501';
-  end if;
-
-  select o.status into v_status from public.orders o where o.id = p_order_id for update;
-  if not found then
-    raise exception 'nicht_gefunden';
-  end if;
-  if v_status = 'storniert' then
-    raise exception 'bereits_storniert';
-  end if;
-  if v_status <> 'eingegangen' then
-    raise exception 'nicht_stornierbar';
-  end if;
-
   select jsonb_agg(jsonb_build_object('pid', t.pid, 'n', t.n))
     into v_need
     from (
@@ -915,6 +923,36 @@ begin
      set stock = p.stock + x.n
     from jsonb_to_recordset(v_need) as x(pid text, n integer)
    where p.id = x.pid;
+end;
+$$;
+
+revoke all on function public.restock_order(bigint) from public, anon, authenticated;
+
+create or replace function public.admin_cancel_order(p_order_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+begin
+  if not public.has_permission('bestellungen') then
+    raise exception 'Kein Zugriff' using errcode = '42501';
+  end if;
+
+  select o.status into v_status from public.orders o where o.id = p_order_id for update;
+  if not found then
+    raise exception 'nicht_gefunden';
+  end if;
+  if v_status = 'storniert' then
+    raise exception 'bereits_storniert';
+  end if;
+  if v_status <> 'eingegangen' then
+    raise exception 'nicht_stornierbar';
+  end if;
+
+  perform public.restock_order(p_order_id);
 
   perform set_config('app.allow_cancel', 'on', true);  -- nur für diese Transaktion
   update public.orders set status = 'storniert' where id = p_order_id;
@@ -940,6 +978,10 @@ begin
        and coalesce(current_setting('app.allow_cancel', true), '') <> 'on' then
       raise exception 'storno_nur_ueber_funktion';
     end if;
+    -- versendet wird nur, was bezahlt ist (datenmodell.md 4.10b)
+    if new.status = 'versendet' and new.payment_status not in ('bezahlt', 'ohne_zahlung') then
+      raise exception 'nicht_bezahlt';
+    end if;
   end if;
   return new;
 end;
@@ -951,6 +993,117 @@ drop trigger if exists orders_status_guard on public.orders;
 create trigger orders_status_guard
   before update of status on public.orders
   for each row execute function public.guard_order_status();
+
+-- ---------------------------------------------------------------------
+-- 4d2. Bezahlung (Stripe Checkout, datenmodell.md 4.10b)
+--      Diese Funktionen ruft NUR die Edge Function mit dem Dienstschlüssel
+--      (Rolle service_role) auf, nie der Browser. Beide sind idempotent:
+--      Stripe darf dasselbe Ereignis mehrfach schicken.
+-- ---------------------------------------------------------------------
+
+-- Zahlung bestätigt (Ereignis checkout.session.completed mit Status "paid").
+-- Fehler: nicht_gefunden, zahlart, bereits_storniert (Zahlung kam nach der Freigabe:
+-- manuell in Stripe erstatten), nicht_offen.
+create or replace function public.payment_mark_paid(p_order_id bigint, p_method text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pay      text;
+  v_status   text;
+  v_customer uuid;
+begin
+  if p_method is null or p_method not in ('card', 'paypal', 'sepa_debit') then
+    raise exception 'zahlart';
+  end if;
+
+  select o.payment_status, o.status, o.customer_id
+    into v_pay, v_status, v_customer
+    from public.orders o where o.id = p_order_id for update;
+  if not found then
+    raise exception 'nicht_gefunden';
+  end if;
+  if v_pay = 'bezahlt' then
+    return;                                  -- schon verbucht (doppeltes Ereignis)
+  end if;
+  if v_status = 'storniert' then
+    raise exception 'bereits_storniert';
+  end if;
+  if v_pay <> 'offen' then
+    raise exception 'nicht_offen';
+  end if;
+
+  update public.orders
+     set payment_status = 'bezahlt', payment_method = p_method, paid_at = now()
+   where id = p_order_id;
+
+  -- Kundenstatus steigt erst jetzt (Gäste: v_customer ist leer, nichts passiert)
+  perform public.refresh_customer_status(v_customer);
+end;
+$$;
+
+-- Zahlung gescheitert oder Sitzung abgelaufen: Bestellung stornieren, Bestand zurück.
+-- Nur aus 'offen'; ist die Bestellung schon bezahlt oder freigegeben, passiert nichts.
+create or replace function public.payment_release(p_order_id bigint, p_new_status text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_pay text;
+begin
+  if p_new_status is null or p_new_status not in ('fehlgeschlagen', 'abgelaufen') then
+    raise exception 'eingabe';
+  end if;
+
+  select o.payment_status into v_pay from public.orders o where o.id = p_order_id for update;
+  if not found then
+    raise exception 'nicht_gefunden';
+  end if;
+  if v_pay <> 'offen' then
+    return;
+  end if;
+
+  perform public.restock_order(p_order_id);
+  perform set_config('app.allow_cancel', 'on', true);  -- nur für diese Transaktion
+  update public.orders
+     set status = 'storniert', payment_status = p_new_status
+   where id = p_order_id;
+end;
+$$;
+
+-- Sicherheitsnetz (pg_cron, Abschnitt 7): unbezahlte Bestellungen nach 45 Minuten freigeben,
+-- falls der Webhook ausfällt. Die Stripe-Sitzung läuft nach 30 Minuten ab.
+create or replace function public.payment_expire_stale()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id bigint;
+  v_n  integer := 0;
+begin
+  for v_id in
+    select o.id from public.orders o
+     where o.payment_status = 'offen' and o.created_at < now() - interval '45 minutes'
+     order by o.id
+  loop
+    perform public.payment_release(v_id, 'abgelaufen');
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
+$$;
+
+revoke all on function public.payment_mark_paid(bigint, text)    from public, anon, authenticated;
+revoke all on function public.payment_release(bigint, text)      from public, anon, authenticated;
+revoke all on function public.payment_expire_stale()             from public, anon, authenticated;
+grant execute on function public.payment_mark_paid(bigint, text) to service_role;
+grant execute on function public.payment_release(bigint, text)   to service_role;
 
 -- ---------------------------------------------------------------------
 -- 4e. Mitarbeiter und Bestand
@@ -1359,9 +1512,11 @@ begin
     'purchase_rate',      case when k.sessions > 0 then round(100.0 * k.s_bought / k.sessions, 1) end,
     'abandon_rate',       case when k.s_cart > 0 then round(100.0 * k.s_abandoned / k.s_cart, 1) end,
     'orders',             (select count(*) from public.orders o
-                            where o.created_at >= v_from and o.status <> 'storniert'),
+                            where o.created_at >= v_from and o.status <> 'storniert'
+                              and o.payment_status in ('bezahlt', 'ohne_zahlung')),
     'revenue_cents',      (select coalesce(sum(o.total_cents), 0) from public.orders o
-                            where o.created_at >= v_from and o.status <> 'storniert'),
+                            where o.created_at >= v_from and o.status <> 'storniert'
+                              and o.payment_status in ('bezahlt', 'ohne_zahlung')),
     'wishlist_adds',      (select count(*) from e where name = 'add_to_wishlist'),
     'searches',           (select count(*) from e where name = 'search'),
     'searches_empty',     (select count(*) from e where name = 'search' and has_results is false),
@@ -1383,6 +1538,7 @@ begin
       from public.order_items oi
       join public.orders o on o.id = oi.order_id
      where o.created_at >= v_from and o.status <> 'storniert'
+       and o.payment_status in ('bezahlt', 'ohne_zahlung')
      group by oi.product_id
   ), ids as (
     select product_id from pv union select product_id from po
@@ -1433,9 +1589,18 @@ grant select (id, name, brand, is_bundle, is_voucher, active, created_at, catego
   on public.products to anon, authenticated;
 
 -- Angemeldete: zusätzlich eigene Daten lesen (welche Zeilen, regelt RLS)
-grant select on public.profiles, public.orders, public.order_items, public.discounts,
+grant select on public.profiles, public.order_items, public.discounts,
                 public.staff_permissions, public.audit_log
   to authenticated;
+
+-- Bestellungen: alle Spalten außer pay_token und checkout_session_id (4.10b). Die lesen nur
+-- die Bezahl-Funktionen und die Edge Function (service_role). Folge: Die Website fragt
+-- orders namentlich ab (ORDER_COLS in account.js), kein "select *" auf orders.
+grant select (id, customer_id, status, delivery_mode, email, first_name, last_name,
+              street, postal_code, city, subtotal_cents, discount_percent, discount_cents,
+              shipping_cents, total_cents, terms_accepted_at,
+              payment_status, payment_method, paid_at, created_at)
+  on public.orders to authenticated;
 -- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
 -- admin_set_staff, das Protokoll schreiben nur Trigger.
 
@@ -1640,4 +1805,17 @@ select cron.schedule(
   'events_cleanup',
   '15 3 * * *',
   $$delete from public.events where created_at < now() - interval '30 days'$$
+);
+
+-- ---------------------------------------------------------------------
+-- 8. Aufräum-Job Bezahlung: unbezahlte Bestellungen alle 10 Minuten freigeben
+--    (Sicherheitsnetz, falls der Stripe-Webhook ausfällt; datenmodell.md 4.10b)
+--    Prüfen: select jobname, schedule, command from cron.job;
+-- ---------------------------------------------------------------------
+
+select cron.unschedule(jobid) from cron.job where jobname = 'payment_expire';
+select cron.schedule(
+  'payment_expire',
+  '*/10 * * * *',
+  $$select public.payment_expire_stale()$$
 );

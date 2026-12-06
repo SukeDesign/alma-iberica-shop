@@ -537,7 +537,7 @@
       var dl = $('[data-review]'); dl.textContent = ''; var f = new FormData(co);
       var mode = f.get('lieferart'), rows = [['Lieferart', mode === 'abholung' ? 'Click & Collect am [Standort auswählen]' : mode === 'email' ? 'Gutschein per E-Mail (PDF zum Selbstausdrucken)' : !cart.hasPhysical() ? 'Gutschein per Post (Brief)' : 'Versand'], ['Name', f.get('vorname') + ' ' + f.get('nachname')], ['E-Mail', f.get('email')]];
       if (mode !== 'abholung' && mode !== 'email') { rows.push(['Adresse', f.get('strasse') + ', ' + f.get('plz') + ' ' + f.get('ort')]); }
-      rows.push(['Zahlung', f.get('zahlung')]);
+      rows.push(['Zahlung', 'Online bei Stripe (Karte, Google Pay oder PayPal)']);
       rows.forEach(function (r) { dl.appendChild(el('dt', 'col-sm-3', r[0])); dl.appendChild(el('dd', 'col-sm-9', r[1])); });
     };
     $$('[data-next]', co).forEach(function (b) { b.addEventListener('click', function () { if (validate(steps[step - 1])) { show(step + 1); } }); });
@@ -573,6 +573,52 @@
       if (info && data) { info.textContent = 'Vielen Dank! Ihre Bestellung Nr. ' + String(data.order_id).padStart(5, '0') + ' (Summe ' + eur(data.total_cents / 100) + ') wurde gespeichert. Das ist ein Prototyp: Es wurde keine Zahlung ausgelöst und nichts versendet.'; }
       ok.hidden = false; ok.tabIndex = -1; ok.focus(); cart.clear();
     };
+    /* Bezahlung (datenmodell.md 4.10b): Nach place_order ruft der Shop die Edge Function create_checkout
+       mit Bestellnummer und pay_token auf und leitet zur Bezahlseite von Stripe weiter. Preise kommen dort
+       aus der Datenbank, nie aus dem Browser. sessionStorage 'ai_pay' merkt sich die offene Bestellung nur
+       für "Zahlung erneut versuchen" (Bestellnummer + geheimer pay_token, kein Name, keine Adresse). */
+    var PAY_KEY = 'ai_pay';
+    var payGet = function () { try { return JSON.parse(sessionStorage.getItem(PAY_KEY) || 'null'); } catch (e) { return null; } };
+    var paySet = function (v) { try { if (v) { sessionStorage.setItem(PAY_KEY, JSON.stringify(v)); } else { sessionStorage.removeItem(PAY_KEY); } } catch (e) { /* Speicher gesperrt */ } };
+    var PAY_ERR = {
+      bereits_bezahlt: 'Diese Bestellung ist schon bezahlt.',
+      nicht_offen: 'Diese Bestellung wartet nicht mehr auf Zahlung (zum Beispiel weil die Zeit abgelaufen ist). Bitte bestellen Sie noch einmal.',
+      nicht_gefunden: 'Diese Bestellung wurde nicht gefunden. Bitte bestellen Sie noch einmal.',
+      zahlungsdienst: 'Der Zahlungsdienst ist gerade nicht erreichbar. Ihre Bestellung bleibt etwa 30 Minuten reserviert, Sie können es gleich noch einmal versuchen.'
+    };
+    var startPayment = function (id, token, fail) {
+      var C = window.AI_SUPABASE;
+      if (!C || !C.url) { fail('Die Bezahlung ist gerade nicht möglich (keine Verbindung). Bitte laden Sie die Seite neu.'); return; }
+      fetch(C.url + '/functions/v1/create_checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: C.key },
+        body: JSON.stringify({ order_id: id, pay_token: token })
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; }, function () { return { ok: false, j: {} }; }); })
+        .then(function (x) {
+          // nur die echte Stripe-Bezahlseite akzeptieren
+          if (x.ok && /^https:\/\/checkout\.stripe\.com\//.test(String(x.j.url))) { window.location.assign(x.j.url); return; }
+          fail(PAY_ERR[x.j.error] || 'Die Bezahlung konnte nicht gestartet werden. Bitte versuchen Sie es später erneut.');
+        }, function () { fail('Keine Verbindung zum Zahlungsdienst. Bitte versuchen Sie es später erneut.'); });
+    };
+    // Zurück-Taste von Stripe: Seite aus dem Zwischenspeicher neu laden, damit nichts "hängt"
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { window.location.reload(); } });
+    (function () {
+      var back = new URLSearchParams(window.location.search).get('zahlung'), retry = $('[data-pay-retry]');
+      if (back === 'ok' && cart.items.length) {
+        paySet(null); cart.clear(); track({ name: 'purchase' });   // ohne Betrag und Artikel (datenmodell.md 4.15)
+        co.hidden = true; var ok = $('[data-success]'), info = $('[data-order-info]', ok);
+        if (info) { info.textContent = 'Vielen Dank! Ihre Zahlung wurde bei Stripe abgeschlossen, Ihre Bestellung wird bestätigt. Das ist ein Demo-Shop im Testmodus: Es wurde kein echtes Geld abgebucht und nichts versendet.'; }
+        ok.hidden = false; ok.tabIndex = -1; ok.focus();
+      } else if (back === 'abbruch' && retry) {
+        var p = payGet(); if (!p) { return; }
+        co.hidden = true; retry.hidden = false; retry.focus();
+        var rb = $('[data-pay-retry-btn]', retry), msg = $('[data-pay-retry-msg]', retry);
+        rb.addEventListener('click', function () {
+          rb.classList.add('is-loading'); rb.setAttribute('aria-busy', 'true');
+          startPayment(p.id, p.token, function (m) { rb.classList.remove('is-loading'); rb.removeAttribute('aria-busy'); msg.textContent = m; retry.focus(); });
+        });
+      }
+    })();
     co.addEventListener('submit', function (e) {
       e.preventDefault();
       if (sending) { return; }
@@ -611,13 +657,13 @@
           p_expected_total_cents: guest ? Math.round((cart.subtotal() + cart.shipping()) * 100) : null
         });
       }).then(function (r) {
-        done();
-        if (r.error) { orderError(ORDER_ERR[String(r.error.message || '').trim()] || 'Die Bestellung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.'); return; }
-        if (r.data) { track({ name: 'purchase' }); }   // ohne Betrag und Artikel (Datenschutz, siehe datenmodell.md 4.15)
-        showDone(r.data);
+        if (r.error) { done(); orderError(ORDER_ERR[String(r.error.message || '').trim()] || 'Die Bestellung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.'); return; }
+        if (!r.data || !r.data.pay_token) { done(); orderError('Die Bestellung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.'); return; }
+        // Bestellung ist gespeichert (Status "offen"): jetzt bezahlen. Der Warenkorb bleibt, bis die Zahlung da ist.
+        paySet({ id: r.data.order_id, token: r.data.pay_token });
+        startPayment(r.data.order_id, r.data.pay_token, function (m) { done(); orderError(m + ' Ihre Bestellung Nr. ' + String(r.data.order_id).padStart(5, '0') + ' ist reserviert.'); });
       }, function () { done(); orderError('Keine Verbindung zur Datenbank. Bitte versuchen Sie es später erneut.'); });
     });
-    $$('[data-express]').forEach(function (b) { b.addEventListener('click', function () { toast(b.dataset.express + ' ist im Prototyp nicht angebunden.', 'bi-info-circle-fill'); }); });
   }
 
   /* ---------- Newsletter ---------- */
