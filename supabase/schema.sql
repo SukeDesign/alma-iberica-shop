@@ -1601,6 +1601,13 @@ grant select (id, customer_id, status, delivery_mode, email, first_name, last_na
               shipping_cents, total_cents, terms_accepted_at,
               payment_status, payment_method, paid_at, created_at)
   on public.orders to authenticated;
+
+-- Edge Functions der Bezahlung (service_role, nie der Browser): Bestellung, Positionen und
+-- Produktnamen lesen, die Stripe-Sitzungsnummer speichern. Mehr nicht; den Zahlstatus
+-- ändern nur payment_mark_paid / payment_release. (Neue Supabase-Projekte vergeben
+-- service_role keine Tabellenrechte mehr von selbst, sonst: permission denied for table orders.)
+grant select on public.orders, public.order_items, public.products to service_role;
+grant update (checkout_session_id) on public.orders to service_role;
 -- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
 -- admin_set_staff, das Protokoll schreiben nur Trigger.
 
