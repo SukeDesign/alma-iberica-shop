@@ -235,7 +235,7 @@ Empfehlung: mit `t1` beginnen (kleine Änderung, ein Textwechsel, klare Hauptken
 | Ereignisse | `page_view`, `add_to_cart`, `purchase` (Pflicht), dazu `view_item`, `view_cart`, `begin_checkout`; alle mit `test_id` und `variant`; kein neues Ereignis |
 | Stichprobe | auf +4 Prozentpunkte ausgelegt: bei 24 % → 28 % ca. 1.818 Sitzungen je Variante (5 %, 80 %); [heute] aus dem Dashboard eintragen |
 | Laufzeit | volle Wochen, mindestens 1, besser 2, höchstens 4 (Speicherdauer 30 Tage); Datum vor dem Start eintragen |
-| Start / Ende | [offen] |
+| Start / Ende | Start 07.12.2026 (letzte Löschung der Statistikdaten 13:55, danach nie wieder gelöscht). Geplantes Ende 21.12.2026 (2 Wochen, höchstens 4 Wochen wegen 30 Tagen Speicherdauer); früher auswerten nur bei Fehlern. Ausgangslage am 07.12.2026: [heute] Warenkorb-Quote noch nicht belastbar (wenige Sitzungen), eingetragen wird der Wert am Ende |
 | Prüfungen | Folie 18: beide Varianten ansehen, einmal Testdaten löschen, täglich 50/50 (Abweichung > 1,5·√N von N/2 = Fehler suchen), Vollständigkeit, Leitplanken, nicht eingreifen |
 | Entscheidung | B nur bei erreichter Stichprobe, Konfidenzintervall der Differenz ohne 0 und ohne verletzte Leitplanke |
 | Bekannter Mangel | Variante nur im `sessionStorage`: Wiederkehrer kann neu zugeteilt werden (Einheit ist die Sitzung) |
