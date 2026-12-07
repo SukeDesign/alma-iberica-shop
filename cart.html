@@ -145,7 +145,7 @@
     <h1 class="mb-4">Ihr Warenkorb</h1>
     <div class="row g-4">
       <div class="col-lg-8">
-        <div class="free-ship mb-3 p-3 ai-tint rounded-3"><p class="mb-1 fw-semibold text-dark" data-free-ship-text aria-live="polite"></p><progress max="100" value="0" data-free-ship-bar aria-label="Fortschritt zum kostenlosen Versand"></progress></div>
+        <div class="free-ship mb-3 p-3 ai-tint rounded-3"><div class="d-flex align-items-start gap-1"><p class="mb-1 fw-semibold text-dark" data-free-ship-text aria-live="polite"></p><button type="button" class="tip-btn" data-cool-info hidden aria-label="Was ist Kühlversand?"><i class="bi bi-info-circle" aria-hidden="true"></i></button></div><progress max="100" value="0" data-free-ship-bar aria-label="Fortschritt zum kostenlosen Versand"></progress></div>
         <div data-cart-lines aria-live="polite"></div>
         <section class="mt-5" aria-labelledby="cross-title"><h2 id="cross-title" class="h4 mb-3">Passt dazu</h2>
           <div class="row cols-1-narrow row-cols-2 row-cols-md-3 g-3"><div class="col"><article class="p-card" data-id="azeite-alentejo" data-cat="oel" data-region="alentejo" data-price="11.9" data-stock="40" data-cool="0" data-bio="1" data-trad="1" data-allergens="keine" data-rating="4.9" data-name="Azeite Virgem Extra, Alentejo 0,5 l" data-brand="Herdade Aurora">
@@ -156,9 +156,8 @@
     <span class="p-brand">Herdade Aurora</span>
     <h3 class="p-title ai-clamp-2"><a href="product.html?id=azeite-alentejo">Azeite Virgem Extra, Alentejo 0,5 l</a></h3>
     <div><span class="stars" role="img" aria-label="Bewertung 4,9 von 5 Sternen"><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-half" aria-hidden="true"></i></span> <span class="rating-count">(167)</span></div>
-    <div class="p-price ai-price">11,90 €</div>
+    <div class="p-priceline"><div class="p-price ai-price">11,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standardversand </span>frei ab 69 €</span></div>
     <div class="p-base">23,80 € / l · inkl. MwSt.</div>
-    <div class="p-ship ab-b-only">Versandkostenfrei ab 69 €</div>
     <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> Auf Lager</span></div>
   </div>
 </article></div>
@@ -170,9 +169,8 @@
     <span class="p-brand">Conservas Atlântico</span>
     <h3 class="p-title ai-clamp-2"><a href="product.html?id=sardinhas-azeite">Sardinhas em Azeite, 120 g</a></h3>
     <div><span class="stars" role="img" aria-label="Bewertung 4,8 von 5 Sternen"><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-half" aria-hidden="true"></i></span> <span class="rating-count">(203)</span></div>
-    <div class="p-price ai-price">3,90 €</div>
+    <div class="p-priceline"><div class="p-price ai-price">3,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standardversand </span>frei ab 69 €</span></div>
     <div class="p-base">32,50 € / kg · inkl. MwSt.</div>
-    <div class="p-ship ab-b-only">Versandkostenfrei ab 69 €</div>
     <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> Auf Lager</span></div>
   </div>
 </article></div>
@@ -184,9 +182,8 @@
     <span class="p-brand">Casa do Monte</span>
     <h3 class="p-title ai-clamp-2"><a href="product.html?id=chourico-carne">Chouriço de Carne, geräuchert, 250 g</a></h3>
     <div><span class="stars" role="img" aria-label="Bewertung 4,6 von 5 Sternen"><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><i class="bi bi-star-half" aria-hidden="true"></i></span> <span class="rating-count">(159)</span></div>
-    <div class="p-price ai-price">5,90 €</div>
+    <div class="p-priceline"><div class="p-price ai-price">5,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standardversand </span>frei ab 69 €</span></div>
     <div class="p-base">23,60 € / kg · inkl. MwSt.</div>
-    <div class="p-ship ab-b-only">Versandkostenfrei ab 69 €</div>
     <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> Auf Lager</span></div>
   </div>
 </article></div></div></section>
@@ -201,10 +198,11 @@
           </fieldset>
           <dl class="mb-3">
             <div class="d-flex justify-content-between"><dt class="fw-normal">Zwischensumme</dt><dd class="mb-0" data-cart-subtotal>0,00 €</dd></div>
-            <div class="d-flex justify-content-between"><dt class="fw-normal">Versand</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
+            <div class="d-flex justify-content-between"><dt class="fw-normal" data-ship-label>Versand</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
+            <div class="d-flex justify-content-between" data-cool-row hidden><dt class="fw-normal">Kühlversand <button type="button" class="tip-btn" data-cool-info hidden aria-label="Was ist Kühlversand?"><i class="bi bi-info-circle" aria-hidden="true"></i></button></dt><dd class="mb-0" data-cart-cool>–</dd></div>
             <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mt-2"><dt>Gesamt</dt><dd class="mb-0" data-cart-total>0,00 €</dd></div>
           </dl>
-          <p class="small">inkl. MwSt. Grundpreise je Artikel siehe oben. Kühlpflichtige Artikel: +4,90 € Kühlversand.</p>
+          <p class="small">inkl. MwSt. Grundpreise je Artikel siehe oben. Enthält die Bestellung kühlpflichtige Ware, reist alles zusammen im Kühlversand (1–2 Werktage, +4,90 € je Bestellung).</p>
           <a class="btn btn-primary w-100 btn-lg" href="checkout.html" data-checkout-cta><i class="bi bi-lock" aria-hidden="true"></i> Zur Kasse</a>
           <p class="small text-center mt-2 mb-0"><i class="bi bi-shield-check" aria-hidden="true"></i> Sichere Zahlung per PayPal, Karte, Vorkasse oder Rechnung</p>
         </aside>

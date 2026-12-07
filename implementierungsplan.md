@@ -217,7 +217,7 @@ Vorlage je Test: **ID · Hypothese · Variante A · Variante B · Hauptkennzahl 
 
 | ID | Hypothese | A (heute) | B | Hauptkennzahl |
 |---|---|---|---|---|
-| `t1` | Wenn wir unter dem Preis „versandkostenfrei ab 69 €“ statt „zzgl. Versand“ zeigen, steigt die Warenkorb-Quote von [heute] auf mindestens [heute + 4 Prozentpunkte], weil unerwartete Zusatzkosten ein häufiger Abbruchgrund sind. | „inkl. MwSt., zzgl. Versand“ | „inkl. MwSt., versandkostenfrei ab 69 €“ (Werte aus `BRAND`) | Warenkorb-Quote |
+| `t1` | Wenn wir unter dem Preis „versandkostenfrei ab 69 €“ statt „zzgl. Versand“ zeigen, steigt die Warenkorb-Quote von [heute] auf mindestens [heute + 4 Prozentpunkte], weil unerwartete Zusatzkosten ein häufiger Abbruchgrund sind. | „inkl. MwSt., zzgl. Versand“ | „inkl. MwSt., zzgl. Versand · Standardversand frei ab 69 €“; auf Karten Icon + „frei ab 69 €“ in der Preiszeile, nicht bei Kühlware (Werte aus `BRAND`) | Warenkorb-Quote |
 | `t4` | Wenn der Warenkorb zeigt, wie viel bis zum kostenlosen Versand fehlt, legen mehr Besucher noch etwas dazu und bestellen häufiger, weil die Schwelle sichtbar ist. | Hinweis nur im Text | Fortschrittsbalken + „Noch X,XX € bis zum kostenlosen Versand“ (mit Textalternative, `aria-live`) | Bestellquote |
 | `t2` | Wenn der Button „In den Warenkorb“ auf der Produktkarte mit dem Preis-pro-kg-Hinweis näher beim Preis steht, legen mehr Besucher Artikel hinein, weil der Preis im Blick bleibt. | heutige Karte | Button direkt unter dem Preis | Warenkorb-Quote |
 | `t3` | Wenn der Banner „Kostenloser Versand ab …“ unter dem Header steht, öffnen mehr Besucher die Kasse. | kein Banner | schlanker Hinweis-Banner (schließbar, 44 px) | Kasse geöffnet |

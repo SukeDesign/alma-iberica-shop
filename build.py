@@ -117,9 +117,8 @@ def card(p, hidden=False):
     <span class="p-brand">{p["brand"]}</span>
     <h3 class="p-title ai-clamp-2"><a href="product.html?id={p["id"]}">{p["name"]}</a></h3>
     <div><span class="stars" role="img" aria-label="Bewertung {str(p["rating"]).replace(".", ",")} von 5 Sternen">{stars(p["rating"])}</span> <span class="rating-count">({p["count"]})</span></div>
-    <div class="p-price ai-price">{eur(p["price"])}</div>
+    <div class="p-priceline"><div class="p-price ai-price">{eur(p["price"])}</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standardversand </span>frei ab {BRAND["free_ship"]} €</span></div>
     <div class="p-base">{base(p)} · inkl. MwSt.</div>
-    <div class="p-ship ab-b-only">Versandkostenfrei ab {BRAND["free_ship"]} €</div>
     <div>{stock_html(p)}</div>
   </div>
 </article>'''
@@ -219,7 +218,7 @@ def ld_for(f):
 FAQ = [
  ("Wo sitzt Alma Ibérica und kann ich vor Ort abholen?", f"Alma Ibérica sitzt in {BRAND['street']}, {BRAND['zip']} {BRAND['city']}. Per Click & Collect holen Sie Ihre Online-Bestellung dort ab ({BRAND['hours']}). Telefon: {BRAND['phone']}, E-Mail: {BRAND['email']}."),
  ("Was verkauft Alma Ibérica?", "Alma Ibérica ist ein Online-Shop für portugiesische und spanische Feinkost: Bacalhau (Stockfisch), Olivenöl, Wein, Portwein, Käse, Wurst, Schinken, Konserven, Kaffee und Gebäck wie Pastéis de Nata."),
- ("Wie lange dauert die Lieferung?", f"Der Standardversand innerhalb Deutschlands dauert 2–4 Werktage. Kühlpflichtige Ware (z. B. Käse, Schinken, Pastéis de Nata) reist im Kühlversand in 1–2 Werktagen (Aufschlag {BRAND['cool_cost'].replace('.', ',')} €)."),
+ ("Wie lange dauert die Lieferung?", f"Der Standardversand innerhalb Deutschlands dauert 2–4 Werktage. Enthält Ihre Bestellung kühlpflichtige Ware (z. B. Käse, Schinken, Pastéis de Nata), reist die gesamte Bestellung zusammen im Kühlversand und kommt in 1–2 Werktagen (Aufschlag {BRAND['cool_cost'].replace('.', ',')} € je Bestellung, nicht je Artikel)."),
  ("Was kostet der Versand?", f"Der Standardversand kostet {BRAND['ship_cost'].replace('.', ',')} €. Ab einem Warenwert von {BRAND['free_ship']} € versenden wir innerhalb Deutschlands versandkostenfrei."),
  ("Liefern Sie auch nach Österreich oder in die Schweiz?", "Aktuell liefern wir innerhalb Deutschlands. Für andere EU-Länder fragen Sie uns bitte per E-Mail oder Telefon nach einer individuellen Lösung."),
  ("Kann ich meine Bestellung abholen?", f"Ja, per Click & Collect in {BRAND['pickup']}. Sie wählen beim Bestellen „Click & Collect“ und erhalten eine Benachrichtigung, sobald die Ware bereitliegt. Kühlware bleibt bis zur Abholung gekühlt."),
@@ -337,7 +336,7 @@ def static_body(f):
 <div class="table-responsive"><table class="table table-stack align-middle"><caption class="visually-hidden">Versandkosten nach Zone</caption><thead><tr><th scope="col">Zone</th><th scope="col">Lieferzeit</th><th scope="col">Kosten</th></tr></thead><tbody>
 <tr><th scope="row">Deutschland</th><td data-label="Lieferzeit">2–4 Werktage</td><td data-label="Kosten">{BRAND["ship_cost"].replace(".", ",")} € · frei ab {BRAND["free_ship"]} €</td></tr>
 <tr><th scope="row">Wertgutschein (nur Gutscheine im Warenkorb)</th><td data-label="Lieferzeit">per E-Mail sofort, per Post 2–4 Werktage</td><td data-label="Kosten">E-Mail (PDF zum Selbstausdrucken) kostenlos · Brief {BRAND["letter_cost_de"]} € (Porto 0,95 € + Karte 0,60 € + Druck 0,30 € + Umschlag 0,10 €, Richtwerte)</td></tr>
-<tr><th scope="row">Kühlversand (Aufschlag)</th><td data-label="Lieferzeit">1–2 Werktage</td><td data-label="Kosten">+{BRAND["cool_cost"].replace(".", ",")} €</td></tr>
+<tr><th scope="row">Kühlversand (Aufschlag, wenn kühlpflichtige Ware im Warenkorb liegt; die ganze Bestellung reist zusammen)</th><td data-label="Lieferzeit">1–2 Werktage</td><td data-label="Kosten">+{BRAND["cool_cost"].replace(".", ",")} € je Bestellung</td></tr>
 <tr><th scope="row">[EU-Länder]</th><td data-label="Lieferzeit">[x–y Werktage]</td><td data-label="Kosten">[Preis]</td></tr></tbody></table></div>
 <h2 class="h4 mt-4" id="pickup">Click &amp; Collect</h2><p>Bestellen Sie online und holen Sie Ihre Ware in {BRAND["pickup"]} ab. Kühlware bleibt bis zur Abholung gekühlt.</p>'''
     elif f == "imprint.html":

@@ -549,4 +549,10 @@ img { max-width: 100%; height: auto; }
    Ohne Einwilligung und für A bleibt alles verborgen (das statische HTML ist immer A). */
 .ab-b-only { display: none; }
 body.ab-t1-b .ab-b-only { display: revert; }
-.p-ship { font-size: .8125rem; }
+.tip-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -.75rem -.5rem -.75rem 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.tip-btn[hidden] { display: none; }
+.tip-btn:focus-visible { outline: 3px solid var(--c-azulejo); outline-offset: 2px; border-radius: .5rem; }
+.p-priceline { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: .5rem; }
+.p-ship { font-size: .8125rem; white-space: nowrap; }
+/* Kühlware zahlt auch ab 69 € den Kühlaufschlag: dort kein Hinweis „frei ab“ (stimmt sonst nicht) */
+.p-card[data-cool="1"] .p-ship { display: none; }

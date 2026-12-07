@@ -24,7 +24,7 @@
             <p class="mb-4"><span class="me-2">Bereits Kunde?</span><a class="btn btn-outline-primary" href="account.html"><i class="bi bi-person" aria-hidden="true"></i> Anmelden</a></p>
             <fieldset class="mb-4"><legend class="h6 text-dark">Lieferart <span class="req" aria-hidden="true">*</span></legend>
               <label class="choice-card mb-2" data-mode="email" hidden><input class="form-check-input" type="radio" name="lieferart" value="email" data-delivery><span><strong class="text-dark d-block">Per E-Mail</strong>Gutschein als PDF zum Selbstausdrucken – kostenlos</span></label>
-              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked data-delivery><span><strong class="text-dark d-block" data-ship-title data-t-voucher="Brief per Post">Versand</strong><span data-ship-desc data-t-voucher="Gutschein als gedruckter Brief · {{letter_detail_de}}">2–4 Werktage · Kühlversand für kühlpflichtige Ware</span></span></label>
+              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked data-delivery><span><strong class="text-dark d-block" data-ship-title data-t-voucher="Brief per Post">Versand</strong><span data-ship-desc data-t-voucher="Gutschein als gedruckter Brief · {{letter_detail_de}}">2–4 Werktage · mit kühlpflichtiger Ware 1–2 Werktage im Kühlversand</span></span></label>
               <label class="choice-card" data-mode="abholung"><input class="form-check-input" type="radio" name="lieferart" value="abholung" data-delivery><span><strong class="text-dark d-block">Click &amp; Collect</strong>Abholung am {{pickup}} – ohne Versandkosten</span></label>
             </fieldset>
             <div class="row g-3">
@@ -61,7 +61,8 @@
           <div data-cart-lines data-compact></div>
           <dl class="mt-3 mb-2">
             <div class="d-flex justify-content-between"><dt class="fw-normal">Zwischensumme</dt><dd class="mb-0" data-cart-subtotal>0,00 €</dd></div>
-            <div class="d-flex justify-content-between"><dt class="fw-normal">Versand</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
+            <div class="d-flex justify-content-between"><dt class="fw-normal" data-ship-label>Versand</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
+            <div class="d-flex justify-content-between" data-cool-row hidden><dt class="fw-normal">Kühlversand <button type="button" class="tip-btn" data-cool-info hidden aria-label="Was ist Kühlversand?"><i class="bi bi-info-circle" aria-hidden="true"></i></button></dt><dd class="mb-0" data-cart-cool>–</dd></div>
             <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mt-2"><dt>Gesamt (inkl. MwSt.)</dt><dd class="mb-0" data-cart-total>0,00 €</dd></div>
           </dl>
           <p class="small mb-0">Bezahlt wird sicher bei Stripe (Karte, Google Pay, PayPal). Das ist ein Demo-Shop im <strong>Testmodus</strong>: Es wird kein echtes Geld abgebucht und nichts geliefert. Testkarte: 4242 4242 4242 4242 mit beliebigem Datum in der Zukunft und beliebiger Prüfziffer. <a href="terms.html">AGB</a> · <a href="privacy.html">Datenschutz</a> · <a href="withdrawal.html">Widerruf</a></p>

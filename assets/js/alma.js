@@ -81,12 +81,16 @@
     subtotal: function () { return this.items.reduce(function (s, x) { return s + x.qty * x.price; }, 0); },
     hasCool: function () { return this.items.some(function (x) { return x.cool; }); },
     hasPhysical: function () { return this.items.some(function (x) { return !x.voucher; }); },   // Gutscheine kommen per E-Mail
-    shipping: function () {
-      if (!this.items.length) { return 0; }
-      if (!this.hasPhysical()) { return this.mode === 'versand' ? CFG.letter : 0; }   // nur Gutscheine: E-Mail kostenlos, Brief = Porto
-      if (this.mode === 'abholung') { return 0; }
-      return (this.subtotal() >= CFG.free ? 0 : CFG.ship) + (this.hasCool() ? CFG.cool : 0);
-    }
+    // Versandkosten getrennt: std = Standardversand bzw. Brief, cool = Kühlversand-Aufschlag
+    shippingParts: function () {
+      var z = { std: 0, cool: 0 };
+      if (!this.items.length) { return z; }
+      if (!this.hasPhysical()) { z.std = this.mode === 'versand' ? CFG.letter : 0; return z; }   // nur Gutscheine: E-Mail kostenlos, Brief = Porto
+      if (this.mode === 'abholung') { return z; }
+      z.std = this.subtotal() >= CFG.free ? 0 : CFG.ship; z.cool = this.hasCool() ? CFG.cool : 0;
+      return z;
+    },
+    shipping: function () { var z = this.shippingParts(); return z.std + z.cool; }
   };
 
   /* Verfügbarer Bestand, wenn die Menge im Warenkorb größer ist (sonst null).
@@ -151,13 +155,19 @@
       } else { cart.items.forEach(function (it) { box.appendChild(lineEl(it, box.hasAttribute('data-compact'))); }); }
     });
     $$('[data-cart-subtotal]').forEach(function (x) { x.textContent = eur(sub); });
-    $$('[data-cart-shipping]').forEach(function (x) { x.textContent = !cart.items.length ? '–' : (ship === 0 ? 'kostenlos' : eur(ship)); });
+    // Standardversand und Kühlversand getrennt zeigen, sobald Kühlware im Korb liegt
+    var sp = cart.shippingParts(), coolRow = sp.cool > 0;
+    $$('[data-cart-shipping]').forEach(function (x) { x.textContent = !cart.items.length ? '–' : (sp.std === 0 ? 'kostenlos' : eur(sp.std)); });
+    $$('[data-ship-label]').forEach(function (x) { x.textContent = coolRow ? 'Standardversand' : 'Versand'; });
+    $$('[data-cool-row]').forEach(function (x) { x.hidden = !coolRow; });
+    $$('[data-cart-cool]').forEach(function (x) { x.textContent = eur(sp.cool); });
+    $$('[data-cool-info]').forEach(function (x) { x.hidden = !coolRow; });
     $$('[data-cart-total]').forEach(function (x) { x.textContent = eur(sub + ship); });
     $$('[data-cart-footer]').forEach(function (x) { x.hidden = !cart.items.length; });
     $$('[data-checkout-cta]').forEach(function (x) { x.classList.toggle('disabled', !cart.items.length); x.setAttribute('aria-disabled', String(!cart.items.length)); });
     var rest = Math.max(0, CFG.free - sub);
     $$('[data-free-ship-text]').forEach(function (x) {
-      x.textContent = !physical ? (cart.mode === 'email' ? 'Der Gutschein kommt kostenlos per E-Mail.' : 'Gutschein per Post: nur die Brief-Kosten fallen an (Porto, Karte, Druck, Umschlag).') : cart.mode === 'abholung' ? 'Bei Abholung fallen keine Versandkosten an.' : (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Versand' : 'Sie erhalten kostenlosen Versand!');
+      x.textContent = !physical ? (cart.mode === 'email' ? 'Der Gutschein kommt kostenlos per E-Mail.' : 'Gutschein per Post: nur die Brief-Kosten fallen an (Porto, Karte, Druck, Umschlag).') : cart.mode === 'abholung' ? 'Bei Abholung fallen keine Versandkosten an.' : (cart.hasCool() ? (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Standardversand · Kühlversand ' + eur(CFG.cool) : 'Standardversand kostenlos · Kühlversand ' + eur(CFG.cool)) : (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Versand' : 'Sie erhalten kostenlosen Versand!'));
     });
     $$('[data-free-ship-bar]').forEach(function (x) { x.value = Math.min(100, Math.round(sub / CFG.free * 100)); });
     $$('[data-delivery]').forEach(function (r) { r.checked = (r.value === cart.mode); });
@@ -167,7 +177,12 @@
     $$('[data-mode="abholung"]').forEach(function (x) { x.hidden = !physical; });
     $$('[data-ship-title], [data-ship-desc]').forEach(function (x) {
       if (x.dataset.tPhys === undefined) { x.dataset.tPhys = x.textContent; }
-      x.textContent = physical ? x.dataset.tPhys : x.dataset.tVoucher;
+      var t = physical ? x.dataset.tPhys : x.dataset.tVoucher;
+      // Lieferzeit passend zum Inhalt: Kühlware reist im Kühlversand in 1–2 Werktagen (FAQ, Versandseite)
+      if (physical && cart.mode === 'versand' && x.hasAttribute('data-ship-desc') && cart.hasCool()) {
+        t = '1–2 Werktage im Kühlversand, die ganze Bestellung reist zusammen';   // alles in einem Paket: auch die übrige Ware wird schneller
+      }
+      x.textContent = t;
     });
   }
   function bump() {
@@ -490,7 +505,8 @@
     $$('[data-thumb]').forEach(function (t) { t.addEventListener('click', function () {
       gi.src = 'assets/img/' + t.dataset.thumb + '.webp' + IMG_V; $$('[data-thumb]').forEach(function (o) { o.setAttribute('aria-current', 'false'); }); t.setAttribute('aria-current', 'true'); gm.classList.remove('is-zoomed'); }); });
     var addWork = function (n) { var d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) { n--; } } return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); };
-    $('[data-delivery-date]').textContent = addWork(2) + ' – ' + addWork(4);
+    var coolPdp = pp && pp.id === pid && !!pp.cool;   // Kühlware reist im Kühlversand: 1–2 statt 2–4 Werktage
+    $('[data-delivery-date]').textContent = coolPdp ? addWork(1) + ' – ' + addWork(2) : addWork(2) + ' – ' + addWork(4);
     // Statistik: Produktseite angesehen (Preis nur, wenn das Produkt schon bekannt ist)
     track({ name: 'view_item', product_id: pid, value_cents: pp.id === pid ? Math.round(pp.price * 100) : undefined });
     // pid statt pp.id: Ein neues Produkt (nur in der Datenbank) kennt products.js noch nicht
@@ -736,6 +752,18 @@
     $$('[data-occ]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
     $$('[data-occasion]').forEach(function (c) { c.hidden = !(b.dataset.occ === 'alle' || c.dataset.occasion.split(' ').indexOf(b.dataset.occ) > -1); });
   }); });
+
+  /* ---------- Kühlversand erklären (Popover: Klick, Tippen oder Enter; Esc und Klick daneben schließen) ---------- */
+  var coolTips = [];
+  if (window.bootstrap && window.bootstrap.Popover) {
+    var coolText = 'Kühlpflichtige Ware (z. B. Käse, Schinken) reist gekühlt und schneller. Liegt ein solcher Artikel im Warenkorb, reist die gesamte Bestellung zusammen im Kühlversand und kommt in 1–2 Werktagen. Der Aufschlag von ' + eur(CFG.cool) + ' fällt einmal je Bestellung an, nicht je Artikel.';
+    $$('[data-cool-info]').forEach(function (b) {
+      coolTips.push(new window.bootstrap.Popover(b, { title: 'Was ist Kühlversand?', content: coolText, trigger: 'click', placement: 'top', container: 'body' }));
+    });
+    var closeTips = function () { coolTips.forEach(function (t) { t.hide(); }); };
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeTips(); } });
+    document.addEventListener('click', function (e) { if (!e.target.closest('[data-cool-info], .popover')) { closeTips(); } });
+  }
 
   /* ---------- Einwilligung zur Statistik ----------
      ai_consent = { stat: true/false, v: 3 } (nur die Entscheidung, ohne Kennung; unbedingt erforderlich,
