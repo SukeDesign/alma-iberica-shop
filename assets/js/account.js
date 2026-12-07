@@ -889,7 +889,7 @@
 
   /* Änderungsprotokoll (nur Admin): die letzten 100 Einträge */
   var TABLE_NAME = { products: 'Produkt', categories: 'Kategorie', regions: 'Region', discounts: 'Rabattstufe', reviews: 'Bewertung',
-    staff_permissions: 'Mitarbeiterrecht', profiles: 'Konto', orders: 'Bestellung' };
+    staff_permissions: 'Mitarbeiterrecht', profiles: 'Konto', orders: 'Bestellung', events: 'Statistikdaten' };
   var ACTION = { insert: 'angelegt', update: 'geändert', delete: 'gelöscht' };
 
   function short(v) {
@@ -898,6 +898,7 @@
   }
   function describe(e, names) {
     if (e.action !== 'update') {
+      if (e.table_name === 'events') { return 'Alle Statistikdaten gelöscht (' + Number(e.changes.anzahl || 0).toLocaleString('de-DE') + ' Ereignisse)'; }
       if (e.table_name === 'staff_permissions') { return 'Recht ' + (PERM_NAME[e.changes.permission] || e.changes.permission); }
       return e.changes.name ? '„' + short(e.changes.name) + '“' : '';
     }
@@ -919,13 +920,20 @@
     var pane = $('#pane-log');
     Promise.all([
       client.from('audit_log').select('id,at,actor_id,action,table_name,record_id,changes').order('at', { ascending: false }).limit(100),
-      client.from('profiles').select('id,first_name,last_name')
+      client.from('profiles').select('id,first_name,last_name'),
+      client.from('audit_log').select('at').eq('table_name', 'events').eq('action', 'delete').order('at', { ascending: false })
     ]).then(function (res) {
       if (res[0].error) { return failBox(pane, res[0].error); }
+      var wipes = res[2].data || [];
       var names = {};
       (res[1].data || []).forEach(function (p) { names[p.id] = personName(p); });
       clear(pane);
       pane.appendChild(h('p', { text: 'Die letzten 100 Änderungen von Admins und Mitarbeitern. Kundendaten (Name, Adresse, E-Mail) werden hier nie gespeichert. Verkäufe stehen in den Bestellungen.' }));
+      pane.appendChild(h('p', { class: 'fw-semibold', text: 'Statistikdaten gelöscht: ' + wipes.length + ' ×' +
+        (wipes.length ? ' (zuletzt am ' + date(wipes[0].at) + ')' : '') }));
+      if (wipes.length) {
+        pane.appendChild(h('ul', { class: 'small' }, wipes.map(function (w) { return h('li', { text: date(w.at) }); })));
+      }
       if (!res[0].data.length) { pane.appendChild(h('p', { text: 'Noch keine Einträge.' })); return; }
       pane.appendChild(table('Änderungsprotokoll', ['Zeit', 'Wer', 'Was', 'Datensatz', 'Änderung'], res[0].data.map(function (e) {
         return [date(e.at), e.actor_id ? (names[e.actor_id] || 'Konto ' + e.actor_id.slice(0, 8)) : '(gelöschtes Konto)',
@@ -973,7 +981,7 @@
       wipe.addEventListener('click', function () {
         if (!window.confirm('Wirklich ALLE Statistik-Ereignisse löschen? Das kann nicht rückgängig gemacht werden. (Bestellungen bleiben unberührt.)')) { return; }
         busy(wipe, true);
-        client.from('events').delete().gte('id', 0).then(function (x) {
+        client.rpc('admin_clear_events').then(function (x) {
           busy(wipe, false);
           if (x.error) { return failBox(pane, x.error); }
           adminStats();

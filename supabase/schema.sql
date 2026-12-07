@@ -1564,6 +1564,33 @@ $$;
 revoke all on function public.admin_stats(integer) from public, anon;
 grant execute on function public.admin_stats(integer) to authenticated;
 
+-- Alle Statistikdaten löschen (nur Admin). Löscht UND protokolliert in einem Schritt:
+-- audit_log bekommt eine Zeile (table_name 'events', record_id 'alle', changes.anzahl).
+-- Direktes Löschen auf events ist gesperrt (siehe Abschnitt 5/6), damit nichts ohne Spur geht.
+create or replace function public.admin_clear_events()
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+  delete from public.events where true;
+  get diagnostics v_count = row_count;
+  insert into public.audit_log (actor_id, action, table_name, record_id, changes)
+  values ((select auth.uid()), 'delete', 'events', 'alle', jsonb_build_object('anzahl', v_count));
+  return v_count;
+end;
+$$;
+
+revoke all on function public.admin_clear_events() from public, anon;
+grant execute on function public.admin_clear_events() to authenticated;
+
 -- ---------------------------------------------------------------------
 -- 5. Rechte (grant): erst alles entziehen, dann ausdrücklich vergeben.
 --    Ohne grant gibt es "permission denied" (nicht "0 Zeilen").
@@ -1640,7 +1667,7 @@ grant update (status) on public.orders to authenticated;
 -- Statistik: lesen und löschen nur der Admin (RLS). Bewusst KEIN insert und kein
 -- update: Eintragen nur über track_event, Ereignisse ändert niemand.
 -- Für anon gibt es gar nichts (auch nicht lesen).
-grant select, delete on public.events to authenticated;
+grant select on public.events to authenticated;   -- Löschen nur über admin_clear_events() (mit Protokoll)
 
 -- Bestellungen anlegen: bewusst KEIN Tabellenrecht (insert) für anon/authenticated.
 -- Das geht nur über die Funktion place_order (Abschnitt 4c), die Preise, Lager,
@@ -1787,13 +1814,12 @@ drop policy if exists audit_log_read on public.audit_log;
 create policy audit_log_read on public.audit_log for select to authenticated
   using ((select public.is_admin()));
 
--- events: nur der Admin liest und löscht (Testdaten); eintragen nur über track_event
+-- events: nur der Admin liest; löschen nur über admin_clear_events() (schreibt ins Protokoll);
+-- eintragen nur über track_event
 drop policy if exists events_read on public.events;
 create policy events_read on public.events for select to authenticated
   using ((select public.is_admin()));
 drop policy if exists events_delete on public.events;
-create policy events_delete on public.events for delete to authenticated
-  using ((select public.is_admin()));
 
 commit;
 
