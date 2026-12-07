@@ -439,6 +439,14 @@ img { max-width: 100%; height: auto; }
 /* „Ablehnen“ und „Annehmen“: gleich groß, gleich gestaltet, nebeneinander (auch bei 320 px) */
 .cookie-actions { display: flex; gap: .75rem; }
 .cookie-actions .btn { flex: 1 1 0; min-height: 44px; }
+/* Kleine Handys (z. B. 360 × 640): Der Text ist länger als der Bildschirm. Die Leiste scrollt dann selbst,
+   und die beiden Buttons bleiben am unteren Rand sichtbar (sticky). dvh = Höhe ohne Browser-Leiste. */
+.cookie-bar { max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+@media (max-width: 991.98px) {
+  .cookie-bar { padding-top: .75rem; }
+  .cookie-bar .h5 { font-size: 1.05rem; }
+  .cookie-actions { position: sticky; bottom: 0; z-index: 1; background: var(--c-white); padding: .6rem 0 .25rem; box-shadow: 0 -10px 12px -6px var(--c-white); }
+}
 .toast-container { z-index: 1100; }
 .toast { border-radius: var(--ai-radius-card); }
 
