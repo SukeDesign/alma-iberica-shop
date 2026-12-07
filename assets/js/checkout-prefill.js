@@ -27,6 +27,14 @@
     var session = res && res.data && res.data.session;
     if (!session) { return; }
     var u = session.user;
+    // Schon angemeldet: „Bereits Kunde? Anmelden“ ist überflüssig, Gast-Hinweis passt nicht mehr
+    var hint = document.getElementById('login-hint');
+    if (hint) { hint.hidden = true; }
+    var guest = document.getElementById('guest-note');
+    if (guest) {
+      guest.textContent = 'Sie sind angemeldet – die Bestellung erscheint in Ihrem Konto.';
+      guest.classList.add('mb-4');
+    }
     fill('email', u.email || '');
     return client.from('profiles')
       .select('first_name,last_name,street,postal_code,city,role')
