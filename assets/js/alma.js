@@ -844,6 +844,21 @@
     });
   }
 
+  /* ---------- Kopieren per Klick (z. B. Testkarte) ---------- */
+  $$('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var txt = b.getAttribute('data-copy');
+      function ok() { toast('Kopiert: ' + txt, 'bi-clipboard-check'); }
+      function fallback() {
+        var t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); ok(); } catch (e) { toast('Kopieren nicht möglich, bitte von Hand markieren.', 'bi-exclamation-circle-fill'); }
+        document.body.removeChild(t);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(ok, fallback); } else { fallback(); }
+    });
+  });
+
   /* ---------- Sprachumschalter (Prototyp: nur Auswahl, noch keine Übersetzungen) ---------- */
   var langBtns = $$('.lang-btn');
   langBtns.forEach(function (b) {

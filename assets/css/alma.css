@@ -132,6 +132,8 @@ img { max-width: 100%; height: auto; }
 .badge-new { background: var(--c-azulejo); color: var(--c-ink); }
 .badge-cool, .badge-import { background: var(--c-ink); color: var(--c-white); }
 .badge-tint { background: var(--c-vinho-tint); color: var(--c-vinho-dark); }
+.test-card-badge { background: #3A4048; color: var(--c-white); border: 0; text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: .5em .9em; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
+.test-card-badge:hover { filter: brightness(.95); }
 
 /* ---------- Top-Bar / Header ---------- */
 .topbar { background: var(--c-black); color: var(--c-white); font-size: .875rem; }
