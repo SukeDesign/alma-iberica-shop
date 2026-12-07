@@ -210,9 +210,9 @@
         if (r.error || !r.data) { say('Dein Profil konnte nicht geladen werden.', 'danger'); return; }
         var p = r.data, staff = p.role === 'admin' || p.role === 'mitarbeiter';
         markStaff(staff);
-        // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" und Meine Lieblinge ausblenden
+        // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" ausblenden; Meine Lieblinge bleibt für alle sichtbar
         $('#ord-title').closest('section').hidden = staff;
-        $('#wishlist').hidden = staff;
+        $('#wishlist').hidden = false;
         if (!staff) { renderProfile(p, []); loadOrders(); return; }
         // eigene Rechte lesen (der Admin hat ohnehin alle)
         var q = p.role === 'admin' ? Promise.resolve({ data: [] })
