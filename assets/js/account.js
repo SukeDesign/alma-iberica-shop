@@ -1002,7 +1002,7 @@
       pane.appendChild(h('div', { class: 'row row-cols-2 row-cols-lg-4 g-3' }, [
         statCard('Sitzungen', num(d.sessions), 'Besuche mit Einwilligung; nach 30 Minuten Pause beginnt eine neue'),
         statCard('Seitenaufrufe', num(d.page_views), 'alle aufgerufenen Seiten'),
-        statCard('Produktansichten', num(d.item_views), 'Aufrufe von Produktseiten'),
+        statCard('Produktansichten', num(d.item_views), 'Aufrufe von Produktdetails-Seiten'),
         statCard('Warenkorb-Quote', pct(d.cart_rate), 'Besuche mit „In den Warenkorb“ (' + num(d.sessions_cart) + ' von ' + num(n) + ')'),
         statCard('Bestellquote', pct(d.purchase_rate), 'Besuche mit Bestellung (' + num(d.sessions_purchase) + ' von ' + num(n) + ')'),
         statCard('Abbruch im Warenkorb', pct(d.abandon_rate), 'Sitzungen mit Warenkorb, aber ohne Bestellung (' + num(d.sessions_abandoned) + ' von ' + num(d.sessions_cart) + ')'),
