@@ -1003,10 +1003,10 @@
         statCard('Sitzungen', num(d.sessions), 'Besuche mit Einwilligung; nach 30 Minuten Pause beginnt eine neue'),
         statCard('Seitenaufrufe', num(d.page_views), 'alle aufgerufenen Seiten'),
         statCard('Produktansichten', num(d.item_views), 'Aufrufe von Produktseiten'),
-        statCard('Warenkorb-Quote', pct(d.cart_rate), 'Sitzungen mit „In den Warenkorb“ von allen Sitzungen (' + num(d.sessions_cart) + ' von ' + num(n) + ')'),
-        statCard('Bestellquote', pct(d.purchase_rate), 'Sitzungen mit Bestellung von allen Sitzungen (' + num(d.sessions_purchase) + ' von ' + num(n) + ')'),
+        statCard('Warenkorb-Quote', pct(d.cart_rate), 'Besuche mit „In den Warenkorb“ (' + num(d.sessions_cart) + ' von ' + num(n) + ')'),
+        statCard('Bestellquote', pct(d.purchase_rate), 'Besuche mit Bestellung (' + num(d.sessions_purchase) + ' von ' + num(n) + ')'),
         statCard('Abbruch im Warenkorb', pct(d.abandon_rate), 'Sitzungen mit Warenkorb, aber ohne Bestellung, von Sitzungen mit Warenkorb (' + num(d.sessions_abandoned) + ' von ' + num(d.sessions_cart) + ')'),
-        statCard('Bestellungen', num(d.orders), 'aus der Tabelle Bestellungen (ohne stornierte), nicht aus der Statistik'),
+        statCard('Bestellungen', num(d.orders), 'alle Bestellungen (ohne stornierte), auch von Besuchern ohne Einwilligung – darum mehr als Sitzungen'),
         statCard('Umsatz', eur(d.revenue_cents || 0), 'Summe der Bestellungen (ohne stornierte), inkl. Versand')
       ]));
 
@@ -1030,14 +1030,14 @@
           winner[id] = d1 > 0 ? 'A' : d1 < 0 ? 'B' : 'gleich';
         });
         var ico = function (name, text) { return h('span', { class: 'text-nowrap' }, [name ? h('i', { class: 'bi bi-' + name + ' me-1', 'aria-hidden': 'true' }) : document.createTextNode(''), document.createTextNode(text)]); };
-        var heads = [['bullseye', 'Test'], [null, 'Variante'], [null, 'Sitzungen'], [null, 'Warenkorb-Quote (Hauptkennzahl)'], [null, 'Bestellquote (Leitplanke)'], ['cart-x', 'Abbruch im Warenkorb']];
+        var heads = [[null, 'Test'], [null, 'Variante'], [null, 'Besuche'], [null, 'Mit Warenkorb'], [null, 'Mit Bestellung'], [null, 'Warenkorb verlassen']];
         var abTable = table('A/B-Test je Variante', heads.map(function (x) { return x[1]; }),
           ab.map(function (r) {
             var win = winner[r.test_id] === r.variant;
             var vcell = h('span', { class: 'text-nowrap' }, [document.createTextNode(r.variant)]);
             if (win) {
               vcell.appendChild(h('span', { class: 'badge text-bg-success ms-2' }, [
-                h('i', { class: 'bi bi-trophy-fill me-1', 'aria-hidden': 'true' }), document.createTextNode('Beste Variante')]));
+                h('i', { class: 'bi bi-trophy-fill me-1', 'aria-hidden': 'true' }), document.createTextNode('Liegt vorn')]));
             }
             return [String(r.test_id).toUpperCase(), vcell, num(r.sessions), pt(r.cart_rate) + ' (' + num(r.sessions_cart) + ')', pt(r.purchase_rate) + ' (' + num(r.sessions_purchase) + ')', pt(r.abandon_rate)];
           }));
@@ -1050,15 +1050,17 @@
           if (winner[ab[i].test_id] === ab[i].variant) { tr.classList.add('table-success'); }
         });
         pane.appendChild(abTable);
+        pane.appendChild(h('p', { class: 'small mb-2', style: 'max-width:none', text:
+          'A = heutige Seite, B = neue Seite. Besuch = eine Sitzung. „Mit Warenkorb“ = Anteil der Besuche, die etwas in den Warenkorb legen (das ist das Ziel, mehr ist besser). ' +
+          '„Mit Bestellung“ = Anteil, der bestellt (darf mit B nicht sinken). „Warenkorb verlassen“ = Warenkorb gefüllt, aber nicht bestellt (weniger ist besser). Zahl in Klammern = Anzahl Besuche.' }));
         Object.keys(tests).forEach(function (id) {
           var w = winner[id], tid = id.toUpperCase();
           var msg = w === null
-            ? 'Vergleich noch nicht vollständig: Beide Varianten brauchen mindestens ' + AB_MIN + ' Sitzungen.'
-            : w === 'gleich' ? 'Vergleich vollständig: kein Unterschied bei Warenkorb- und Bestellquote.'
-            : 'Vergleich vollständig: Variante ' + w + ' liegt bei der Warenkorb-Quote vorn (bei Gleichstand zählt die Bestellquote).';
+            ? 'Noch kein Zwischenstand: Beide Varianten brauchen mindestens ' + AB_MIN + ' Besuche.'
+            : w === 'gleich' ? 'Zwischenstand: kein Unterschied bei „Mit Warenkorb“ und „Mit Bestellung“.'
+            : 'Zwischenstand: Variante ' + w + ' liegt vorn, weil mehr Besuche etwas in den Warenkorb legen (bei Gleichstand zählt „Mit Bestellung“).';
           pane.appendChild(h('p', { class: 'small mb-1', style: 'max-width:none' }, [
-            w === null ? document.createTextNode('') : h('i', { class: 'bi bi-trophy-fill me-1', 'aria-hidden': 'true' }),
-            document.createTextNode(tid + ': ' + msg + (w !== null ? ' Vorläufig, solange die geplante Stichprobe nicht erreicht ist.' : ''))
+            document.createTextNode(tid + ': ' + msg + (w !== null ? ' Das ist noch kein Ergebnis, solange die geplante Besucherzahl nicht erreicht ist.' : ''))
           ]));
         });
         Object.keys(tests).forEach(function (id) {

@@ -224,6 +224,8 @@ Vorlage je Test: **ID · Hypothese · Variante A · Variante B · Hauptkennzahl 
 
 Empfehlung: mit `t1` beginnen (kleine Änderung, ein Textwechsel, klare Hauptkennzahl, nutzt vorhandene Werte `data-free-ship` und `data-ship-cost`). Der frühere Entwurf „Fortschrittsbalken im Warenkorb“ heißt jetzt `t4`.
 
+**Begriffe im Dashboard (Tabelle A/B-Test):** Hauptkennzahl Warenkorb-Quote heißt dort „Mit Warenkorb“, Leitplanke Bestellquote heißt „Mit Bestellung“, Abbruch im Warenkorb heißt „Warenkorb verlassen“, Sitzungen heißen „Besuche“, „Beste Variante“ heißt „Liegt vorn“ (Zwischenstand, kein Ergebnis). Nur Beschriftung, die Rechnung bleibt gleich.
+
 **Testkarte `t1` (Tag 51):**
 
 | Feld | Eintrag |
