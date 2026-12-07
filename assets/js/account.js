@@ -1005,7 +1005,7 @@
         statCard('Produktansichten', num(d.item_views), 'Aufrufe von Produktseiten'),
         statCard('Warenkorb-Quote', pct(d.cart_rate), 'Besuche mit „In den Warenkorb“ (' + num(d.sessions_cart) + ' von ' + num(n) + ')'),
         statCard('Bestellquote', pct(d.purchase_rate), 'Besuche mit Bestellung (' + num(d.sessions_purchase) + ' von ' + num(n) + ')'),
-        statCard('Abbruch im Warenkorb', pct(d.abandon_rate), 'Sitzungen mit Warenkorb, aber ohne Bestellung, von Sitzungen mit Warenkorb (' + num(d.sessions_abandoned) + ' von ' + num(d.sessions_cart) + ')'),
+        statCard('Abbruch im Warenkorb', pct(d.abandon_rate), 'Sitzungen mit Warenkorb, aber ohne Bestellung (' + num(d.sessions_abandoned) + ' von ' + num(d.sessions_cart) + ')'),
         statCard('Bestellungen', num(d.orders), 'alle Bestellungen (ohne stornierte), auch von Besuchern ohne Einwilligung – darum mehr als Sitzungen'),
         statCard('Umsatz', eur(d.revenue_cents || 0), 'Summe der Bestellungen (ohne stornierte), inkl. Versand')
       ]));
