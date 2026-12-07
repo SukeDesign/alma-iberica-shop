@@ -1019,13 +1019,53 @@
         var tests = {};
         ab.forEach(function (r) { (tests[r.test_id] = tests[r.test_id] || {})[r.variant] = r; });
         var pt = function (v) { return v == null ? '–' : Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'; };
-        pane.appendChild(table('A/B-Test je Variante', ['Test', 'Variante', 'Sitzungen', 'Warenkorb-Quote (Hauptkennzahl)', 'Bestellquote (Leitplanke)', 'Abbruch im Warenkorb'],
-          ab.map(function (r) { return [r.test_id, r.variant, num(r.sessions), pt(r.cart_rate) + ' (' + num(r.sessions_cart) + ')', pt(r.purchase_rate) + ' (' + num(r.sessions_purchase) + ')', pt(r.abandon_rate)]; })));
+        // Beste Variante je Test: erst wenn beide Varianten mindestens AB_MIN Sitzungen haben.
+        // Entscheidung nach Hauptkennzahl Warenkorb-Quote (höher = besser), bei Gleichstand nach Bestellquote.
+        var AB_MIN = 3, winner = {};
+        Object.keys(tests).forEach(function (id) {
+          var a = tests[id].A, b = tests[id].B;
+          if (!a || !b || a.sessions < AB_MIN || b.sessions < AB_MIN) { winner[id] = null; return; }
+          var d1 = Number(a.cart_rate || 0) - Number(b.cart_rate || 0);
+          if (d1 === 0) { d1 = Number(a.purchase_rate || 0) - Number(b.purchase_rate || 0); }
+          winner[id] = d1 > 0 ? 'A' : d1 < 0 ? 'B' : 'gleich';
+        });
+        var ico = function (name, text) { return h('span', { class: 'text-nowrap' }, [name ? h('i', { class: 'bi bi-' + name + ' me-1', 'aria-hidden': 'true' }) : document.createTextNode(''), document.createTextNode(text)]); };
+        var heads = [['bullseye', 'Test'], [null, 'Variante'], [null, 'Sitzungen'], [null, 'Warenkorb-Quote (Hauptkennzahl)'], [null, 'Bestellquote (Leitplanke)'], ['cart-x', 'Abbruch im Warenkorb']];
+        var abTable = table('A/B-Test je Variante', heads.map(function (x) { return x[1]; }),
+          ab.map(function (r) {
+            var win = winner[r.test_id] === r.variant;
+            var vcell = h('span', { class: 'text-nowrap' }, [document.createTextNode(r.variant)]);
+            if (win) {
+              vcell.appendChild(h('span', { class: 'badge text-bg-success ms-2' }, [
+                h('i', { class: 'bi bi-trophy-fill me-1', 'aria-hidden': 'true' }), document.createTextNode('Beste Variante')]));
+            }
+            return [String(r.test_id).toUpperCase(), vcell, num(r.sessions), pt(r.cart_rate) + ' (' + num(r.sessions_cart) + ')', pt(r.purchase_rate) + ' (' + num(r.sessions_purchase) + ')', pt(r.abandon_rate)];
+          }));
+        // Kopfzeile mit Icons (Text bleibt sichtbar, Icon nur Schmuck)
+        abTable.querySelectorAll('thead th').forEach(function (th, i) {
+          th.textContent = ''; th.appendChild(ico(heads[i][0], heads[i][1]));
+        });
+        // Gewinnerzeile hervorheben (zusätzlich zum Text-Badge, nie nur Farbe)
+        abTable.querySelectorAll('tbody tr').forEach(function (tr, i) {
+          if (winner[ab[i].test_id] === ab[i].variant) { tr.classList.add('table-success'); }
+        });
+        pane.appendChild(abTable);
+        Object.keys(tests).forEach(function (id) {
+          var w = winner[id], tid = id.toUpperCase();
+          var msg = w === null
+            ? 'Vergleich noch nicht vollständig: Beide Varianten brauchen mindestens ' + AB_MIN + ' Sitzungen.'
+            : w === 'gleich' ? 'Vergleich vollständig: kein Unterschied bei Warenkorb- und Bestellquote.'
+            : 'Vergleich vollständig: Variante ' + w + ' liegt bei der Warenkorb-Quote vorn (bei Gleichstand zählt die Bestellquote).';
+          pane.appendChild(h('p', { class: 'small mb-1', style: 'max-width:none' }, [
+            w === null ? document.createTextNode('') : h('i', { class: 'bi bi-trophy-fill me-1', 'aria-hidden': 'true' }),
+            document.createTextNode(tid + ': ' + msg + (w !== null ? ' Vorläufig, solange die geplante Stichprobe nicht erreicht ist.' : ''))
+          ]));
+        });
         Object.keys(tests).forEach(function (id) {
           var a = (tests[id].A || {}).sessions || 0, b = (tests[id].B || {}).sessions || 0, total = a + b;
           var off = total > 0 && Math.abs(a - total / 2) > 1.5 * Math.sqrt(total);
           var enough = a >= AB_TARGET && b >= AB_TARGET;
-          pane.appendChild(h('p', { class: 'small mb-1', text: id + ': ' + num(a) + ' Sitzungen in A, ' + num(b) + ' in B. ' +
+          pane.appendChild(h('p', { class: 'small mb-1', style: 'max-width:none', text: id.toUpperCase() + ': ' + num(a) + ' Sitzungen in A, ' + num(b) + ' in B. ' +
             (off ? 'Warnung: Die Aufteilung weicht deutlich von 50 zu 50 ab (mehr als 1,5 mal Wurzel aus N). Fehler suchen, nicht auswerten. ' : 'Aufteilung unauffällig. ') +
             (enough ? 'Geplante Stichprobe erreicht (' + num(AB_TARGET) + ' je Variante); ausgewertet wird erst am festgelegten Ende der Laufzeit.' : 'Noch zu wenig Daten (geplant: ' + num(AB_TARGET) + ' Sitzungen je Variante). Kein Zwischenergebnis ausrufen.') }));
         });
