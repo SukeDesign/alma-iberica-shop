@@ -405,6 +405,8 @@ Zählt, wie der Shop genutzt wird (Messplan in `implementierungsplan.md`). Eine 
 | `quantity` | integer | nur bei `add_to_cart`, `remove_from_cart`; 1 bis 999 (Stück) | `2` |
 | `value_cents` | integer | nur bei `view_item`, `add_to_cart`, `remove_from_cart`; 0 bis 10.000.000 (Wert in Cent) | `4980` |
 | `has_results` | boolean | nur bei `search`: gab es Treffer? Der Suchbegriff wird **nie** gespeichert | `true` |
+| `test_id` | text | nur während eines A/B-Tests, sonst leer; Format `t` + Zahl; `track_event` nimmt nur Tests aus der Positivliste der **laufenden** Tests an (derzeit `t1`); gehört mit `variant` zusammen (beide gefüllt oder beide leer) | `t1` |
+| `variant` | text | nur mit `test_id`; erlaubt: `A` oder `B`; die Zuteilung steht nur im `sessionStorage` (`ai_ab`) und nur nach „Annehmen“ | `B` |
 
 **Nie in dieser Tabelle:** Name, E-Mail-Adresse, IP-Adresse, Konto-ID, Bestellnummer, Eingaben. Supabase verarbeitet die IP-Adresse technisch für die Sicherheit; in `events` kommt sie nicht.
 
@@ -413,6 +415,8 @@ Zählt, wie der Shop genutzt wird (Messplan in `implementierungsplan.md`). Eine 
 **Auswertung:** nur über die Funktion `admin_stats(tage)`. Die Datenbank rechnet Quoten (Warenkorb-Quote, Bestellquote, Abbruch im Warenkorb) und den Trichter aus den Ereignissen; Bestellungen, Umsatz und „bestellt je Produkt“ aus `orders` und `order_items` (nicht storniert). Der Browser zeigt nur an.
 
 **Missbrauchsschutz:** Eintragen darf jeder (auch ohne Login). Deshalb prüft `track_event` jeden Wert, übernimmt nur aktive Produkte und echte Shop-Pfade und nimmt höchstens 60 Ereignisse je Sitzung und Minute sowie 300 je Minute insgesamt an. Ist die Tabelle größer als 50 MB, nimmt sie nichts mehr an (der Shop läuft weiter, sonst könnte jemand den Speicher der Datenbank füllen). Alles andere wird still verworfen.
+
+**A/B-Tests:** Jedes Ereignis einer Sitzung im Test trägt `test_id` und `variant`, sonst lassen sich Zähler und Nenner nicht trennen. Ein unbekannter Test oder eine andere Variante als `A`/`B` verwirft das ganze Ereignis. `admin_stats` liefert dazu `ab`: je Test und Variante Sitzungen, Sitzungen mit Warenkorb, Warenkorb angesehen, Kasse, Bestellung, Abbruch sowie Warenkorb-, Bestell- und Abbruchquote. Umsatz je Variante gibt es nicht (er ließe sich einer Person zuordnen). Test `t1` „Versand beim Preis“: `implementierungsplan.md`, Abschnitt 9.5.
 
 `purchase`, `view_cart` und `begin_checkout` tragen **keine** Menge, keinen Betrag und keine Artikel, nur den Pfad. Sonst ließe sich das Ereignis über Zeitpunkt, Summe und Artikel einer Bestellung mit Name und E-Mail zuordnen (und über die Sitzungsnummer der ganze Klickverlauf). Umsatz, Bestellzahl und „bestellt je Produkt“ kommen deshalb aus `orders` und `order_items`, nicht aus `events`. Restrisiko: Der Zeitpunkt bleibt sekundengenau; bei nur einem Admin hinzunehmen.
 

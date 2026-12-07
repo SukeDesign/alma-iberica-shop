@@ -280,7 +280,19 @@ create table if not exists public.events (
   product_id  text references public.products (id) on delete set null,
   quantity    integer check (quantity between 1 and 999),
   value_cents integer check (value_cents between 0 and 10000000),
-  has_results boolean
+  has_results boolean,
+  test_id     text,   -- A/B-Test (datenmodell.md 4.15), nur nach Einwilligung
+  variant     text
+);
+-- A/B-Test: beide Felder gehören zusammen oder bleiben leer. Welche Tests laufen,
+-- steht in track_event (Positivliste); hier nur das Format, damit ein beendeter Test
+-- keine Änderung der Tabelle braucht.
+alter table public.events add column if not exists test_id text;
+alter table public.events add column if not exists variant text;
+alter table public.events drop constraint if exists events_ab_check;
+alter table public.events add constraint events_ab_check check (
+  (test_id is null and variant is null)
+  or (test_id ~ '^t[0-9]{1,2}$' and variant in ('A', 'B'))
 );
 -- Nachträge, damit die Datei auch bei bestehender Tabelle mehrfach laufen kann:
 -- (Seite gutschein.html ist neu in der Positivliste der Pfade.)
@@ -1353,6 +1365,8 @@ create trigger audit_orders after update of status on public.orders
 
 -- alte Fassung (mit Artikelliste) entfernen, sonst bliebe sie als Überladung
 drop function if exists public.track_event(uuid, text, text, text, integer, integer, jsonb, boolean);
+-- Fassung ohne A/B-Test entfernen (sonst zwei Überladungen, PostgREST wüsste nicht, welche)
+drop function if exists public.track_event(uuid, text, text, text, integer, integer, boolean);
 
 create or replace function public.track_event(
   p_session     uuid,
@@ -1361,7 +1375,9 @@ create or replace function public.track_event(
   p_product     text    default null,
   p_quantity    integer default null,
   p_value_cents integer default null,
-  p_has_results boolean default null
+  p_has_results boolean default null,
+  p_test        text    default null,
+  p_variant     text    default null
 )
 returns void
 language plpgsql
@@ -1390,6 +1406,17 @@ begin
   -- nur echte Seiten des Shops (Positivliste, gleiche Regel wie events_path_check)
   if length(p_path) > 200 or p_path !~ '^(/alma-iberica-shop)?/((index|shop|product|cart|checkout|search|gifts|gutschein|account|terms|privacy|imprint|withdrawal|shipping|faq|contact|accessibility|credits)\.html)?$' then
     return;
+  end if;
+
+  -- A/B-Test: nur laufende Tests (Positivliste) und nur A oder B. Test und Variante
+  -- gehören zusammen; sonst wird das ganze Ereignis verworfen.
+  -- Test beenden: Nummer hier entfernen. Neuer Test: Nummer ergänzen.
+  if p_test is not null or p_variant is not null then
+    if p_test is null or p_variant is null
+       or p_test not in ('t1')
+       or p_variant not in ('A', 'B') then
+      return;
+    end if;
   end if;
 
   -- Speicherbremse: Ist die Tabelle größer als 50 MB, wird nichts mehr angenommen
@@ -1433,7 +1460,7 @@ begin
   end if;
 
   insert into public.events (session_id, name, path, product_id, quantity,
-                             value_cents, has_results)
+                             value_cents, has_results, test_id, variant)
   values (
     p_session,
     p_name,
@@ -1441,13 +1468,15 @@ begin
     v_product,
     v_quantity,
     v_value,
-    case when p_name = 'search' then p_has_results end
+    case when p_name = 'search' then p_has_results end,
+    p_test,
+    p_variant
   );
 end;
 $$;
 
-revoke all on function public.track_event(uuid, text, text, text, integer, integer, boolean) from public;
-grant execute on function public.track_event(uuid, text, text, text, integer, integer, boolean)
+revoke all on function public.track_event(uuid, text, text, text, integer, integer, boolean, text, text) from public;
+grant execute on function public.track_event(uuid, text, text, text, integer, integer, boolean, text, text)
   to anon, authenticated;
 
 -- Auswertung für den Tab "Statistik": nur der Admin. Die Datenbank rechnet,
@@ -1472,6 +1501,7 @@ declare
   v_from   timestamptz;
   v_totals jsonb;
   v_prod   jsonb;
+  v_ab     jsonb;
 begin
   if not public.is_admin() then
     raise exception 'not_admin' using errcode = '42501';
@@ -1557,7 +1587,45 @@ begin
     left join pv on pv.product_id = p.id
     left join po on po.product_id = p.id;
 
-  return v_totals || jsonb_build_object('products', v_prod);
+  -- A/B-Tests: je Test und Variante die Quoten je Sitzung (nur aus events, kein
+  -- Umsatz je Variante). Die Entscheidung "B gewinnt" trifft der Mensch erst bei
+  -- erreichter Stichprobe; hier stehen nur Zahlen.
+  with t as (
+    select test_id, variant, session_id,
+           bool_or(name = 'add_to_cart')    as carted,
+           bool_or(name = 'view_cart')      as viewed_cart,
+           bool_or(name = 'begin_checkout') as checkout,
+           bool_or(name = 'purchase')       as bought
+      from public.events
+     where created_at >= v_from and test_id is not null
+     group by test_id, variant, session_id
+  ), g as (
+    select test_id, variant,
+           count(*)                                      as sessions,
+           count(*) filter (where carted)                as s_cart,
+           count(*) filter (where viewed_cart)           as s_viewcart,
+           count(*) filter (where checkout)              as s_checkout,
+           count(*) filter (where bought)                as s_bought,
+           count(*) filter (where carted and not bought) as s_abandoned
+      from t group by test_id, variant
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'test_id',            g.test_id,
+           'variant',            g.variant,
+           'sessions',           g.sessions,
+           'sessions_cart',      g.s_cart,
+           'sessions_viewcart',  g.s_viewcart,
+           'sessions_checkout',  g.s_checkout,
+           'sessions_purchase',  g.s_bought,
+           'sessions_abandoned', g.s_abandoned,
+           'cart_rate',          round(100.0 * g.s_cart / g.sessions, 1),
+           'purchase_rate',      round(100.0 * g.s_bought / g.sessions, 1),
+           'abandon_rate',       case when g.s_cart > 0 then round(100.0 * g.s_abandoned / g.s_cart, 1) end)
+         order by g.test_id, g.variant), '[]'::jsonb)
+    into v_ab
+    from g;
+
+  return v_totals || jsonb_build_object('products', v_prod, 'ab', v_ab);
 end;
 $$;
 

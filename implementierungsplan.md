@@ -217,11 +217,28 @@ Vorlage je Test: **ID · Hypothese · Variante A · Variante B · Hauptkennzahl 
 
 | ID | Hypothese | A (heute) | B | Hauptkennzahl |
 |---|---|---|---|---|
-| `t1` | Wenn der Warenkorb zeigt, wie viel bis zum kostenlosen Versand fehlt, legen mehr Besucher noch etwas dazu und bestellen häufiger, weil die Schwelle sichtbar ist. | Hinweis nur im Text | Fortschrittsbalken + „Noch X,XX € bis zum kostenlosen Versand“ (mit Textalternative, `aria-live`) | Bestellquote |
+| `t1` | Wenn wir unter dem Preis „versandkostenfrei ab 69 €“ statt „zzgl. Versand“ zeigen, steigt die Warenkorb-Quote von [heute] auf mindestens [heute + 4 Prozentpunkte], weil unerwartete Zusatzkosten ein häufiger Abbruchgrund sind. | „inkl. MwSt., zzgl. Versand“ | „inkl. MwSt., versandkostenfrei ab 69 €“ (Werte aus `BRAND`) | Warenkorb-Quote |
+| `t4` | Wenn der Warenkorb zeigt, wie viel bis zum kostenlosen Versand fehlt, legen mehr Besucher noch etwas dazu und bestellen häufiger, weil die Schwelle sichtbar ist. | Hinweis nur im Text | Fortschrittsbalken + „Noch X,XX € bis zum kostenlosen Versand“ (mit Textalternative, `aria-live`) | Bestellquote |
 | `t2` | Wenn der Button „In den Warenkorb“ auf der Produktkarte mit dem Preis-pro-kg-Hinweis näher beim Preis steht, legen mehr Besucher Artikel hinein, weil der Preis im Blick bleibt. | heutige Karte | Button direkt unter dem Preis | Warenkorb-Quote |
 | `t3` | Wenn der Banner „Kostenloser Versand ab …“ unter dem Header steht, öffnen mehr Besucher die Kasse. | kein Banner | schlanker Hinweis-Banner (schließbar, 44 px) | Kasse geöffnet |
 
-Empfehlung: mit `t1` beginnen (kleine Änderung, klare Hauptkennzahl, nutzt vorhandene Werte `data-free-ship`).
+Empfehlung: mit `t1` beginnen (kleine Änderung, ein Textwechsel, klare Hauptkennzahl, nutzt vorhandene Werte `data-free-ship` und `data-ship-cost`). Der frühere Entwurf „Fortschrittsbalken im Warenkorb“ heißt jetzt `t4`.
+
+**Testkarte `t1` (Tag 51):**
+
+| Feld | Eintrag |
+|---|---|
+| Zielgruppe | alle, die im Banner „Annehmen“ klicken, alle Geräte; Verwaltung nicht |
+| Hauptkennzahl | Warenkorb-Quote je Sitzung = Sitzungen mit `add_to_cart` ÷ Sitzungen mit `page_view` je Variante |
+| Leitplanken | Bestellquote (`purchase`): sinkt sie deutlich, wird B nicht übernommen; Abbruch im Warenkorb; Fehler und Ladezeit |
+| Beobachtung | `view_item`, `view_cart`, `begin_checkout` |
+| Ereignisse | `page_view`, `add_to_cart`, `purchase` (Pflicht), dazu `view_item`, `view_cart`, `begin_checkout`; alle mit `test_id` und `variant`; kein neues Ereignis |
+| Stichprobe | auf +4 Prozentpunkte ausgelegt: bei 24 % → 28 % ca. 1.818 Sitzungen je Variante (5 %, 80 %); [heute] aus dem Dashboard eintragen |
+| Laufzeit | volle Wochen, mindestens 1, besser 2, höchstens 4 (Speicherdauer 30 Tage); Datum vor dem Start eintragen |
+| Start / Ende | [offen] |
+| Prüfungen | Folie 18: beide Varianten ansehen, einmal Testdaten löschen, täglich 50/50 (Abweichung > 1,5·√N von N/2 = Fehler suchen), Vollständigkeit, Leitplanken, nicht eingreifen |
+| Entscheidung | B nur bei erreichter Stichprobe, Konfidenzintervall der Differenz ohne 0 und ohne verletzte Leitplanke |
+| Bekannter Mangel | Variante nur im `sessionStorage`: Wiederkehrer kann neu zugeteilt werden (Einheit ist die Sitzung) |
 
 ### 9.6 Auswerten und entscheiden
 
@@ -251,4 +268,5 @@ Empfehlung: mit `t1` beginnen (kleine Änderung, klare Hauptkennzahl, nutzt vorh
 | 04.12.2026 | Plan angelegt (6 Pflicht-Ereignisse + 3 Bonus-Ereignisse) |
 | 04.12.2026 | Nach Angreifer-Prüfung des SQL: Größenbremse (50 MB) und Limit 300/Minute; Umsatz, Bestellungen und „bestellt“ je Produkt aus `orders`/`order_items`; `purchase`, `view_cart`, `begin_checkout` ohne Betrag und Artikel; Sitzungsnummer im sessionStorage; Pfade nur aus Positivliste; nur aktive Produkte |
 | 05.12.2026 | Abschnitt 9 „A/B-Tests“ ergänzt (nur Plan, noch keine Umsetzung in Datenmodell, SQL und Code) |
+| 07.12.2026 | Tag 51: Test `t1` „Versand beim Preis“ (Warenkorb-Quote, Leitplanke Bestellquote) mit Testkarte ergänzt; früherer `t1` (Fortschrittsbalken) heißt `t4`; noch keine Umsetzung in Datenmodell, SQL und Code |
 | 04.12.2026 | Bootstrap 5.3.3 und Bootstrap Icons 1.11.3 selbst gehostet (`assets/vendor/`), jsDelivr aus der CSP entfernt: Der Shop lädt nur noch von der eigenen Seite und von Supabase |
