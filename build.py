@@ -119,6 +119,7 @@ def card(p, hidden=False):
     <div><span class="stars" role="img" aria-label="Bewertung {str(p["rating"]).replace(".", ",")} von 5 Sternen">{stars(p["rating"])}</span> <span class="rating-count">({p["count"]})</span></div>
     <div class="p-price ai-price">{eur(p["price"])}</div>
     <div class="p-base">{base(p)} · inkl. MwSt.</div>
+    <div class="p-ship small ab-b-only">Versandkostenfrei ab {BRAND["free_ship"]} €</div>
     <div>{stock_html(p)}</div>
   </div>
 </article>'''
@@ -365,6 +366,7 @@ def static_body(f):
 <div class="col-lg-5">
 <section class="ai-tint p-4 rounded-3 mt-4"><h2 class="h4" id="statistik">Statistik (nur mit Ihrer Einwilligung)</h2>
 <p>Nur wenn Sie im Banner „Annehmen“ wählen, zählen wir, welche Seiten und Produkte aufgerufen und in den Warenkorb gelegt werden. Gespeichert werden nur Ereignis, Seitenpfad, Produkt, Zeitpunkt und eine zufällige Sitzungsnummer – <strong>nie</strong> Name, E-Mail, IP-Adresse, Suchbegriff oder Zahlungsdaten. Löschung nach 30 Tagen, einsehbar nur für den Administrator, keine Weitergabe an Dritte.</p>
+<p><strong>A/B-Tests:</strong> Mit Ihrer Einwilligung testen wir zeitweise zwei Fassungen einer Stelle im Shop (zum Beispiel einen Hinweis unter dem Preis). Ihr Browser würfelt dafür einmal „A“ oder „B“ und merkt es sich nur im Speicher dieses Tabs (<code>sessionStorage</code>); mit dem Schließen des Tabs, mit „Ablehnen“ und beim Widerruf wird es gelöscht. Zu jedem gezählten Ereignis speichern wir zusätzlich die Testnummer und „A“ oder „B“, sonst nichts. Ohne Einwilligung sehen Sie immer Fassung A.</p>
 <p>Rechtsgrundlage ist Ihre Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Ablehnen hat keine Nachteile.</p></section>
 </div>
 </div>

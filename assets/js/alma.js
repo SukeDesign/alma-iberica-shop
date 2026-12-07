@@ -738,20 +738,20 @@
   }); });
 
   /* ---------- Einwilligung zur Statistik ----------
-     ai_consent = { stat: true/false, v: 2 } (nur die Entscheidung, ohne Kennung; unbedingt erforderlich,
-     damit der Banner nicht bei jedem Aufruf neu kommt). Version 2 = aktueller Bannertext; ältere Werte
+     ai_consent = { stat: true/false, v: 3 } (nur die Entscheidung, ohne Kennung; unbedingt erforderlich,
+     damit der Banner nicht bei jedem Aufruf neu kommt). Version 3 = aktueller Bannertext (mit A/B-Tests); ältere Werte
      fragen noch einmal. Jede Änderung meldet ai:consent-changed (track.js hört darauf). */
   var bar = $('#cookieBar');
   if (bar) {
-    var current = function () { var c = store('ai_consent'); return (c && c.v === 2) ? c : null; };
+    var current = function () { var c = store('ai_consent'); return (c && c.v === 3) ? c : null; };
     var statusEl = $('#cookieStatus');
     var showStatus = function () {
       var c = current();
       statusEl.textContent = c ? (c.stat ? 'Aktuell: Sie haben die Statistik angenommen.' : 'Aktuell: Sie haben die Statistik abgelehnt.') : '';
     };
     var consent = function (stat) {
-      store('ai_consent', { stat: !!stat, v: 2 });
-      if (!stat) { try { sessionStorage.removeItem('ai_sid'); } catch (e) { /* ignorieren */ } }
+      store('ai_consent', { stat: !!stat, v: 3 });
+      if (!stat) { try { sessionStorage.removeItem('ai_sid'); sessionStorage.removeItem('ai_ab'); } catch (e) { /* ignorieren */ } }
       bar.hidden = true;
       document.dispatchEvent(new CustomEvent('ai:consent-changed', { detail: { stat: !!stat } }));
       toast(stat ? 'Danke, die Statistik ist an.' : 'Alles klar, es wird nichts gezählt.');

@@ -1010,6 +1010,27 @@
         statCard('Umsatz', eur(d.revenue_cents || 0), 'Summe der Bestellungen (ohne stornierte), inkl. Versand')
       ]));
 
+      // A/B-Test: je Test und Variante (nur Quoten je Sitzung; Entscheidung erst bei erreichter Stichprobe)
+      var ab = d.ab || [];
+      pane.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'A/B-Test' }));
+      if (!ab.length) { pane.appendChild(h('p', { text: 'Noch keine Ereignisse mit Variante im Zeitraum.' })); }
+      else {
+        var AB_TARGET = 1818;   // Sitzungen je Variante: Testkarte t1 (24 % → 28 %, 5 %, 80 %); mit eigenen Werten anpassen
+        var tests = {};
+        ab.forEach(function (r) { (tests[r.test_id] = tests[r.test_id] || {})[r.variant] = r; });
+        var pt = function (v) { return v == null ? '–' : Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'; };
+        pane.appendChild(table('A/B-Test je Variante', ['Test', 'Variante', 'Sitzungen', 'Warenkorb-Quote (Hauptkennzahl)', 'Bestellquote (Leitplanke)', 'Abbruch im Warenkorb'],
+          ab.map(function (r) { return [r.test_id, r.variant, num(r.sessions), pt(r.cart_rate) + ' (' + num(r.sessions_cart) + ')', pt(r.purchase_rate) + ' (' + num(r.sessions_purchase) + ')', pt(r.abandon_rate)]; })));
+        Object.keys(tests).forEach(function (id) {
+          var a = (tests[id].A || {}).sessions || 0, b = (tests[id].B || {}).sessions || 0, total = a + b;
+          var off = total > 0 && Math.abs(a - total / 2) > 1.5 * Math.sqrt(total);
+          var enough = a >= AB_TARGET && b >= AB_TARGET;
+          pane.appendChild(h('p', { class: 'small mb-1', text: id + ': ' + num(a) + ' Sitzungen in A, ' + num(b) + ' in B. ' +
+            (off ? 'Warnung: Die Aufteilung weicht deutlich von 50 zu 50 ab (mehr als 1,5 mal Wurzel aus N). Fehler suchen, nicht auswerten. ' : 'Aufteilung unauffällig. ') +
+            (enough ? 'Geplante Stichprobe erreicht (' + num(AB_TARGET) + ' je Variante); ausgewertet wird erst am festgelegten Ende der Laufzeit.' : 'Noch zu wenig Daten (geplant: ' + num(AB_TARGET) + ' Sitzungen je Variante). Kein Zwischenergebnis ausrufen.') }));
+        });
+      }
+
       // Trichter
       var fcol = h('div', { class: 'col-lg-6' });
       var fcard = h('div', { class: 'buy-box buy-box-grey mt-5' });

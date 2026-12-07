@@ -79,7 +79,7 @@ Bewusst **nicht** gezählt:
 - Zwei Buttons **„Ablehnen“** und **„Annehmen“**, gleich groß und gleich gestaltet, auf der ersten Ebene. Nichts ist vorausgewählt, und es gibt kein Schließen-X.
 - **Vorher nichts:** Bis zur Entscheidung wird nichts gesendet und keine Sitzungsnummer gespeichert.
 - **Widerruf:** „Datenschutz-Einstellungen“ im Fuß jeder Seite öffnet denselben Banner. Danach wird sofort nichts mehr gezählt, und die Sitzungsnummer wird gelöscht.
-- Gespeichert wird nur die Entscheidung (`ai_consent` = `{stat: true/false, v: 2}`), ohne Kennung. Das ist unbedingt erforderlich, damit der Banner nicht bei jedem Aufruf neu erscheint.
+- Gespeichert wird nur die Entscheidung (`ai_consent` = `{stat: true/false, v: 3}`), ohne Kennung. Das ist unbedingt erforderlich, damit der Banner nicht bei jedem Aufruf neu erscheint.
 - **Datenschutzseite:** Der Abschnitt „Statistik“ beschreibt genau diese Technik. Der Rest der Seite bleibt `[PLATZHALTER]`.
 
 ## 5. Datenfluss

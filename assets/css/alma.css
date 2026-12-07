@@ -544,3 +544,9 @@ img { max-width: 100%; height: auto; }
 @media (max-width: 440px) {
   .row.cols-1-narrow > * { flex: 0 0 auto; width: 100%; }
 }
+
+/* A/B-Test t1 (implementierungsplan.md 9.5): Variante B blendet Elemente mit .ab-b-only ein.
+   Ohne Einwilligung und für A bleibt alles verborgen (das statische HTML ist immer A). */
+.ab-b-only { display: none; }
+body.ab-t1-b .ab-b-only { display: revert; }
+.p-ship { font-size: .8125rem; }
