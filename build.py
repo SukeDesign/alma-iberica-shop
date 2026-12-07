@@ -119,7 +119,7 @@ def card(p, hidden=False):
     <div><span class="stars" role="img" aria-label="Bewertung {str(p["rating"]).replace(".", ",")} von 5 Sternen">{stars(p["rating"])}</span> <span class="rating-count">({p["count"]})</span></div>
     <div class="p-price ai-price">{eur(p["price"])}</div>
     <div class="p-base">{base(p)} · inkl. MwSt.</div>
-    <div class="p-ship small ab-b-only">Versandkostenfrei ab {BRAND["free_ship"]} €</div>
+    <div class="p-ship ab-b-only">Versandkostenfrei ab {BRAND["free_ship"]} €</div>
     <div>{stock_html(p)}</div>
   </div>
 </article>'''
