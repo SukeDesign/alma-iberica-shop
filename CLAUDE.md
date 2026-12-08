@@ -68,6 +68,10 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
 
 ## Konventionen
 
+- **Arbeitsweise (Wunsch der Nutzerin):**
+  - **Prüfen:** Änderungen nicht im eingebauten Browser von Claude testen. Nach dem Bauen (`python build.py`, Meldungen lesen) einfach „FERTIG“ melden, die Nutzerin prüft im Standardbrowser. Nur wenn sie ausdrücklich darum bittet, im eingebauten Browser testen.
+  - **Git:** Commit- und Push-Befehle nicht selbst ausführen und nicht jedes Mal fragen, ob sie erlaubt sind, sondern als fertige Befehle im Chat vorschlagen (je Befehl ein eigener Codeblock, mit passender Commit-Nachricht auf Deutsch), die Nutzerin führt sie selbst aus. Vorher kurz prüfen, dass keine Geheimnisse (Schlüssel, Passwörter, `testkonten.local.txt`, `.env`) im Commit stehen.
+
 - **Barrierefreiheit (WCAG 2.2 AA / BFSG) ist Kernanforderung**: Tap-Ziele ≥ 44 px, Fokusring 3 px, Icons mit `aria-hidden` + sichtbarem Text, Lagerstatus nie nur über Farbe, `aria-live` für Warenkorb/Toasts, ein H1 pro Seite. Laranja `#FF4F37` nicht für Text verwenden (Kontrast); Badges nutzen `--c-laranja-badge`.
 - Keine Fremd-Fonts-CDNs (DSGVO); Bootstrap und Bootstrap Icons liegen selbst gehostet in `assets/vendor/` (Update: neue Version laden, SRI-Prüfsumme der CDN-Fassung vergleichen, Dateien ersetzen).
 - Rechtstexte sind `[PLATZHALTER]`; keine echten Firmen-/Personendaten eintragen, nur erfundene Testdaten.
@@ -88,7 +92,7 @@ docs/datenmodell/        HTML-Ansicht des Datenmodells (Diagramm, Tabellen, Lege
   - Testen: `python -m http.server 8123` (`SITE_URL` zeigt darauf), Testkarte 4242 4242 4242 4242. Vor dem Livegang: Testkarten-Hinweis in `src/pages/checkout.html` entfernen, Live-Schlüssel, Datenschutz und AV-Vertrag mit Stripe prüfen.
 - **Kontaktformular (`contact.html`, Edge Function `send_contact`):** Der Browser schickt `{name, email, message, website}` an `/functions/v1/send_contact`; die Funktion (`supabase/functions/send_contact/`) prüft Pflichtfelder/Längen, Honeypot (`website`, unsichtbar), Herkunft (`ALLOWED_ORIGINS`) und bremst auf 5 Nachrichten je 10 Minuten und Absender, dann sendet sie über Resend eine E-Mail (Reply-To = Besucher). **Secrets nur in Supabase** (Edge Functions > Secrets): `RESEND_API_KEY`, `CONTACT_TO` (Empfänger, steht nirgends im Code oder in der Webseite), `CONTACT_FROM`, `ALLOWED_ORIGINS`. „Verify JWT“ **aus**. Nichts wird in der Datenbank gespeichert. Der Test-Absender `onboarding@resend.dev` sendet nur an die E-Mail des Resend-Kontos; für andere Empfänger eigene Domain bei Resend bestätigen. Datenschutzseite (`#kontaktformular-daten`) nennt Resend, Platzhalter für AV-Vertrag prüfen.
 - **Datenmodell:** Änderungen am Datenmodell erst in `datenmodell.md`, dann in Datenbank und Code umsetzen. Danach die HTML-Ansicht `docs/datenmodell/datenmodell.html` angleichen (sie ist von Hand/Skript erzeugt, nicht von `build.py`). Geld in Cent, Zeit mit Zeitzone, keine Passwörter in Tabellen.
-- Das Projekt ist ein Git-Repository (Branch `main`, GitHub: sukedesign/alma-iberica-shop) – Arbeitsstände regelmäßig committen; gepusht wird nur auf ausdrücklichen Wunsch, nach Prüfung auf Geheimnisse.
+- Das Projekt ist ein Git-Repository (Branch `main`, GitHub: sukedesign/alma-iberica-shop) – Arbeitsstände regelmäßig committen; Commit- und Push-Befehle werden im Chat vorgeschlagen (siehe „Arbeitsweise“), nach Prüfung auf Geheimnisse.
 - **Datenbank (Supabase):** `supabase/schema.sql` und `supabase/seed.sql` entstehen aus `datenmodell.md` und laufen im SQL Editor (beide Dateien dürfen mehrfach laufen). Der Publishable Key (`sb_publishable_…`) darf in die Website (`assets/js/supabase-config.js`), der Secret Key (`sb_secret_…`) und das Datenbank-Passwort nie in Code, Repository, Browser oder Chat. Es gibt keine `.env` für die Website; ein Secret Key gehört gar nicht ins Projekt.
 
 ## Bilder: Herkunft und Lizenz
