@@ -75,11 +75,11 @@ Bewusst **nicht** gezählt:
 ## 4. Einwilligung
 
 - Rechtsgrundlage: § 25 Abs. 1 TDDDG (Speichern auf dem Gerät nur mit Einwilligung), Art. 6 Abs. 1 lit. a DSGVO.
-- **Banner beim ersten Besuch:** Frage „Darf Alma Ibérica mitzählen, wie der Shop genutzt wird?“. Darunter steht, was gezählt wird, ohne Namen und Adresse, wo die Daten liegen (Supabase, Frankfurt), wer sie sieht (nur der Shop-Betreiber), wie lange (30 Tage), mit Link zur Datenschutzerklärung.
+- **Banner beim ersten Besuch:** Frage „Darf Alma Ibérica mitzählen, wie der Shop genutzt wird?“. Darunter steht kurz, was gezählt wird (ohne Namen und Adresse), wie man die Entscheidung ändert, mit Link zur Datenschutzerklärung. Alles Weitere (A/B-Tests, Speicherort Supabase Frankfurt, wer die Daten sieht, 30 Tage) steht in der Datenschutzerklärung, Abschnitt „Statistik“ (zweite Ebene).
 - Zwei Buttons **„Ablehnen“** und **„Annehmen“**, gleich groß und gleich gestaltet, auf der ersten Ebene. Nichts ist vorausgewählt, und es gibt kein Schließen-X.
 - **Vorher nichts:** Bis zur Entscheidung wird nichts gesendet und keine Sitzungsnummer gespeichert.
 - **Widerruf:** „Datenschutz-Einstellungen“ im Fuß jeder Seite öffnet denselben Banner. Danach wird sofort nichts mehr gezählt, und die Sitzungsnummer wird gelöscht.
-- Gespeichert wird nur die Entscheidung (`ai_consent` = `{stat: true/false, v: 3}`), ohne Kennung. Das ist unbedingt erforderlich, damit der Banner nicht bei jedem Aufruf neu erscheint.
+- Gespeichert wird nur die Entscheidung (`ai_consent` = `{stat: true/false, v: 4}`), ohne Kennung. Das ist unbedingt erforderlich, damit der Banner nicht bei jedem Aufruf neu erscheint.
 - **Datenschutzseite:** Der Abschnitt „Statistik“ beschreibt genau diese Technik. Der Rest der Seite bleibt `[PLATZHALTER]`.
 
 ## 5. Datenfluss

@@ -24,7 +24,7 @@
   var TEST = 't1';
 
   function agreed() {
-    try { var c = JSON.parse(localStorage.getItem('ai_consent')); return !!(c && c.v === 3 && c.stat === true); } catch (e) { return false; }
+    try { var c = JSON.parse(localStorage.getItem('ai_consent')); return !!(c && c.v === 4 && c.stat === true); } catch (e) { return false; }
   }
   function isStaff() {
     try { return !!localStorage.getItem('ai_staff'); } catch (e) { return false; }
