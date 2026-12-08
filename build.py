@@ -84,7 +84,7 @@ PRODUCTS = [
  dict(id="mel-de-portugal", name="Mel de Portugal, Blütenhonig, 500 g", brand="Apiário Serra", cat="suess", region="alentejo", price=8.90, amount=500, unit="kg", rating=4.9, count=86, stock=52, badges=[], cool=False, img="mel", bio=False, trad=True,
       desc="Milder Blütenhonig aus portugiesischer Imkerei mit Lavendelnote.", allergens="keine", origin="Portugal"),
 ]
-CATS = {"wein":"Wein","bacalhau":"Bacalhau","oel":"Olivenöl","brot":"Brot & Gebäck","schinken":"Schinken & Wurst","kaese":"Käse","konserven":"Konserven","kaffee":"Kaffee","spirituosen":"Spirituosen","suess":"Süßes & Gebäck"}
+CATS = {"wein":"Wein","bacalhau":"Fisch","oel":"Olivenöl","brot":"Brot & Gebäck","schinken":"Schinken & Wurst","kaese":"Käse","konserven":"Konserven","kaffee":"Kaffee","spirituosen":"Spirituosen","suess":"Süßes & Gebäck"}
 REGIONS = {"alentejo":"Alentejo","douro":"Douro","minho":"Minho","setubal":"Setúbal","lisboa":"Lisboa","porto":"Porto","rioja":"Rioja","andalusien":"Andalusien","katalonien":"Katalonien","kastilien":"Kastilien-La Mancha","azoren":"Azoren"}
 BADGE = {"bestseller":("badge-bestseller","Bestseller"),"new":("badge-new","Neu"),"cool":("badge-cool","Kühlpflichtig"),"import":("badge-import","Importiert")}
 
@@ -201,12 +201,12 @@ def ld_for(f):
     if f == "contact.html": out.append(crumbs([("Start","index.html"),("Kontakt","contact.html")])); out.append(page("ContactPage"))
     if f == "shipping.html": out.append(crumbs([("Start","index.html"),("Versand","shipping.html")]))
     if f == "product.html":
-        out.append(crumbs([("Start","index.html"),("Bacalhau","shop.html?kat=bacalhau"),(pid["name"],"product.html")]))
+        out.append(crumbs([("Start","index.html"),("Fisch","shop.html?kat=bacalhau"),(pid["name"],"product.html")]))
         ship = {"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":BRAND["ship_cost"],"currency":"EUR"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"DE"},
                 "deliveryTime":{"@type":"ShippingDeliveryTime","handlingTime":{"@type":"QuantitativeValue","minValue":0,"maxValue":1,"unitCode":"DAY"},"transitTime":{"@type":"QuantitativeValue","minValue":2,"maxValue":4,"unitCode":"DAY"}}}
         ret = {"@type":"MerchantReturnPolicy","applicableCountry":"DE","returnPolicyCategory":"https://schema.org/MerchantReturnFiniteReturnWindow","merchantReturnDays":14,"returnMethod":"https://schema.org/ReturnByMail"}
         out.append({"@context":"https://schema.org","@type":"Product","@id":abs_("product.html")+"#product","name":pid["name"],"sku":pid["id"],"image":[f"{b}/assets/img/{pid['img']}.webp"],"description":pid["desc"],
-            "brand":{"@type":"Brand","name":pid["brand"]},"category":"Bacalhau & Fisch","countryOfOrigin":{"@type":"Country","name":pid["origin"]},
+            "brand":{"@type":"Brand","name":pid["brand"]},"category":"Fisch","countryOfOrigin":{"@type":"Country","name":pid["origin"]},
             "aggregateRating":{"@type":"AggregateRating","ratingValue":str(pid["rating"]),"reviewCount":str(pid["count"])},
             "offers":{"@type":"Offer","priceCurrency":"EUR","price":f"{pid['price']:.2f}","availability":"https://schema.org/InStock" if pid["stock"] > 0 else "https://schema.org/OutOfStock",
                 "itemCondition":"https://schema.org/NewCondition","url":abs_("product.html"),"seller":{"@id":b+"/#store"},"shippingDetails":ship,"hasMerchantReturnPolicy":ret}})

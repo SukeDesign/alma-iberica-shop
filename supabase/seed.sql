@@ -11,7 +11,7 @@ begin;
 
 insert into public.categories (id, name, sort_order) values
   ('wein', 'Wein', 10),
-  ('bacalhau', 'Bacalhau', 20),
+  ('bacalhau', 'Fisch', 20),
   ('oel', 'Olivenöl', 30),
   ('brot', 'Brot & Gebäck', 40),
   ('schinken', 'Schinken & Wurst', 50),
