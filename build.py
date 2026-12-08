@@ -30,7 +30,6 @@ BRAND = {
     "phone": "0176 12345678",
     "phone_raw": "+4917612345678",
     "email": "info@almaiberica.de",
-    "contact_to": "sukedesign@outlook.de",  # Empfänger des Kontaktformulars (mailto, Mailprogramm des Besuchers)
     "whatsapp_url": "https://wa.me/4917612345678",
     "free_ship": "69",      # Gratis-Versand ab (EUR)
     "ship_cost": "5.90",    # Standardversand
@@ -327,11 +326,14 @@ def static_body(f):
         inner = f'<div class="accordion" id="faqAcc">{items}</div>'
     elif f == "contact.html":
         inner = f'''<div class="row g-4"><div class="col-lg-6" id="kontaktformular"><h2 class="h4">Schreiben Sie uns</h2>
-<form id="contactForm" data-to="{BRAND["contact_to"]}" novalidate><div class="mb-3"><label class="form-label" for="contact-name">Name <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="contact-name" name="name" autocomplete="name" required aria-describedby="contact-name-err"><div class="field-error" id="contact-name-err" hidden></div></div>
-<div class="mb-3"><label class="form-label" for="contact-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="contact-mail" name="email" autocomplete="email" required aria-describedby="contact-mail-err"><div class="field-error" id="contact-mail-err" hidden></div></div>
-<div class="mb-3"><label class="form-label" for="contact-msg">Nachricht <span class="req" aria-hidden="true">*</span></label><textarea class="form-control" id="contact-msg" name="message" rows="5" required aria-describedby="contact-msg-err"></textarea><div class="field-error" id="contact-msg-err" hidden></div></div>
+<form id="contactForm" novalidate><div class="mb-3"><label class="form-label" for="contact-name">Name <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="contact-name" name="name" autocomplete="name" maxlength="100" required aria-describedby="contact-name-err"><div class="field-error" id="contact-name-err" hidden></div></div>
+<div class="mb-3"><label class="form-label" for="contact-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="contact-mail" name="email" autocomplete="email" maxlength="200" required aria-describedby="contact-mail-err"><div class="field-error" id="contact-mail-err" hidden></div></div>
+<div class="mb-3"><label class="form-label" for="contact-msg">Nachricht <span class="req" aria-hidden="true">*</span></label><textarea class="form-control" id="contact-msg" name="message" rows="5" maxlength="3000" required aria-describedby="contact-msg-err"></textarea><div class="field-error" id="contact-msg-err" hidden></div></div>
+<div class="visually-hidden" aria-hidden="true"><label for="contact-web">Bitte leer lassen</label><input id="contact-web" name="website" tabindex="-1" autocomplete="off"></div>
 <button class="btn btn-primary" type="submit">Nachricht senden</button>
-<p class="form-text mt-2 mb-0" id="contact-hint">Beim Absenden öffnet sich Ihr E-Mail-Programm mit der fertigen Nachricht. Dort senden Sie sie ab. Wir speichern hier nichts.</p></form></div>
+<p class="form-text mt-2 mb-0">Mit dem Absenden erhalten wir Ihren Namen, Ihre E-Mail-Adresse und Ihre Nachricht, um Ihnen zu antworten. Mehr dazu in der <a href="privacy.html#kontaktformular-daten">Datenschutzerklärung</a>.</p>
+<div class="alert alert-success mt-3" id="contact-ok" role="status" tabindex="-1" hidden><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Vielen Dank! Ihre Nachricht ist bei uns angekommen. Wir melden uns so bald wie möglich bei Ihnen.</div>
+<div class="alert alert-danger mt-3" id="contact-fail" role="alert" tabindex="-1" hidden></div></form></div>
 <div class="col-lg-6" id="opening-hours"><h2 class="h4">Öffnungszeiten &amp; Anfahrt</h2><p>{BRAND["hours"]}</p><p>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}</p><p><a href="tel:{BRAND["phone_raw"]}">{BRAND["phone"]}</a> · <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a></p><p><a class="btn btn-outline-primary" href="{BRAND["whatsapp_url"]}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp-Chat</a></p></div></div>'''
     elif f == "shipping.html":
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
@@ -358,6 +360,8 @@ def static_body(f):
 <p>Warenkorb, Meine Lieblinge und Ihre Datenschutz-Wahl werden nur in Ihrem Browser gespeichert und nicht übertragen. Diese Seite lädt keine Schriften oder Bilder von fremden Servern.</p></section>
 <section class="mt-4"><h2 class="h4">Konto und Bestellung</h2>
 <p>Bei einem Konto oder einer Bestellung speichern wir Name, E-Mail-Adresse, Anschrift und die bestellten Artikel in unserer Datenbank bei Supabase (EU, Frankfurt) [PLATZHALTER – Vertrag zur Auftragsverarbeitung prüfen]. Gastbestellungen werden nach 30 Tagen gelöscht.</p></section>
+<section class="mt-4"><h2 class="h4" id="kontaktformular-daten">Kontaktformular</h2>
+<p>Wenn Sie uns über das Kontaktformular schreiben, übertragen wir Name, E-Mail-Adresse und Nachricht an unsere Funktion bei Supabase (EU, Frankfurt), die daraus eine E-Mail an unser Postfach erstellt. Den E-Mail-Versand übernimmt der Dienst Resend (Resend, Inc., USA; Auftragsverarbeiter) [PLATZHALTER – Vertrag zur Auftragsverarbeitung, Standardvertragsklauseln und Serverstandort prüfen]. In der Datenbank wird die Nachricht nicht gespeichert; sie liegt danach in unserem E-Mail-Postfach und wird gelöscht, sobald die Anfrage erledigt ist [PLATZHALTER – Aufbewahrungsfrist festlegen]. Rechtsgrundlage ist unser berechtigtes Interesse an der Beantwortung Ihrer Anfrage (Art. 6 Abs. 1 lit. f DSGVO), bei Fragen zu einem Vertrag die Vertragsanbahnung (lit. b). Zum Schutz vor Missbrauch prüft die Funktion kurzzeitig die Absenderadresse Ihres Geräts (IP-Adresse) im Arbeitsspeicher, ohne sie zu speichern.</p></section>
 <section class="mt-4"><h2 class="h4" id="zahlung">Zahlung (Stripe)</h2>
 <p>Bezahlt wird auf der Bezahlseite von Stripe (Stripe Payments Europe, Ltd., Irland; Auftragsverarbeiter) mit Kreditkarte (Visa, Mastercard), Google Pay oder PayPal. Dorthin leiten wir Sie weiter, sobald Sie „Zahlungspflichtig bestellen“ wählen. Ihre Kartendaten oder PayPal-Zugangsdaten sehen und speichern wir nie. Stripe teilen wir Bestellsumme, Artikelnamen und Ihre E-Mail-Adresse mit; von Stripe erhalten wir nur Zahlstatus, Zahlart und Zeitpunkt. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO). Stripe kann Daten auch in Drittländern verarbeiten [PLATZHALTER – Datenschutzhinweise von Stripe, Vertrag zur Auftragsverarbeitung und Garantien prüfen]. Dieser Demo-Shop läuft im Testmodus: Es wird kein echtes Geld abgebucht.</p></section>
 <section class="mt-4"><h2 class="h4">Ihre Rechte</h2>
