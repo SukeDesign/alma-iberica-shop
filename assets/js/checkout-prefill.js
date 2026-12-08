@@ -43,7 +43,10 @@
         var p = r.data;
         fill('first-name', p.first_name);
         fill('last-name', p.last_name);
-        fill('street', p.street);
+        // Im Konto steht „Straße Nr.“ in einem Feld: letzte Zahlengruppe als Hausnummer abtrennen
+        var m = String(p.street || '').match(/^(.+?)\s+(\d[\w\s\-–\/]*)$/);
+        fill('street', m ? m[1] : p.street);
+        fill('house-no', m ? m[2].trim() : '');
         fill('zip', p.postal_code);
         fill('city', p.city);
         // Hinweis unter der Überschrift: Daten stammen aus dem Konto

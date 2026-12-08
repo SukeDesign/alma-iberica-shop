@@ -566,7 +566,7 @@
   var co = $('[data-checkout]');
   if (co) {
     var step = 1, steps = $$('[data-step]', co), stepper = $$('[data-stepper] li'), summary = $('[data-error-summary]'), elist = $('[data-error-list]');
-    var MSG = { vorname: 'Bitte geben Sie Ihren Vornamen ein.', nachname: 'Bitte geben Sie Ihren Nachnamen ein.', email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.', strasse: 'Bitte geben Sie Straße und Hausnummer ein.', plz: 'Bitte geben Sie eine fünfstellige PLZ ein.', ort: 'Bitte geben Sie Ihren Ort ein.', agb: 'Bitte bestätigen Sie AGB, Datenschutz und Widerruf.' };
+    var MSG = { vorname: 'Bitte geben Sie Ihren Vornamen ein.', nachname: 'Bitte geben Sie Ihren Nachnamen ein.', email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.', strasse: 'Bitte geben Sie die Straße ein.', hausnr: 'Bitte geben Sie die Hausnummer ein.', plz: 'Bitte geben Sie eine fünfstellige PLZ ein.', ort: 'Bitte geben Sie Ihren Ort ein.', agb: 'Bitte bestätigen Sie AGB, Datenschutz und Widerruf.' };
     var show = function (n) {
       step = n; steps.forEach(function (s) { s.hidden = Number(s.dataset.step) !== n; });
       stepper.forEach(function (li, i) { li.removeAttribute('aria-current'); li.classList.toggle('is-done', i < n - 1); if (i === n - 1) { li.setAttribute('aria-current', 'step'); } });
@@ -589,10 +589,12 @@
       }
       return !errs.length;
     };
+    // Straße und Hausnummer stehen im Formular getrennt, die Datenbank speichert sie als eine Zeile (street)
+    var streetLine = function (f) { return (String(f.get('strasse') || '').trim() + ' ' + String(f.get('hausnr') || '').trim()).trim(); };
     var review = function () {
       var dl = $('[data-review]'); dl.textContent = ''; var f = new FormData(co);
       var mode = f.get('lieferart'), rows = [['Lieferart', mode === 'abholung' ? 'Click & Collect am [Standort auswählen]' : mode === 'email' ? 'Gutschein per E-Mail (PDF zum Selbstausdrucken)' : !cart.hasPhysical() ? 'Gutschein per Post (Brief)' : 'Versand'], ['Name', f.get('vorname') + ' ' + f.get('nachname')], ['E-Mail', f.get('email')]];
-      if (mode !== 'abholung' && mode !== 'email') { rows.push(['Adresse', f.get('strasse') + ', ' + f.get('plz') + ' ' + f.get('ort')]); }
+      if (mode !== 'abholung' && mode !== 'email') { rows.push(['Adresse', streetLine(f) + ', ' + f.get('plz') + ' ' + f.get('ort')]); }
       rows.push(['Zahlung', 'Online bei Stripe (Karte, Google Pay oder PayPal)']);
       rows.forEach(function (r) { dl.appendChild(el('dt', 'col-sm-3', r[0])); dl.appendChild(el('dd', 'col-sm-9', r[1])); });
     };
@@ -701,7 +703,7 @@
           p_email: String(f.get('email') || '').trim(),
           p_first_name: String(f.get('vorname') || '').trim(),
           p_last_name: String(f.get('nachname') || '').trim(),
-          p_street: pickup ? '' : String(f.get('strasse') || '').trim(),
+          p_street: pickup ? '' : streetLine(f),
           p_postal_code: pickup ? '' : String(f.get('plz') || '').trim(),
           p_city: pickup ? '' : String(f.get('ort') || '').trim(),
           p_terms: !!f.get('agb'),
