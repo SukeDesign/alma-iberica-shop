@@ -7,6 +7,7 @@ Rebranding: BRAND-Block unten ändern + :root in assets/css/alma.css.
 Die erzeugten HTML-Dateien liegen im Projektstamm und laufen ohne Server (Doppelklick).
 """
 import json, os, re, sys
+from urllib.parse import quote
 ROOT = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(ROOT, *a)
 
@@ -334,7 +335,7 @@ def static_body(f):
 <p class="form-text mt-2 mb-0">Mit dem Absenden erhalten wir Ihren Namen, Ihre E-Mail-Adresse und Ihre Nachricht, um Ihnen zu antworten. Mehr dazu in der <a href="privacy.html#kontaktformular-daten">Datenschutzerklärung</a>.</p>
 <div class="alert alert-success mt-3" id="contact-ok" role="status" tabindex="-1" hidden><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Vielen Dank! Ihre Nachricht ist bei uns angekommen. Wir melden uns so bald wie möglich bei Ihnen.</div>
 <div class="alert alert-danger mt-3" id="contact-fail" role="alert" tabindex="-1" hidden></div></form></div>
-<div class="col-lg-6" id="opening-hours"><h2 class="h4">Öffnungszeiten &amp; Anfahrt</h2><p>{BRAND["hours"]}</p><p>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}</p><p><a href="tel:{BRAND["phone_raw"]}">{BRAND["phone"]}</a> · <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a></p><p><a class="btn btn-outline-primary" href="{BRAND["whatsapp_url"]}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp-Chat</a></p></div></div>'''
+<div class="col-lg-6" id="opening-hours"><h2 class="h4">Öffnungszeiten &amp; Anfahrt</h2><p>{BRAND["hours"]}</p><p><a href="https://www.google.com/maps/search/?api=1&amp;query={quote(BRAND["address"] + ", " + BRAND["country"])}" target="_blank" rel="noopener noreferrer">{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}<span class="visually-hidden"> (Google Maps, öffnet in neuem Tab)</span></a></p><p><a href="tel:{BRAND["phone_raw"]}">{BRAND["phone"]}</a> · <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a></p><p><a class="btn btn-outline-primary" href="{BRAND["whatsapp_url"]}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp-Chat</a></p></div></div>'''
     elif f == "shipping.html":
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
 <div class="table-responsive"><table class="table table-stack align-middle"><caption class="visually-hidden">Versandkosten nach Zone</caption><thead><tr><th scope="col">Zone</th><th scope="col">Lieferzeit</th><th scope="col">Kosten</th></tr></thead><tbody>
