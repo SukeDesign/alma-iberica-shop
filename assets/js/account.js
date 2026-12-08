@@ -235,7 +235,10 @@
   function renderProfile(p, perms) {
     $('#user-greeting').textContent = 'Hallo' + (p.first_name ? ', ' + p.first_name : '') + '!';
     $('#p-first').value = p.first_name; $('#p-last').value = p.last_name;
-    $('#p-street').value = p.street; $('#p-zip').value = p.postal_code; $('#p-city').value = p.city;
+    // Die Datenbank speichert „Straße Nr.“ in einer Spalte (street): letzte Zahlengruppe als Hausnummer abtrennen
+    var sm = String(p.street || '').match(/^(.+?)\s+(\d[\w\s\-–\/]*)$/);
+    $('#p-street').value = sm ? sm[1] : p.street; $('#p-house-no').value = sm ? sm[2].trim() : '';
+    $('#p-zip').value = p.postal_code; $('#p-city').value = p.city;
     var dl = $('#user-facts'); clear(dl);
     function row(k, v) { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); }
     row('Rolle', ROLE[p.role] || p.role);
@@ -265,7 +268,7 @@
     // nur diese fünf Spalten darf man selbst ändern (Rolle, Status, Rabatt nie)
     client.from('profiles').update({
       first_name: $('#p-first').value.trim(), last_name: $('#p-last').value.trim(),
-      street: $('#p-street').value.trim(), postal_code: $('#p-zip').value.trim(), city: $('#p-city').value.trim()
+      street: ($('#p-street').value.trim() + ' ' + $('#p-house-no').value.trim()).trim(), postal_code: $('#p-zip').value.trim(), city: $('#p-city').value.trim()
     }).eq('id', current).select('id').then(function (r) {
       busy(b, false);
       if (r.error || !r.data || !r.data.length) { say(nice(r.error || {}), 'danger'); return; }
