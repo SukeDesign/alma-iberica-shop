@@ -4,7 +4,8 @@
    Läuft NACH alma.js. Holt Name, Marke, Preis, Bestand, Kurztext und die Filterwerte
    (Kategorie, Region, Allergene, Bio, Traditionell, Kühlware) aus der
    Tabelle products (nur aktive Produkte) und überschreibt damit die festen
-   Werte aus dem HTML und aus products.js.
+   Werte aus dem HTML und aus products.js. Die Kategorie-Liste (Filter im Shop,
+   Suche) kommt aus der Tabelle categories, die Regionen-Liste aus regions.
 
    Das HTML bleibt der Rückfall: Die Seite funktioniert auch ohne JavaScript
    und für Suchmaschinen. Kaufen ist aber erst mit den echten Werten möglich:
@@ -182,8 +183,64 @@
     }
   }
 
+  /* ---------- Kategorien aus der Datenbank (Filterliste im Shop, Suche, Brotkrumen) ----------
+     Das HTML (aus build.py) ist der Rückfall. Antwortet die Datenbank mit Kategorien, ersetzen sie
+     die feste Liste: neue Kategorien erscheinen, umbenannte tragen den neuen Namen, gelöschte
+     verschwinden. window.AI_CATS wird an Ort und Stelle geändert, weil alma.js dasselbe Objekt hält. */
+  function applyCategories(rows) {
+    var CATS = window.AI_CATS; if (!CATS) { return; }
+    Object.keys(CATS).forEach(function (k) { delete CATS[k]; });
+    rows.forEach(function (r) { CATS[r.id] = r.name; });
+
+    var first = $('[data-filter-form] input[name="kat"]');
+    var menu = first && first.closest('.filter-menu'); if (!menu) { return; }
+    var checked = {}; $$('input[name="kat"]:checked', menu).forEach(function (c) { checked[c.value] = true; });
+    var fromUrl = new URLSearchParams(location.search).get('kat'); if (fromUrl) { checked[fromUrl] = true; }
+    menu.textContent = '';
+    rows.forEach(function (r) {
+      var box = document.createElement('div'), inp = document.createElement('input'), lab = document.createElement('label');
+      box.className = 'filter-option';
+      inp.className = 'form-check-input'; inp.type = 'checkbox'; inp.id = 'cat-' + r.id; inp.name = 'kat'; inp.value = r.id;
+      inp.checked = !!checked[r.id];
+      lab.htmlFor = inp.id; lab.textContent = r.name;   // Text aus der Datenbank nur per textContent
+      box.appendChild(inp); box.appendChild(lab); menu.appendChild(box);
+    });
+    var title = $('[data-shop-title]'); if (title && fromUrl && CATS[fromUrl]) { title.textContent = CATS[fromUrl]; }
+  }
+
+  /* ---------- Regionen aus der Datenbank (Filterliste im Shop) ----------
+     Wie bei den Kategorien: Das HTML ist der Rückfall. Die Liste wird nach Land gruppiert
+     (Portugal, Spanien) und innerhalb des Landes alphabetisch sortiert. */
+  function applyRegions(rows) {
+    var first = $('[data-filter-form] input[name="region"]');
+    var menu = first && first.closest('.filter-menu'); if (!menu) { return; }
+    var checked = {}; $$('input[name="region"]:checked', menu).forEach(function (c) { checked[c.value] = true; });
+    var fromUrl = new URLSearchParams(location.search).get('region'); if (fromUrl) { checked[fromUrl] = true; }
+    menu.textContent = '';
+    ['Portugal', 'Spanien'].forEach(function (country) {
+      var list = rows.filter(function (r) { return r.country === country; })
+        .sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+      if (!list.length) { return; }
+      var col = document.createElement('div'), head = document.createElement('p');
+      col.className = 'filter-col'; head.className = 'filter-group'; head.textContent = country; col.appendChild(head);
+      list.forEach(function (r) {
+        var box = document.createElement('div'), inp = document.createElement('input'), lab = document.createElement('label');
+        box.className = 'filter-option';
+        inp.className = 'form-check-input'; inp.type = 'checkbox'; inp.id = 'r-' + r.id; inp.name = 'region'; inp.value = r.id;
+        inp.checked = !!checked[r.id];
+        lab.htmlFor = inp.id; lab.textContent = r.name;   // Text aus der Datenbank nur per textContent
+        box.appendChild(inp); box.appendChild(lab); col.appendChild(box);
+      });
+      menu.appendChild(col);
+    });
+    var title = $('[data-shop-title]');
+    if (title && fromUrl) { var hit = rows.filter(function (r) { return r.id === fromUrl; })[0]; if (hit) { title.textContent = hit.name; } }
+  }
+
   /* ---------- Daten anwenden ---------- */
-  function apply(rows) {
+  function apply(rows, cats, regs) {
+    if (cats) { applyCategories(cats); }
+    if (regs) { applyRegions(regs); }
     var byId = {};
     rows.forEach(function (r) {
       var price = r.price_cents / 100;
@@ -262,8 +319,14 @@
     return res.error && res.error.code === '42703' ? load(COLS.replace(',img', '')) : res;
   });
   var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('Zeitüberschreitung')); }, TIMEOUT_MS); });
+  // Kategorien: eigene Abfrage. Fehler oder leere Antwort → null, dann bleibt die Liste aus dem HTML.
+  var catQuery = client.from('categories').select('id,name,sort_order').order('sort_order', { ascending: true }).order('name', { ascending: true })
+    .then(function (r) { return r.error || !r.data || !r.data.length ? null : r.data; }, function () { return null; });
+  var regQuery = client.from('regions').select('id,name,country')
+    .then(function (r) { return r.error || !r.data || !r.data.length ? null : r.data; }, function () { return null; });
+  function orNull(p) { return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok(null); }, TIMEOUT_MS); })]); }
   Promise.race([query, timeout]).then(function (res) {
     if (res.error || !res.data || !res.data.length) { throw (res.error || new Error('keine Daten')); }
-    apply(res.data);
+    return Promise.all([orNull(catQuery), orNull(regQuery)]).then(function (x) { apply(res.data, x[0], x[1]); });
   }).catch(function () { showError(); });
 })();
