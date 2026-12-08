@@ -132,7 +132,7 @@ img { max-width: 100%; height: auto; }
 .badge-new { background: var(--c-azulejo); color: var(--c-ink); }
 .badge-cool, .badge-import { background: var(--c-ink); color: var(--c-white); }
 .badge-tint { background: var(--c-vinho-tint); color: var(--c-vinho-dark); }
-.test-card-badge { background: #3A4048; color: var(--c-white); border: 0; text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: .5em .9em; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
+.test-card-badge { background: var(--c-azulejo); color: var(--c-white); border: 0; text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: .5em .9em; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
 .test-card-badge:hover { filter: brightness(.95); }
 
 /* ---------- Top-Bar / Header ---------- */
@@ -498,8 +498,8 @@ img { max-width: 100%; height: auto; }
 @media (prefers-reduced-motion: no-preference) {
   .hero .fx-fade-left { opacity: 0; animation: aiFadeInLeft 1s ease-out both; }
   .hero .fx-delay-1 { animation-delay: .8s; }   /* Titel startet nach der Eyebrow-Zeile */
-  .hero .fx-swing { transform-origin: top center; }
-  .hero .fx-swing.is-swinging { animation: aiSwing 1s ease-in-out; } /* Klasse setzt alma.js: nach Lesezeit + bei Hover/Fokus */
+  .fx-swing { transform-origin: top center; }
+  .fx-swing.is-swinging { animation: aiSwing 1s ease-in-out; } /* Klasse setzt alma.js: nach Lesezeit + bei Hover/Fokus; gilt für Hero-Button und Testkarten-Button */
 }
 
 /* Hinweis auf KI-generierte Bilder (schwarz, weiße Schrift: Kontrast 21:1) */

@@ -837,14 +837,25 @@
     window.bootstrap.Collapse.getOrCreateInstance(statBody, { toggle: false }).show();
   }
 
-  /* ---------- Hero-Button „Zum Shop“: swing nach Lesezeit und bei Hover/Fokus ---------- */
-  var swingBtn = $('.hero .fx-swing');
-  if (swingBtn && !reduceMotion) {
-    var swing = function () { swingBtn.classList.remove('is-swinging'); void swingBtn.offsetWidth; swingBtn.classList.add('is-swinging'); };
-    swingBtn.addEventListener('animationend', function () { swingBtn.classList.remove('is-swinging'); });
-    swingBtn.addEventListener('mouseenter', swing);
-    swingBtn.addEventListener('focus', swing);
-    setTimeout(swing, 3500);
+  /* ---------- Buttons mit .fx-swing (Hero „Zum Shop“, Testkarten-Button in der Kasse): swing nach Lesezeit und bei Hover/Fokus ---------- */
+  if (!reduceMotion) {
+    $$('.fx-swing').forEach(function (swingBtn) {
+      var swing = function () { swingBtn.classList.remove('is-swinging'); void swingBtn.offsetWidth; swingBtn.classList.add('is-swinging'); };
+      swingBtn.addEventListener('animationend', function () { swingBtn.classList.remove('is-swinging'); });
+      swingBtn.addEventListener('mouseenter', swing);
+      swingBtn.addEventListener('focus', swing);
+      setTimeout(swing, 3500);
+      /* Optional wiederholen: data-swing-every (ms) und data-swing-times (Anzahl); danach Ruhe (WCAG 2.2.2) */
+      var every = parseInt(swingBtn.getAttribute('data-swing-every'), 10);
+      var times = parseInt(swingBtn.getAttribute('data-swing-times'), 10) || 5;
+      if (every > 0) {
+        var n = 0;
+        var timer = setInterval(function () {
+          if (++n >= times) { clearInterval(timer); }
+          if (!document.hidden) { swing(); }
+        }, every);
+      }
+    });
   }
 
   /* ---------- Hero-Slider: Fade, Autostart, einmal durchlaufen; Punkte + Pause (WCAG 2.2.2) ---------- */
