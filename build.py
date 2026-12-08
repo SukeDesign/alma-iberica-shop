@@ -30,6 +30,7 @@ BRAND = {
     "phone": "0176 12345678",
     "phone_raw": "+4917612345678",
     "email": "info@almaiberica.de",
+    "contact_to": "sukedesign@outlook.de",  # Empfänger des Kontaktformulars (mailto, Mailprogramm des Besuchers)
     "whatsapp_url": "https://wa.me/4917612345678",
     "free_ship": "69",      # Gratis-Versand ab (EUR)
     "ship_cost": "5.90",    # Standardversand
@@ -326,10 +327,11 @@ def static_body(f):
         inner = f'<div class="accordion" id="faqAcc">{items}</div>'
     elif f == "contact.html":
         inner = f'''<div class="row g-4"><div class="col-lg-6" id="kontaktformular"><h2 class="h4">Schreiben Sie uns</h2>
-<form novalidate><div class="mb-3"><label class="form-label" for="contact-name">Name <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="contact-name" name="name" autocomplete="name" required></div>
-<div class="mb-3"><label class="form-label" for="contact-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="contact-mail" name="email" autocomplete="email" required></div>
-<div class="mb-3"><label class="form-label" for="contact-msg">Nachricht <span class="req" aria-hidden="true">*</span></label><textarea class="form-control" id="contact-msg" rows="5" required></textarea></div>
-<button class="btn btn-primary" type="submit">Nachricht senden</button></form></div>
+<form id="contactForm" data-to="{BRAND["contact_to"]}" novalidate><div class="mb-3"><label class="form-label" for="contact-name">Name <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="contact-name" name="name" autocomplete="name" required aria-describedby="contact-name-err"><div class="field-error" id="contact-name-err" hidden></div></div>
+<div class="mb-3"><label class="form-label" for="contact-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="contact-mail" name="email" autocomplete="email" required aria-describedby="contact-mail-err"><div class="field-error" id="contact-mail-err" hidden></div></div>
+<div class="mb-3"><label class="form-label" for="contact-msg">Nachricht <span class="req" aria-hidden="true">*</span></label><textarea class="form-control" id="contact-msg" name="message" rows="5" required aria-describedby="contact-msg-err"></textarea><div class="field-error" id="contact-msg-err" hidden></div></div>
+<button class="btn btn-primary" type="submit">Nachricht senden</button>
+<p class="form-text mt-2 mb-0" id="contact-hint">Beim Absenden öffnet sich Ihr E-Mail-Programm mit der fertigen Nachricht. Dort senden Sie sie ab. Wir speichern hier nichts.</p></form></div>
 <div class="col-lg-6" id="opening-hours"><h2 class="h4">Öffnungszeiten &amp; Anfahrt</h2><p>{BRAND["hours"]}</p><p>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}</p><p><a href="tel:{BRAND["phone_raw"]}">{BRAND["phone"]}</a> · <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a></p><p><a class="btn btn-outline-primary" href="{BRAND["whatsapp_url"]}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp-Chat</a></p></div></div>'''
     elif f == "shipping.html":
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>

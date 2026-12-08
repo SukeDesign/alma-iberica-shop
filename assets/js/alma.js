@@ -198,6 +198,31 @@
     }, reduceMotion ? 0 : 350);
   }
 
+  /* ---------- Kontaktformular (contact.html): öffnet das Mailprogramm mit fertiger Nachricht (mailto) ---------- */
+  var contactForm = document.getElementById('contactForm');
+  if (contactForm) {
+    var CMSG = { name: 'Bitte geben Sie Ihren Namen ein.', email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.', message: 'Bitte schreiben Sie uns eine Nachricht.' };
+    contactForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var first = null;
+      $$('input[required], textarea[required]', contactForm).forEach(function (f) {
+        var bad = !f.checkValidity() || !f.value.trim();
+        var err = document.getElementById(f.id + '-err');
+        f.classList.toggle('is-invalid-ai', bad); f.setAttribute('aria-invalid', String(bad));
+        if (err) { err.hidden = !bad; err.textContent = bad ? CMSG[f.name] : ''; }
+        if (bad && !first) { first = f; }
+      });
+      if (first) { first.focus(); announce(CMSG[first.name]); return; }
+      var v = function (n) { return contactForm.elements[n].value.trim(); };
+      var body = v('message') + '\n\n--\n' + v('name') + '\n' + v('email');
+      // Browser-Grenze für mailto-Links: Text ggf. kürzen, damit der Link nicht abgeschnitten wird
+      var url = 'mailto:' + contactForm.dataset.to + '?subject=' + encodeURIComponent('Anfrage über das Kontaktformular von ' + v('name')) + '&body=' + encodeURIComponent(body);
+      if (url.length > 1800) { toast('Die Nachricht ist für diesen Weg zu lang. Bitte kürzen oder direkt an ' + contactForm.dataset.to + ' schreiben.', 'bi-exclamation-triangle-fill'); return; }
+      window.location.href = url;
+      toast('Ihr E-Mail-Programm wird geöffnet. Bitte dort auf „Senden“ klicken.', 'bi-envelope-check-fill');
+    });
+  }
+
   /* ---------- Statistik: Warenkorb angesehen (Seite cart.html oder Seitenwarenkorb, nur mit Inhalt) ---------- */
   if (document.body.dataset.page === 'cart' && cart.items.length) { track({ name: 'view_cart' }); }
   if (document.body.dataset.page === 'checkout' && cart.items.length) { track({ name: 'begin_checkout' }); }
