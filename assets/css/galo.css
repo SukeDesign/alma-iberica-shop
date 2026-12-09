@@ -48,15 +48,8 @@
   overflow: hidden;
   transition: transform .15s ease;
 }
-/* Ohne Rahmen würde der Ausschnitt unten (Hals) und rechts (Schwanz) hart abgeschnitten aussehen: weich auslaufen lassen */
-.galo-chat:not(.is-open) .galo-mascot svg {
-  width: 100%; height: 100%; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%), linear-gradient(to right, #000 86%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%), linear-gradient(to right, #000 86%, transparent 100%);
-  mask-composite: intersect;
-}
-.galo-chat:not(.is-open) .galo-mascot:hover { transform: scale(1.06); }
+.galo-chat:not(.is-open) .galo-mascot svg { width: 100%; height: 100%; overflow: hidden; }
+.galo-chat:not(.is-open) .galo-mascot:hover { transform: scale(1.15); }
 
 /* auf: ganzer Hahn unter der Sprechblase */
 .galo-chat.is-open .galo-mascot { width: var(--galo-w); }
