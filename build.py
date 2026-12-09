@@ -277,8 +277,9 @@ IMAGE_CREDITS = [
  dict(dateien=["flags/*", "favicon.svg"], motiv="Flaggen im Sprachumschalter und Favicon", herkunft="Vereinfachte Vektorgrafiken, im Projekt erstellt", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
  # Chatbot Galo (implementierungsplan-chatbot.md, Abschnitt 11): Der Hahn ist eine Vektorzeichnung im Seitencode
  # (src/partials/galo.html), keine Datei in assets/img. Angabe der Nutzerin (09.12.2026): mit KI erzeugt nach Recherche
- # im Web, Animation und Details von ihr per Prompt vorgegeben. Offen (nicht raten): Name des KI-Werkzeugs, Rechtefrage.
- dict(dateien=[], motiv="Galo de Barcelos (Maskottchen im Chat, Vektorzeichnung mit Animation)", herkunft="Mit KI erzeugt (nach Recherche im Web); Animation und Details von Alma Ibérica per Prompt vorgegeben. Im Shop als KI-Assistent gekennzeichnet. KI-Werkzeug: [PLATZHALTER – Name des Werkzeugs]", urheber="Alma Ibérica (Prompts, Animation, Details); Zeichnung KI-generiert", lizenz="KI-generiert [PLATZHALTER – Nutzungsrechte des KI-Werkzeugs und mögliche Rechte Dritter am Motiv prüfen]", link="", offen=True),
+ # im Web, Animation und Details von ihr per Prompt vorgegeben. Das KI-Werkzeug muss nach ihrer Entscheidung nicht genannt
+ # werden (wie bei den KI-Produktbildern). Bei einem richtigen Shop Nutzungsbedingungen des Werkzeugs und Rechte am Motiv prüfen.
+ dict(dateien=[], motiv="Galo de Barcelos (Maskottchen im Chat, Vektorzeichnung mit Animation)", herkunft="Mit KI erzeugt (nach Recherche im Web); Animation und Details von Alma Ibérica per Prompt vorgegeben. Im Shop als KI-Assistent gekennzeichnet", urheber="Alma Ibérica (Prompts, Animation, Details); Zeichnung KI-generiert", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
 ]
 
 def product_images():
