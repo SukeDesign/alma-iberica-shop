@@ -3,7 +3,8 @@
 // Der Browser schickt { question, history, log, conv_id, website }. Die Funktion
 //   1. prüft Herkunft, Eingabe, Honigtopf und bremst je Absender und je Tag,
 //   2. lädt das Wissen (aktive Produkte, Kategorien, Regionen + wissen.ts),
-//   3. fragt Claude (Anthropic) mit einem Schlüssel, der NUR hier als Secret liegt,
+//   3. entfernt Persönliches aus Frage und Verlauf (filter.ts) und fragt dann Claude (Anthropic) mit einem
+//      Schlüssel, der NUR hier als Secret liegt,
 //   4. putzt die Antwort (Marker raus, Produkt-IDs gegen die Datenbank prüfen, reiner Text),
 //   5. speichert die Frage NUR, wenn der Besucher den Haken gesetzt hat (log = true), und erst
 //      nach dem Wegfiltern von Persönlichem (filter.ts).
@@ -222,6 +223,13 @@ Deno.serve(async (req) => {
   const convId = typeof input.conv_id === 'string' && UUID.test(input.conv_id) ? input.conv_id : '';
   const wantsLog = input.log === true && convId !== '';   // ohne gültige Chat-Nummer wird nichts gespeichert
 
+  // Datenminimierung: Persönliches (E-Mail, Telefon, IBAN, Internetadressen, Straße mit Hausnummer,
+  // Bestellnummer, "ich heiße ...") wird schon VOR dem Senden an Anthropic entfernt, in der Frage und in den
+  // Nachrichten des Besuchers im Verlauf. Derselbe Filter läuft vor dem Speichern. Er ist nicht perfekt.
+  // Antworten von Galo im Verlauf bleiben unverändert (sie enthalten z. B. die Kontaktdaten des Shops).
+  const qf = filterPersonal(question);
+  const safeHistory: Msg[] = history.map((m) => (m.role === 'user' ? { ...m, content: filterPersonal(m.content).text } : m));
+
   // Bremse je Absender (vor der Tagesbremse, damit ein Einzelner nicht das Tagesbudget verbraucht)
   const who = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unbekannt';
   if (tooMany(who)) return reply(req, 429, { error: 'zu_viele' });
@@ -234,7 +242,7 @@ Deno.serve(async (req) => {
   const knowledge = await loadKnowledge();
   if (!knowledge) return reply(req, 500, { error: 'datenbank' });
 
-  const result = await askClaude(knowledge.text, toMessages(history, question));
+  const result = await askClaude(knowledge.text, toMessages(safeHistory, qf.text));
   if (!result) return reply(req, 502, { error: 'ki' });
 
   let parsed: Parsed;
@@ -260,9 +268,8 @@ Deno.serve(async (req) => {
   // Speichern NUR mit Haken, anonym und gefiltert. Ein Fehler hier bricht die Antwort NICHT ab.
   if (wantsLog) {
     try {
-      const q = filterPersonal(question);
       const a = filterPersonal(answer);
-      const qText = q.text.slice(0, 500).trim();
+      const qText = qf.text.slice(0, 500).trim();
       const aText = a.text.slice(0, 1500).trim();
       if (qText && aText) {
         const { error } = await db.from('chat_messages').insert({
@@ -272,7 +279,7 @@ Deno.serve(async (req) => {
           answer: aText,
           answered: !parsed.unknown,
           topic: parsed.topic,
-          pii_removed: q.changed,   // zählt nur die Frage (Antworten enthalten z. B. die Shop-Telefonnummer)
+          pii_removed: qf.changed,   // zählt nur die Frage (Antworten enthalten z. B. die Shop-Telefonnummer)
         });
         if (error) console.error('chat_messages', error.code);
       }

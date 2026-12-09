@@ -93,7 +93,8 @@ Besucher tippt eine Frage (galo.js)
 Edge Function chat (Supabase, Deno)
    1. prüfen: Herkunft, Länge, Honigtopf, Bremse je Absender, Tagesbremse
    2. Wissen laden: aktive Produkte, Kategorien, Regionen (5 Minuten im Speicher) + wissen.ts
-   3. Claude fragen (api.anthropic.com, Schlüssel aus dem Secret, nie im Browser)
+   3. Persönliches aus Frage und Besucher-Verlauf entfernen (filter.ts), dann Claude fragen
+      (api.anthropic.com, Schlüssel aus dem Secret, nie im Browser)
    4. Antwort putzen: Marker entfernen, Produkt-IDs gegen die Datenbank prüfen
    5. nur wenn log = true: Persönliches wegfiltern, dann in chat_messages speichern
    ▼
@@ -104,7 +105,7 @@ Galo antwortet (Schnabel klappert, Text per textContent)
 
 **Warum eine Edge Function?** Der Anthropic-Schlüssel darf nie in den Browser. Er liegt nur als Secret bei Supabase (wie bei `send_contact`).
 
-**Was Anthropic bekommt:** die Systemanweisung (Wissen, Produktliste) und die letzten Nachrichten des Verlaufs (höchstens 8) samt neuer Frage. Keine IP-Adresse, keine Kennung des Besuchers.
+**Was Anthropic bekommt:** die Systemanweisung (Wissen, Produktliste) und die letzten Nachrichten des Verlaufs (höchstens 8) samt neuer Frage. Keine IP-Adresse, keine Kennung des Besuchers. **Persönliches ist vorher entfernt** (E-Mail, Telefon, IBAN, Internetadressen, Straße mit Hausnummer, Bestellnummer, „ich heiße …“, ersetzt durch `[entfernt]`): derselbe Filter wie beim Speichern, angewendet auf die Frage und auf die Nachrichten des Besuchers im Verlauf (Galos eigene Antworten bleiben unverändert). Der Filter ist nicht perfekt; Namen in freiem Text erkennt er nicht sicher.
 
 **Wo gespeichert wird:** nur wenn `log = true`, in `chat_messages` (Supabase, Region Frankfurt), nach dem Filtern. Daneben zählt `chat_usage` die Fragen je Tag (ohne Inhalt).
 
@@ -180,11 +181,11 @@ Technik: Kein Tabellenrecht für `anon` und `authenticated` auf `chat_messages` 
 
 ## 11. Offene Punkte (nicht raten)
 
-1. **Herkunft des Hahn-Bildes (SVG):** Wer hat ihn gezeichnet (selbst, KI, Vorlage)? Muss in den Bildnachweis (`IMAGE_CREDITS`, ggf. `AI_IMGS`), bevor der Chat live geht.
-2. **Galo-Fakten prüfen:** Die Texte des Prototyps (z. B. „schwarzer Ton, auf der Töpferscheibe gedreht“, „Farben aus der alten Barcelos-Keramikpalette“) sind **nicht belegt**. In `wissen.ts` stehen nur vorsichtige Aussagen; alles Weitere erst nach Prüfung ergänzen.
+1. **Hahn-Bild (SVG):** Angabe der Nutzerin (09.12.2026): mit KI erzeugt nach Recherche im Web, Animation und Details von ihr per Prompt vorgegeben. Eingetragen im Bildnachweis und im Impressum. **Offen:** Name des KI-Werkzeugs und die Frage, ob dessen Nutzungsbedingungen und mögliche Rechte Dritter am Motiv die Nutzung im Shop erlauben (Eintrag in `IMAGE_CREDITS` bleibt `offen=True`).
+2. **Galo-Fakten:** Quelle ist https://www.portugalismo.de/barcelos/ (privater Reiseblog, von der Nutzerin genannt, in eigenen Worten wiedergegeben). Die Seite nennt Legende (Bauer, gebratener Hahn kräht, Strick löst sich), die Rolle als Maskottchen von Stadt und Land, Keramik- und Metallhähne, das Galo-Museum und große Keramik-Hähne im Stadtbild. Sie nennt **nicht**: schwarzen Ton, Töpferscheibe, Farbpalette, Bedeutung der Herzen, Glücksbringer/Ehrlichkeit, Alter des Symbols, die Region Minho. Diese Aussagen des Prototyps stehen deshalb nicht mehr in `wissen.ts`; „Minho“ bleibt als allgemein bekannt, bitte bei Zweifel prüfen. Neue Fakten nur mit Quelle.
 3. **Deploy-Weg der Funktion:** Dashboard-Editor oder Supabase CLI? Wird beim Bauen geklärt.
-4. **Ausgabenlimit** in der Anthropic Console setzen (von Hand).
-5. **Filter nie 100 %:** Darum Hinweis und Haken. Der Rest ist Datenschutztext und Vertrag mit Anthropic, die zu prüfen sind (keine Rechtsberatung).
+4. **Ausgabenlimit** in der Anthropic Console setzen (von Hand): Seite „Spend limits“ (platform.claude.com/spending/spend-limits), „Monthly spend limit“, „Set limit“. Bei Erreichen lehnt die API Anfragen ab (Galo zeigt dann die Fehlermeldung); Erhöhen stellt den Zugriff sofort wieder her. Grobe Obergrenze der Kosten: Haiku 5.5 kostet 0,10 $ je 1 Mio. Eingabe- und 0,50 $ je 1 Mio. Ausgabe-Tokens, eine Frage also höchstens etwa 0,1 Cent; bei 300 Fragen am Tag unter 0,35 $ am Tag.
+5. **Filter nie 100 %:** Darum Hinweis und Haken. Der Rest ist Datenschutztext und Vertrag mit Anthropic, die zu prüfen sind (keine Rechtsberatung). Stand der Recherche (09.12.2026, Seiten von Anthropic): Der Datenverarbeitungszusatz (DPA, mit Standardvertragsklauseln) ist laut Anthropic automatisch Bestandteil der Commercial Terms, eine eigene Unterschrift ist dort nicht beschrieben (privacy.claude.com, „How do I view and sign your Data Processing Addendum“). Vertragspartner für Kunden im EWR ist laut Commercial Terms Anthropic Ireland, Limited; Daten werden laut Anthropic in den USA gespeichert; API-Eingaben und -Ausgaben werden in der Regel nach 30 Tagen gelöscht und standardmäßig nicht zum Training genutzt. Ob das für diesen Shop rechtlich genügt, ist nicht geklärt. Bis dahin steht in der Datenschutzerklärung ein Platzhalter.
 6. **Fragen-Reiter in der Verwaltung:** vorerst nicht gewünscht.
 
 ## 12. Tests vor dem Livegang
@@ -221,4 +222,5 @@ Tests nur mit **erfundenen** Daten (z. B. `max@example.test`).
 |---|---|
 | 09.12.2026 | Plan angelegt (Galo, drei Fähigkeiten, nur `index` und `shop`, Speichern nur mit Haken, 30 Tage) |
 | 09.12.2026 | Beim Bauen angepasst: Marker `[[sprache:…]]` ergänzt; `filter.ts` als dritte Datei der Funktion; Verlaufseinträge bis 1500 Zeichen; `pii_removed` zählt nur die Frage (Antworten enthalten die Shop-Kontaktdaten, die in der gespeicherten Antwort als `[entfernt]` stehen); Speicherbremse 50 MB als Trigger auf `chat_messages`; Hahn-Knopf als Kopf-Ausschnitt; Bewegung nur kurz (WCAG 2.2.2); Schaltfläche „Verlauf löschen“; Bildnachweis-Eintrag für den Hahn mit Platzhalter (`offen`) |
+| 09.12.2026 | Nach den Angaben der Nutzerin: Hahn ist KI-generiert (Bildnachweis, Impressum); Galo-Fakten auf die Quelle portugalismo.de beschränkt; Persönliches wird schon **vor** dem Senden an Anthropic entfernt (Datenminimierung); Datenschutztext und Recherche zu DPA, Speicherdauer und Ausgabenlimit ergänzt |
 | 09.12.2026 | Erster echter Test: Antworten brachen ab und die Marker fehlten. Ursache: Haiku 5.5 denkt standardmäßig nach, das zählte zu `max_tokens` 400. Jetzt `max_tokens` 1500 mit `effort` „low“; abgelehnte Anfragen (`refusal`) bekommen einen festen freundlichen Text |
