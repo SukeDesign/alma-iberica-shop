@@ -22,7 +22,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { GALO_WISSEN, REGELN, SHOP_WISSEN } from './wissen.ts';
-import { filterPersonal, parseMarkers } from './filter.ts';
+import { filterPersonal, parseMarkers, type Parsed } from './filter.ts';
 
 const ANTHROPIC_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
 const MODEL = Deno.env.get('CHAT_MODEL') || 'claude-haiku-5-5';
@@ -43,7 +43,12 @@ const Q_MAX = 500;            // Frage: 1 bis 500 Zeichen
 const HIST_ITEMS = 8;         // Verlauf: letzte 8 Nachrichten
 const HIST_CHARS = 1500;      // je Verlaufs-Nachricht (längere werden gekürzt)
 const ANSWER_MAX = 1200;      // Antwort an den Browser (Datenbank erlaubt 1500)
-const MAX_TOKENS = 400;
+// Haiku 5.5 denkt standardmäßig kurz nach (adaptive thinking). Dieses Nachdenken zählt zu max_tokens:
+// Mit 400 blieb für den Text fast nichts übrig, die Antwort brach mitten im Satz ab und die Marker fehlten.
+// Darum großzügiges Limit + effort "low" (wenig Nachdenken). Länge der Antwort steuert die Anweisung (ca. 60 Wörter).
+const MAX_TOKENS = 1500;
+const EFFORT = 'low';
+const REFUSAL_TEXT = 'Darüber krähe ich lieber nicht. Frag mich gern etwas zu Produkten, Versand oder zu mir.';
 const CLAUDE_TIMEOUT_MS = 20_000;
 const CACHE_MS = 5 * 60_000;  // Wissen 5 Minuten im Speicher (spart Datenbankabfragen)
 const IP_LIMIT = 15;          // höchstens 15 Fragen ...
@@ -158,7 +163,7 @@ async function loadKnowledge(): Promise<Knowledge | null> {
 }
 
 // ---- Claude fragen. Geloggt wird nur der Status, nie der Schlüssel und nie Besuchertext. ----
-async function askClaude(knowledge: string, messages: Msg[]): Promise<string | null> {
+async function askClaude(knowledge: string, messages: Msg[]): Promise<{ text: string; stop: string } | null> {
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -170,6 +175,7 @@ async function askClaude(knowledge: string, messages: Msg[]): Promise<string | n
       body: JSON.stringify({
         model: MODEL,
         max_tokens: MAX_TOKENS,
+        output_config: { effort: EFFORT },
         system: [
           { type: 'text', text: REGELN },
           // großer, selten wechselnder Block: Prompt Caching (wirkt erst ab einer Mindestlänge, schadet sonst nicht)
@@ -181,9 +187,13 @@ async function askClaude(knowledge: string, messages: Msg[]): Promise<string | n
     });
     if (!res.ok) { console.error('Anthropic Status', res.status); return null; }
     const data = await res.json();
+    // Nur den Grund des Endes loggen (nie Text): "max_tokens" = abgeschnitten, "refusal" = abgelehnt
+    const stop = typeof data?.stop_reason === 'string' ? data.stop_reason : '';
+    if (stop && stop !== 'end_turn') console.error('Anthropic stop_reason', stop);
+    // Nachdenk-Blöcke (type "thinking") werden ignoriert, nur der Text zählt
     const text = ((data?.content ?? []) as { type: string; text?: string }[])
       .filter((b) => b.type === 'text').map((b) => b.text ?? '').join('');
-    return text.trim() || null;
+    return { text: text.trim(), stop };
   } catch (e) {
     console.error('Anthropic Fehler', (e as Error).name);
     return null;
@@ -224,10 +234,17 @@ Deno.serve(async (req) => {
   const knowledge = await loadKnowledge();
   if (!knowledge) return reply(req, 500, { error: 'datenbank' });
 
-  const raw = await askClaude(knowledge.text, toMessages(history, question));
-  if (!raw) return reply(req, 502, { error: 'ki' });
+  const result = await askClaude(knowledge.text, toMessages(history, question));
+  if (!result) return reply(req, 502, { error: 'ki' });
 
-  const parsed = parseMarkers(raw);
+  let parsed: Parsed;
+  if (result.stop === 'refusal') {
+    // Das Modell hat aus Sicherheitsgründen abgelehnt (bei Haiku 5.5 ohne Ersatzmodell): freundlich antworten
+    parsed = { text: REFUSAL_TEXT, productIds: [], unknown: true, topic: 'andere', lang: 'de' };
+  } else {
+    if (!result.text) return reply(req, 502, { error: 'ki' });
+    parsed = parseMarkers(result.text);
+  }
   const answer = parsed.text.slice(0, ANSWER_MAX).trim();
   if (!answer) return reply(req, 502, { error: 'ki' });
 

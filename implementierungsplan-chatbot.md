@@ -127,7 +127,7 @@ Die Funktion läuft ohne JWT-Prüfung (wie `send_contact`), also kann jeder sie 
 | Längengrenzen | Frage 1 bis 500 Zeichen, Verlauf höchstens 8 Einträge à 1500 Zeichen (längere werden gekürzt), Rollen nur `user`/`assistant` |
 | Bremse je Absender | höchstens 15 Fragen je 10 Minuten (im Speicher der Funktions-Instanz) |
 | **Tagesbremse in der Datenbank** | standardmäßig 300 Fragen je Tag (`CHAT_DAILY_LIMIT`); danach sagt Galo freundlich, dass er heute heiser ist |
-| `max_tokens` ca. 400, Zeitlimit 20 s | begrenzt die Kosten je Frage |
+| `max_tokens` 1500 mit `effort` „low“, Zeitlimit 20 s | begrenzt die Kosten je Frage. Das Nachdenken des Modells zählt zu `max_tokens`; die Länge der Antwort steuert die Anweisung (ca. 60 Wörter). Bei `stop_reason` „refusal“ antwortet Galo freundlich mit einem festen Text |
 | Ausgabenlimit in der Anthropic Console | doppelte Sicherung, **von Hand einzustellen** |
 | Kein Schlüssel im Code | `ANTHROPIC_API_KEY` nur als Supabase-Secret |
 
@@ -221,3 +221,4 @@ Tests nur mit **erfundenen** Daten (z. B. `max@example.test`).
 |---|---|
 | 09.12.2026 | Plan angelegt (Galo, drei Fähigkeiten, nur `index` und `shop`, Speichern nur mit Haken, 30 Tage) |
 | 09.12.2026 | Beim Bauen angepasst: Marker `[[sprache:…]]` ergänzt; `filter.ts` als dritte Datei der Funktion; Verlaufseinträge bis 1500 Zeichen; `pii_removed` zählt nur die Frage (Antworten enthalten die Shop-Kontaktdaten, die in der gespeicherten Antwort als `[entfernt]` stehen); Speicherbremse 50 MB als Trigger auf `chat_messages`; Hahn-Knopf als Kopf-Ausschnitt; Bewegung nur kurz (WCAG 2.2.2); Schaltfläche „Verlauf löschen“; Bildnachweis-Eintrag für den Hahn mit Platzhalter (`offen`) |
+| 09.12.2026 | Erster echter Test: Antworten brachen ab und die Marker fehlten. Ursache: Haiku 5.5 denkt standardmäßig nach, das zählte zu `max_tokens` 400. Jetzt `max_tokens` 1500 mit `effort` „low“; abgelehnte Anfragen (`refusal`) bekommen einen festen freundlichen Text |
