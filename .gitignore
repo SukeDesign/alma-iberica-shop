@@ -4,6 +4,9 @@
 *.pem
 *.key
 
+# Supabase-CLI: lokale Verknüpfung (Projekt-ID, Zwischenstände), nie committen
+supabase/.temp/
+
 # Python
 __pycache__/
 *.pyc
