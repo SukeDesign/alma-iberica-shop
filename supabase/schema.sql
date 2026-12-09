@@ -3,7 +3,7 @@
 -- Quelle: datenmodell.md (Bauplan). Änderungen erst dort, dann hier.
 --
 -- Was diese Datei tut:
---   * legt die 14 Tabellen an (nur wenn sie fehlen),
+--   * legt die 16 Tabellen an (nur wenn sie fehlen),
 --   * setzt Prüfregeln, Rechte (grant) und Zugriffsregeln (RLS),
 --   * legt den Trigger an, der bei der Registrierung das Profil erzeugt,
 --   * legt die Bestell-Funktion place_order an (auch für Gäste) und das Storno
@@ -14,6 +14,9 @@
 --   * Statistik (events): Besucher tragen nur über track_event ein (nach
 --     Einwilligung im Banner), nur der Admin liest (admin_stats) und löscht;
 --     nach 30 Tagen löscht ein Aufräum-Job (Abschnitt 7, nach dem commit).
+--   * Chatbot Galo (chat_messages, chat_usage): Fragen nur mit Haken des Besuchers,
+--     eingetragen ausschließlich von der Edge Function "chat" (service_role);
+--     chat_budget_take ist die Tagesbremse; Aufräum-Job Abschnitt 9 (30 Tage).
 --
 -- Sie darf mehrfach laufen: Tabellen werden nie gelöscht oder geleert,
 -- nur Regeln, Rechte und Funktionen werden neu gesetzt.
@@ -306,6 +309,30 @@ alter table public.events add constraint events_path_check check (
 create index if not exists events_created_at on public.events (created_at);
 create index if not exists events_session on public.events (session_id, created_at);
 create index if not exists events_product on public.events (product_id);
+
+-- Chatbot Galo (datenmodell.md 4.16 und 4.17, Plan in implementierungsplan-chatbot.md).
+-- chat_messages: nur mit Haken des Besuchers, nur von der Edge Function "chat" (service_role)
+-- eingetragen, bereits gefiltert (E-Mail, Telefon, IBAN, Adressen, "ich heiße ...").
+-- Nie: IP-Adresse, User-Agent, Konto-ID, E-Mail, Name, Bestellnummer, Seite, Zahlungsdaten.
+-- Lesen nur im Supabase Dashboard (kein grant und keine Regel für anon/authenticated).
+create table if not exists public.chat_messages (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  conv_id     uuid not null,
+  lang        text not null check (lang in ('de', 'en', 'pt', 'es', 'andere')),
+  question    text not null check (char_length(question) between 1 and 500),
+  answer      text not null check (char_length(answer) between 1 and 1500),
+  answered    boolean not null,
+  topic       text not null check (topic in ('produkt', 'shop', 'galo', 'andere')),
+  pii_removed boolean not null default false
+);
+create index if not exists chat_messages_created_at on public.chat_messages (created_at);
+
+-- chat_usage: Tageszähler (ohne Inhalt) für die Kostenbremse; zählt ALLE Fragen, auch ohne Haken.
+create table if not exists public.chat_usage (
+  day   date primary key,
+  calls integer not null default 0 check (calls >= 0)
+);
 
 -- Rolle "mitarbeiter" erlauben (bei bestehenden Datenbanken die alte Prüfregel ersetzen)
 alter table public.profiles drop constraint if exists profiles_role_check;
@@ -1660,6 +1687,63 @@ revoke all on function public.admin_clear_events() from public, anon;
 grant execute on function public.admin_clear_events() to authenticated;
 
 -- ---------------------------------------------------------------------
+-- 4h. Chatbot Galo: Tagesbremse und Speicherbremse
+--     chat_budget_take(p_max): zählt die Fragen des Tages (Tag nach deutscher Zeit) um 1
+--     hoch und liefert true, solange das Tageslimit p_max noch nicht erreicht ist, sonst
+--     false (dann sagt Galo, dass er heute heiser ist). Atomar: zwei gleichzeitige Fragen
+--     können das Limit nicht überschreiten. Aufrufen darf sie NUR die Edge Function "chat"
+--     (service_role), nie ein Browser.
+-- ---------------------------------------------------------------------
+
+create or replace function public.chat_budget_take(p_max integer)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_calls integer;
+begin
+  if p_max is null or p_max < 1 then
+    return false;
+  end if;
+  insert into public.chat_usage as u (day, calls)
+  values ((now() at time zone 'Europe/Berlin')::date, 1)
+  on conflict (day) do update
+    set calls = u.calls + 1
+    where u.calls < p_max
+  returning u.calls into v_calls;
+  return v_calls is not null;   -- kein Ergebnis = Limit war schon erreicht
+end;
+$$;
+
+revoke all on function public.chat_budget_take(integer) from public, anon, authenticated;
+grant execute on function public.chat_budget_take(integer) to service_role;
+
+-- Speicherbremse (wie bei events): Ist chat_messages größer als 50 MB, wird nichts mehr
+-- gespeichert. Die Antwort des Chatbots läuft trotzdem weiter (die Funktion ignoriert das).
+create or replace function public.chat_messages_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if pg_catalog.pg_total_relation_size('public.chat_messages'::regclass) > 50 * 1024 * 1024 then
+    return null;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.chat_messages_guard() from public, anon, authenticated;
+
+drop trigger if exists chat_messages_guard on public.chat_messages;
+create trigger chat_messages_guard before insert on public.chat_messages
+  for each row execute function public.chat_messages_guard();
+
+-- ---------------------------------------------------------------------
 -- 5. Rechte (grant): erst alles entziehen, dann ausdrücklich vergeben.
 --    Ohne grant gibt es "permission denied" (nicht "0 Zeilen").
 -- ---------------------------------------------------------------------
@@ -1667,7 +1751,8 @@ grant execute on function public.admin_clear_events() to authenticated;
 revoke all on public.categories, public.regions, public.products, public.bundle_items,
               public.images, public.product_images, public.profiles, public.orders,
               public.order_items, public.discounts, public.reviews,
-              public.staff_permissions, public.audit_log, public.events
+              public.staff_permissions, public.audit_log, public.events,
+              public.chat_messages, public.chat_usage
   from anon, authenticated;
 
 -- Besucher: nur Katalog lesen (welche Zeilen, regelt RLS)
@@ -1703,6 +1788,13 @@ grant select (id, customer_id, status, delivery_mode, email, first_name, last_na
 -- service_role keine Tabellenrechte mehr von selbst, sonst: permission denied for table orders.)
 grant select on public.orders, public.order_items, public.products to service_role;
 grant update (checkout_session_id) on public.orders to service_role;
+
+-- Edge Function "chat" (service_role, nie der Browser): Wissen lesen (Produkte stehen oben schon,
+-- dort bewusst nur mit Spaltenliste abfragen), Kategorien und Regionen lesen, Fragen eintragen.
+-- Sonst: permission denied for table categories / chat_messages.
+-- chat_usage schreibt nur die Funktion chat_budget_take (security definer), kein grant nötig.
+grant select on public.categories, public.regions to service_role;
+grant insert on public.chat_messages to service_role;
 -- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
 -- admin_set_staff, das Protokoll schreiben nur Trigger.
 
@@ -1759,6 +1851,10 @@ alter table public.reviews        enable row level security;
 alter table public.staff_permissions enable row level security;
 alter table public.audit_log      enable row level security;
 alter table public.events         enable row level security;
+-- Chat: RLS an und BEWUSST keine Regel für anon/authenticated = kein Zugriff über die API.
+-- (service_role umgeht RLS; das Dashboard liest als Besitzer.)
+alter table public.chat_messages  enable row level security;
+alter table public.chat_usage     enable row level security;
 
 -- Alte Regelnamen (vor den Mitarbeiterrechten) entfernen, damit keine doppelt gelten
 drop policy if exists products_admin on public.products;
@@ -1919,4 +2015,18 @@ select cron.schedule(
   'payment_expire',
   '*/10 * * * *',
   $$select public.payment_expire_stale()$$
+);
+
+-- ---------------------------------------------------------------------
+-- 9. Aufräum-Job Chatbot: Fragen und Tageszähler nach 30 Tagen löschen
+--    (datenmodell.md 4.16/4.17). Läuft täglich um 03:20 Uhr (UTC) als postgres.
+--    Prüfen: select jobname, schedule, command from cron.job;
+-- ---------------------------------------------------------------------
+
+select cron.unschedule(jobid) from cron.job where jobname = 'chat_cleanup';
+select cron.schedule(
+  'chat_cleanup',
+  '20 3 * * *',
+  $$delete from public.chat_messages where created_at < now() - interval '30 days';
+    delete from public.chat_usage where day < (now() at time zone 'Europe/Berlin')::date - 30$$
 );
