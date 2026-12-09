@@ -1,6 +1,6 @@
 # Datenmodell – Alma Ibérica Online Shop
 
-Stand: 03.12.2026 (Kurs Tag 47, überarbeitet nach den Entscheidungen zu den offenen Fragen; ergänzt um Mitarbeiter, Rechte und Änderungsprotokoll). Dieses Dokument ist der **Bauplan** für die Datenbank (Supabase / PostgreSQL), die ab Tag 48 angelegt wird.
+Stand: 03.12.2026 (Kurs Tag 47, überarbeitet nach den Entscheidungen zu den offenen Fragen; ergänzt um Mitarbeiter, Rechte und Änderungsprotokoll; 09.12.2026 ergänzt um den Chatbot Galo, Tabellen `chat_messages` und `chat_usage`). Dieses Dokument ist der **Bauplan** für die Datenbank (Supabase / PostgreSQL), die ab Tag 48 angelegt wird.
 **Regel:** Änderungen am Datenmodell erst hier eintragen, dann in der Datenbank und im Code umsetzen.
 
 Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene Demo-Daten. Keine echten personenbezogenen Daten verwenden.
@@ -17,6 +17,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Konto | nur Formulare | Login-Dienst + Tabelle `profiles` (mit Kundenstatus und Rabatt) |
 | Rabatte | keine | Tabelle `discounts`, Zuweisung im Profil |
 | Bewertungen | Demo-Werte `rating` / `count` in `build.py` | Tabelle `reviews` (Titel, Text, Autor, Link zur Plattform) |
+| Chatbot | Prototyp `galo-chatbot.html` mit fester Antwortliste | Edge Function `chat` (Claude API); Fragen nur mit Haken in `chat_messages`, Tageszähler in `chat_usage` (Plan: `implementierungsplan-chatbot.md`) |
 
 ## 2. Entscheidungen
 
@@ -45,7 +46,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Mitarbeiter | **Dritte Rolle `mitarbeiter`** mit einzeln vergebenen Rechten. Die Person registriert sich normal, der Admin macht das Konto in der Verwaltung zum Mitarbeiter (kein geheimer Schlüssel nötig). Admins werden nur im SQL Editor ernannt | `profiles.role`, Tabelle `staff_permissions` (4.13), Funktion `admin_set_staff` |
 | Wer hat was geändert? | **Änderungsprotokoll** für alle Änderungen von Admins und Mitarbeitern; nur der Admin liest es | Tabelle `audit_log` (4.14) |
 
-## 3. Überblick: vierzehn Tabellen
+## 3. Überblick: sechzehn Tabellen
 
 | Tabelle | Zweck |
 |---|---|
@@ -63,6 +64,8 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | `staff_permissions` | Rechte der Mitarbeiter (eine Zeile pro Recht) |
 | `audit_log` | Änderungsprotokoll: wer hat wann was geändert |
 | `events` | Statistik-Ereignisse (nur nach Einwilligung, ohne Personenbezug, 30 Tage) |
+| `chat_messages` | Fragen und Antworten des Chatbots Galo (nur mit Haken des Besuchers, gefiltert, anonym, 30 Tage) |
+| `chat_usage` | Tageszähler der Chatbot-Fragen (Kostenbremse, ohne Inhalt) |
 
 Namen: klein, ohne Umlaute, Wörter mit Unterstrich. Geld immer in **Cent** (ganze Zahl), Zeit immer als **timestamptz**, Postleitzahl als **Text**.
 
@@ -420,6 +423,41 @@ Zählt, wie der Shop genutzt wird (Messplan in `implementierungsplan.md`). Eine 
 
 `purchase`, `view_cart` und `begin_checkout` tragen **keine** Menge, keinen Betrag und keine Artikel, nur den Pfad. Sonst ließe sich das Ereignis über Zeitpunkt, Summe und Artikel einer Bestellung mit Name und E-Mail zuordnen (und über die Sitzungsnummer der ganze Klickverlauf). Umsatz, Bestellzahl und „bestellt je Produkt“ kommen deshalb aus `orders` und `order_items`, nicht aus `events`. Restrisiko: Der Zeitpunkt bleibt sekundengenau; bei nur einem Admin hinzunehmen.
 
+### 4.16 `chat_messages` (Fragen an den Chatbot Galo)
+
+Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, welches Wissen fehlt (Plan: `implementierungsplan-chatbot.md`). Eine Zeile = eine Frage mit der Antwort. Gespeichert wird **nur, wenn der Besucher im Chat den Haken gesetzt hat**; ohne Haken entsteht keine Zeile. Der Browser schreibt nie direkt in die Tabelle: Nur die Edge Function `chat` (Rolle `service_role`) trägt ein, nach dem Wegfiltern von Persönlichem.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `id` | bigint | Primärschlüssel, fortlaufend | `1` |
+| `created_at` | timestamptz | Standard: jetzt | automatisch |
+| `conv_id` | uuid | Pflicht; zufällige Chat-Nummer aus dem Browser (`ai_chat_cid`, nur im `sessionStorage`, nur bei Haken), ohne Bezug zu Konto oder Person | `9b1d…` |
+| `lang` | text | Pflicht; erlaubt: `de`, `en`, `pt`, `es`, `andere` | `de` |
+| `question` | text | Pflicht, 1 bis 500 Zeichen, **bereits gefiltert** (E-Mail, Telefon, IBAN, Adressen im Text und „ich heiße …“ ersetzt durch `[entfernt]`) | `Habt ihr roten Wein?` |
+| `answer` | text | Pflicht, höchstens 1500 Zeichen, ebenfalls gefiltert | `Ja! Der Rioja …` |
+| `answered` | boolean | Pflicht; `false`, wenn Galo „weiß ich nicht“ sagte (Wissenslücke) | `true` |
+| `topic` | text | Pflicht; erlaubt: `produkt`, `shop`, `galo`, `andere` | `produkt` |
+| `pii_removed` | boolean | Pflicht, Standard `false`; `true`, wenn der Filter etwas ersetzt hat | `false` |
+
+**Nie in dieser Tabelle:** IP-Adresse, User-Agent, Konto-ID, E-Mail, Name, Bestellnummer, Seite, Zahlungsdaten. Der Filter ist **nicht perfekt**; deshalb der Hinweis im Chat, keine Namen oder Adressen zu schreiben.
+
+**Aufbewahrung:** 30 Tage. Ein Aufräum-Job der Datenbank (`pg_cron`, `chat_cleanup`, täglich 03:20 Uhr) löscht ältere Zeilen. Einzelne Fragen lassen sich nicht auf Anfrage löschen, weil niemand sie einer Person zuordnen kann; das steht in der Datenschutzerklärung.
+
+**Speicherbremse:** Ein Trigger nimmt nichts mehr an, sobald die Tabelle größer als 50 MB ist (wie bei `events`). Die Antwort des Chatbots läuft dann trotzdem weiter.
+
+**Lesen:** nur im Supabase Dashboard (Table Editor). Kein Zugriff für Besucher, Kunden und Mitarbeiter; es gibt keine Regel für `anon` oder `authenticated`.
+
+### 4.17 `chat_usage` (Tageszähler des Chatbots)
+
+Zählt die Fragen je Tag **ohne Inhalt** und zählt **alle** Fragen, auch die ohne Haken. Daran hängt die Tagesbremse gegen unerwartete Kosten.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `day` | date | Primärschlüssel; der Tag nach deutscher Zeit (Europe/Berlin) | `2026-12-09` |
+| `calls` | integer | Pflicht, Standard 0, nicht negativ; Anzahl der Fragen an diesem Tag | `42` |
+
+Die Funktion `chat_budget_take(p_max)` zählt atomar um 1 hoch und liefert `true`, solange `calls` unter `p_max` liegt, sonst `false` (dann sagt Galo, dass er heute heiser ist). Standard für `p_max` ist 300 (Secret `CHAT_DAILY_LIMIT` der Edge Function). Aufrufen darf sie nur `service_role`. Zeilen älter als 30 Tage löscht derselbe Aufräum-Job.
+
 ## 5. Beziehungen
 
 - Login-Konto **1 : 1** Profil (gleiche ID)
@@ -435,6 +473,7 @@ Zählt, wie der Shop genutzt wird (Messplan in `implementierungsplan.md`). Eine 
 - Profil (Mitarbeiter) **1 : n** Rechte (`staff_permissions`)
 - Profil (Admin oder Mitarbeiter) **1 : n** Protokolleinträge (`audit_log`; der Eintrag bleibt, wenn das Profil gelöscht wird)
 - Produkt **1 : n** Statistik-Ereignisse (`events`, optional; beim Löschen des Produkts bleibt das Ereignis ohne Produkt). `events` hat **keine** Beziehung zu Profilen oder Bestellungen.
+- `chat_messages` und `chat_usage` stehen für sich: keine Beziehung zu Produkten, Profilen oder Bestellungen (so bleiben die Fragen anonym).
 
 ## 6. ER-Diagramm
 
@@ -604,6 +643,21 @@ erDiagram
         integer value_cents
         boolean has_results "nur search"
     }
+    CHAT_MESSAGES {
+        bigint id PK
+        timestamptz created_at
+        uuid conv_id "zufällig, nur bei Haken"
+        text lang "de, en, pt, es, andere"
+        text question "gefiltert, höchstens 500"
+        text answer "gefiltert, höchstens 1500"
+        boolean answered "false = Wissenslücke"
+        text topic "produkt, shop, galo, andere"
+        boolean pii_removed
+    }
+    CHAT_USAGE {
+        date day PK
+        integer calls
+    }
 ```
 
 Lesehilfe: Am Kasten steht das Höchstens, davor das Mindestens. Beispiel: „Eine Bestellung hat eine oder viele Positionen; jede Position gehört zu genau einer Bestellung.“ Und: „Ein Profil hat keine oder viele Bestellungen; eine Bestellung gehört zu keinem oder einem Profil (Gast).“
@@ -647,6 +701,9 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | Gutschein-Codes, PDF-Versand der Gutscheine | noch nicht gebaut: Die Bestellung speichert den Gutschein als Position; Code und PDF kommen später |
 | Statistik-Ereignisse vor der Einwilligung | nirgends: Vor „Annehmen“ wird nichts gesendet. Danach Tabelle `events` (4.15), ohne Kundenbezug |
 | Sitzungsnummer der Statistik | Browser (`ai_sid`, `sessionStorage`, nur dieser Tab), **nur nach „Annehmen“**, beim Widerruf gelöscht |
+| Entscheidung zum Chat-Haken | Browser (`ai_chat` = `{log, v}`, `localStorage`), ohne Kennung |
+| Verlauf des Chats | Browser (`ai_chat_log`, `sessionStorage`, nur dieser Tab). Auf dem Server nur, wenn der Haken gesetzt ist (4.16) |
+| Anthropic-Schlüssel | **nie** in Code, Datenbank oder Browser; nur als Secret der Edge Function `chat` |
 
 ## 10. Rollen-Matrix: Wer darf was?
 
@@ -663,10 +720,14 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `staff_permissions` | – | – | eigene Rechte lesen | alle lesen; schreiben nur über `admin_set_staff` |
 | `audit_log` | – | – | – | lesen (schreiben nur Trigger) |
 | `events` | eintragen **nur über `track_event`**, nie lesen | wie Besucher | – (wird nicht gezählt) | lesen über `admin_stats`, löschen; wird nicht gezählt |
+| `chat_messages` | nichts direkt; Fragen gehen an die Edge Function `chat`, die nur mit Haken einträgt | wie Besucher | – | lesen im Supabase Dashboard; kein Reiter in der Verwaltung |
+| `chat_usage` | nichts | nichts | – | lesen im Supabase Dashboard |
 
 `stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 
 **Funktionen mit Recht „ausführen“:** `place_order` und `track_event` darf jeder aufrufen (Besucher und Kunden). `admin_stats` nur Angemeldete; sie prüft selbst, ob der Aufrufer Admin ist. Alle anderen nur Angemeldete, und sie prüfen Rolle bzw. Recht zusätzlich selbst: `admin_set_customer` und `admin_set_staff` (nur Admin), `admin_cancel_order` (`bestellungen`), `admin_low_stock`, `staff_stock` und `staff_adjust_stock` (`bestand`). Die Hilfsfunktionen `is_admin()`, `is_staff()` und `has_permission(recht)` nutzen die Zugriffsregeln (ein Admin hat immer jedes Recht).
+
+**Chatbot:** `chat_budget_take` darf **nur** `service_role` (die Edge Function `chat`) aufrufen, nie `anon` oder `authenticated`. `service_role` bekommt außerdem `insert` auf `chat_messages` sowie `select` auf `categories` und `regions` (neue Supabase-Projekte vergeben `service_role` keine Tabellenrechte von selbst; `products` hat sie schon). Produkte liest die Funktion mit Spaltenliste, nie `select *`, damit `reorder_level` nie in die Anweisung an Claude gelangt.
 
 `reorder_level` (Meldebestand) ist intern: Besucher und Kunden dürfen die Spalte nicht lesen (Spaltenrecht auf `products`). Der Admin sieht die Nachbestell-Liste über die Funktion `admin_low_stock()`. Die Website fragt `products` deshalb mit Spaltennamen ab, nicht mit `select *`.
 
@@ -678,6 +739,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 - **Gäste:** nur E-Mail, Name und Lieferadresse (bei Abholung ohne Adresse), nichts darüber hinaus. Die Daten werden in `orders` gespeichert, dazu der Zeitpunkt der Zustimmung (`terms_accepted_at`). Die Bestell-Funktion gibt nur Bestellnummer und Summe zurück, keine personenbezogenen Daten.
 - **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht, wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
 - **Statistik (`events`):** nur nach Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO), ohne Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer und Eingaben; nur der Pfad der Seite; zufällige Sitzungsnummer; Löschen nach 30 Tagen; lesen nur der Admin. Details: `implementierungsplan.md`.
+- **Chatbot (`chat_messages`):** Der Text einer Frage geht zur Antwort an Anthropic (USA), deshalb weist der Chat vorher darauf hin und bittet, keine Namen, E-Mail-Adressen oder Bestellnummern zu schreiben. Gespeichert wird nur mit Haken des Besuchers, anonym (keine IP, kein Konto, keine Seite), nach einem Filter für E-Mail, Telefon, IBAN, Adressen und „ich heiße …“; der Filter ist nicht perfekt. Löschen nach 30 Tagen; einzelne Fragen sind nicht auf Anfrage löschbar, weil sie niemandem zuzuordnen sind. Vertrag zur Auftragsverarbeitung und Drittlandübermittlung mit Anthropic sind zu prüfen (keine Rechtsberatung). Details: `implementierungsplan-chatbot.md`.
 - **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.
 - **Mitarbeiter:** sehen nur, was ihr Recht verlangt. Kundendaten (Name, Adresse, E-Mail) sieht nur, wer das Recht `bestellungen` hat, weil sie für den Versand gebraucht werden; die Liste aller Profile sieht nur der Admin.
@@ -823,3 +885,4 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 7. **Rabatt:** Wechselt der Status „Neu“ automatisch zu „Standard“ (z. B. nach der ersten Bestellung) oder nur von Hand? Gilt der Rabatt auch auf reduzierte Aktionspreise?
 8. **Änderungsprotokoll:** Wie lange werden Einträge aufbewahrt (z. B. 1 Jahr, dann löschen)? Wie werden Mitarbeiter informiert? (Datenschutz/Arbeitsrecht, keine Rechtsberatung.)
 9. **Neues aus der Verwaltung im Shop:** Neu angelegte Produkte, Kategorien und Regionen stehen in der Datenbank, erscheinen aber noch **nicht** als Karte, Filter oder Produktseite im Shop (die kommen aus `build.py`, `db.js` überschreibt nur vorhandene). Das ist ein eigener späterer Schritt.
+10. **Chatbot Galo:** (a) Herkunft des Hahn-Bildes für den Bildnachweis klären; (b) die Galo-Fakten aus dem Prototyp (Material, Farben) belegen, bevor Galo sie erzählt; (c) Auftragsverarbeitung und Drittlandübermittlung (Anthropic, USA) prüfen; (d) Ausgabenlimit in der Anthropic Console setzen; (e) Reiter „Chatbot“ in der Verwaltung: vorerst nicht gewünscht.
