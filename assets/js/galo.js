@@ -33,8 +33,8 @@
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var GREETING = 'Cocoricó! Ich bin der Galo de Barcelos, der KI-Bot hier im Shop. Frag mich etwas zu Produkten, Versand oder zu mir.';
   var TEXT = {
-    fehler: 'Cocoricó … meine Leitung zur Küche ist gekappt. Versuch es gleich noch mal?',
-    zu_viele: 'Cocoricó! Das waren ganz schön viele Fragen auf einmal. Gönn mir ein paar Minuten Pause, dann krähe ich weiter.',
+    fehler: 'Ups, meine Leitung zur Küche ist gekappt. Versuch es gleich noch mal?',
+    zu_viele: 'Puh, das waren ganz schön viele Fragen auf einmal. Gönn mir ein paar Minuten Pause, dann krähe ich weiter.',
     tageslimit: 'Ich habe heute schon so viel gekräht, dass ich heiser bin. Komm morgen wieder vorbei oder schreib uns über das Kontaktformular.',
     eingabe: 'Das konnte ich nicht lesen. Bitte stell deine Frage etwas kürzer (höchstens 500 Zeichen).'
   };
