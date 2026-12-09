@@ -228,13 +228,22 @@ FAQ = [
  ("Woher stammen die Produkte?", "Alle Produkte stammen von ausgewählten Erzeugern aus Portugal und Spanien, z. B. aus dem Alentejo, dem Minho, dem Douro-Tal und aus La Rioja. Herkunft und Allergene stehen bei jedem Artikel."),
 ]
 
+# Chatbot Galo (implementierungsplan-chatbot.md): Widget, CSS und JS nur auf diesen Seiten.
+# Neue Seite mit Chat: hier eintragen (und die Datenschutzseite, Abschnitt #chatbot, bleibt gültig).
+GALO_PAGES = {"index.html", "shop.html"}
+
 def render(f, body):
     m = PAGES[f]
+    part = lambda n: open(P("src","partials",n+".html"), encoding="utf-8").read()
+    galo = f in GALO_PAGES
     vars_ = dict(BRAND)
-    vars_.update(title=m["title"], description=m["description"], canonical=abs_(f), body_class=m["body_class"], extra_head=m["extra_head"], page=f.replace(".html",""), robots=m["robots"])
+    vars_.update(title=m["title"], description=m["description"], canonical=abs_(f), page=f.replace(".html",""), robots=m["robots"],
+                 body_class=(m["body_class"] + " has-galo").strip() if galo else m["body_class"],
+                 extra_head=m["extra_head"] + ('<link rel="stylesheet" href="assets/css/galo.css">' if galo else ""),
+                 galo_widget=part("galo") if galo else "",
+                 galo_script='<script src="assets/js/galo.js" defer></script>' if galo else "")
     vars_["ld_org"] = json.dumps(ld_business(), ensure_ascii=False)
     vars_["ld_page"] = ld_for(f)
-    part = lambda n: open(P("src","partials",n+".html"), encoding="utf-8").read()
     html = part("head") + part("header") + body + part("footer")
     html = re.sub(r"\{\{cards:([^}]+)\}\}", lambda mo: "\n".join(card(p, hidden=False) for p in cards(mo.group(1))), html)
     html = re.sub(r"\{\{colcards:([^}]+)\}\}", lambda mo: "\n".join(colcard(p) for p in cards(mo.group(1))), html)
@@ -266,6 +275,9 @@ IMAGE_CREDITS = [
  dict(dateien=["geschenkkorb-gross*"], motiv="Großer Geschenkkorb (Gift-Bereich)", herkunft="Montage aus den KI-Produktbildern oben, erzeugt mit tools/make_gift_basket.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="KI-generiert, keine Rechte Dritter bekannt", link=""),
  dict(dateien=["hero.webp", "import*", "geschenkkorb.webp", "geschenkkorb-s.webp"], motiv="Teaser- und Platzhalterbilder (Kachelmuster, Korb)", herkunft="Selbst erzeugt mit tools/make_images.py", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
  dict(dateien=["flags/*", "favicon.svg"], motiv="Flaggen im Sprachumschalter und Favicon", herkunft="Vereinfachte Vektorgrafiken, im Projekt erstellt", urheber="Alma Ibérica (Eigenleistung)", lizenz="Eigene Werke, keine Rechte Dritter", link=""),
+ # Chatbot Galo (implementierungsplan-chatbot.md, Abschnitt 11): Der Hahn ist eine Vektorzeichnung im Seitencode
+ # (src/partials/galo.html), keine Datei in assets/img. Die Herkunft ist NICHT geklärt und darf nicht geraten werden.
+ dict(dateien=[], motiv="Galo de Barcelos (Maskottchen im Chat, Vektorzeichnung)", herkunft="[PLATZHALTER – Wer hat die Zeichnung erstellt: selbst gezeichnet, mit KI erzeugt oder nach einer Vorlage? Bitte klären.]", urheber="[PLATZHALTER]", lizenz="[PLATZHALTER]", link="", offen=True),
 ]
 
 def product_images():
