@@ -48,7 +48,7 @@ const ANSWER_MAX = 1200;      // Antwort an den Browser (Datenbank erlaubt 1500)
 // Darum großzügiges Limit + effort "low" (wenig Nachdenken). Länge der Antwort steuert die Anweisung (ca. 60 Wörter).
 const MAX_TOKENS = 1500;
 const EFFORT = 'low';
-const REFUSAL_TEXT = 'Darüber krähe ich lieber nicht. Frag mich gern etwas zu Produkten, Versand oder zu mir.';
+const REFUSAL_TEXT = 'Da habe ich kein Plan. Frag mich gern etwas zu Produkten, Versand oder zu mir.';
 const CLAUDE_TIMEOUT_MS = 20_000;
 const CACHE_MS = 5 * 60_000;  // Wissen 5 Minuten im Speicher (spart Datenbankabfragen)
 const IP_LIMIT = 15;          // höchstens 15 Fragen ...
