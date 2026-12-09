@@ -36,6 +36,7 @@ index.html shop.html product.html cart.html checkout.html   ← Pflichtseiten
 search.html gifts.html account.html           ← weitere Seiten
 agb/datenschutz/widerruf/impressum/versand/faq/kontakt/accessibility.html (Platzhalter)
 assets/css/alma.css · assets/js/alma.js · assets/js/products.js (generiert)
+assets/css/galo.css · assets/js/galo.js · src/partials/galo.html   ← Chatbot Galo (nur index.html und shop.html)
 assets/img/*.webp (Platzhalter-Bilder)
 src/partials/ (head, header, footer)  src/pages/ (Seiteninhalte)
 build.py (Generator)   tools/make_images.py (Platzhalterbilder)
@@ -62,6 +63,7 @@ Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/`
 | Checkout-Stepper / Auswahlkarten | `.stepper`, `.choice-card`, `.error-summary`, `.field-error` |
 | Quick-View / Einwilligungs-Banner | `.modal`, `.cookie-bar` (Buttons `.cookie-actions`: Ablehnen/Annehmen gleich groß) |
 | Statistik (Verwaltung) | `.stat-card`, `.funnel-row` |
+| Chatbot Galo (nur Start und Shop) | `.galo-chat` mit `.galo-bubble`, `.galo-mascot` (Hahn-Knopf), `.galo-log`, `.galo-composer`, `.galo-products` |
 | Toast | `.toast` in `#toastRegion` (aria-live) |
 | Skeleton | `.skeleton` |
 | Tabelle → Karten (mobil) | `.table .table-stack` |
@@ -113,3 +115,5 @@ Gemessen wurde im Prototyp noch nicht (kein Lighthouse-Lauf möglich). Die Werte
 **Bekannte Grenzen des Prototyps:** Warenkorb/Wunschliste im Browser-Speicher, Bezahlung ist simuliert, JSON-LD „Product“ gilt nur für die Standard-Produktseite, Filter „Marke“ kennt nur 4 Beispielmarken, Geschenk-Konfigurator ist nur ein Teaser.
 
 **Statistik (Tag 50, Eigenbau):** Der Shop zählt nach „Annehmen“ im Banner, wie er genutzt wird (Seitenaufrufe, Produktansichten, Warenkorb, Bestellung; Bonus Kasse, Wunschliste, Suche). Die Ereignisse landen über die Funktion `track_event` in der Tabelle `events` (Supabase Frankfurt, 30 Tage). Den Tab „Statistik“ sieht nur der Admin; die Datenbank rechnet (`admin_stats`), Bestellungen und Umsatz kommen aus `orders`. Der Admin wird nicht gezählt. Alles Wichtige steht in `implementierungsplan.md` (Plan, Messplan, Tests), `datenmodell.md` 4.15 und im Abschnitt „Statistik“ der Datenschutzseite. Vor dem Livegang: Testdaten im Tab löschen und die sieben Tests aus dem Plan durchgehen.
+
+**Chatbot Galo (Tag 53):** Auf der Startseite und im Shop beantwortet das Maskottchen Galo de Barcelos kurze Fragen zu sich selbst, zu Produkten (nur aus der Datenbank, mit Link) und zum Shop (Versand, Zahlung, Gutschein). Der Browser fragt die Edge Function `chat` (Supabase), die mit einem Schlüssel, der nur dort als Secret liegt, die Claude API von Anthropic aufruft. Der Hinweis vor der ersten Frage nennt die Übertragung an Anthropic (USA); nur mit dem Haken „Fragen anonym 30 Tage speichern“ landen gefilterte Fragen in `chat_messages` (30 Tage, nur im Supabase Dashboard lesbar). „Trainieren“ heißt: Fragen ansehen, Lücken erkennen (`answered = false`), Wissen in `supabase/functions/chat/wissen.ts` ergänzen, Funktion neu hochladen. Plan, Antwortregeln, Bremsen und die 19 Tests stehen in `implementierungsplan-chatbot.md`, die Tabellen in `datenmodell.md` 4.16/4.17, die Regeln für die Weiterarbeit in `CLAUDE.md` (Block „Chatbot Galo“). Vor dem Livegang: Herkunft der Hahn-Zeichnung klären (Bildnachweis), Galo-Fakten belegen, Vertrag mit Anthropic und Datenschutz-Platzhalter prüfen, Ausgabenlimit in der Anthropic Console setzen.

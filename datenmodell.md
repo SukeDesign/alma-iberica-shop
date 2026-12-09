@@ -437,7 +437,7 @@ Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, wel
 | `answer` | text | Pflicht, höchstens 1500 Zeichen, ebenfalls gefiltert | `Ja! Der Rioja …` |
 | `answered` | boolean | Pflicht; `false`, wenn Galo „weiß ich nicht“ sagte (Wissenslücke) | `true` |
 | `topic` | text | Pflicht; erlaubt: `produkt`, `shop`, `galo`, `andere` | `produkt` |
-| `pii_removed` | boolean | Pflicht, Standard `false`; `true`, wenn der Filter etwas ersetzt hat | `false` |
+| `pii_removed` | boolean | Pflicht, Standard `false`; `true`, wenn der Filter in der **Frage** etwas ersetzt hat (die Antwort wird ebenfalls gefiltert, zählt hier aber nicht: Sie enthält z. B. die Telefonnummer des Shops, die gespeichert als `[entfernt]` erscheint) | `false` |
 
 **Nie in dieser Tabelle:** IP-Adresse, User-Agent, Konto-ID, E-Mail, Name, Bestellnummer, Seite, Zahlungsdaten. Der Filter ist **nicht perfekt**; deshalb der Hinweis im Chat, keine Namen oder Adressen zu schreiben.
 
