@@ -155,10 +155,17 @@
 .galo-chat .galo-send:hover { background: #6E171C; }
 .galo-chat .galo-send:active { transform: scale(.94); }
 .galo-chat .galo-send svg { width: 18px; height: 18px; }
-.galo-chat .galo-input:focus-visible, .galo-chat .galo-send:focus-visible, .galo-chat .galo-btn:focus-visible,
+.galo-chat .galo-send:focus-visible, .galo-chat .galo-btn:focus-visible,
 .galo-chat .galo-bar-btn:focus-visible, .galo-chat .galo-check input:focus-visible,
 .galo-chat .galo-intro-actions a:focus-visible, .galo-chat .galo-products a:focus-visible {
   outline: 3px solid var(--galo-vinho); outline-offset: 3px;
+}
+/* Eingabefeld: kein Ring außen herum. Der Fokus zeigt sich stattdessen am Rand: weinrot und etwas kräftiger (WCAG 2.4.7, wie .form-control im Shop).
+   Der durchsichtige Outline wird nur im Windows-Hochkontrastmodus sichtbar. */
+.galo-chat .galo-input:focus, .galo-chat .galo-input:focus-visible {
+  outline: 2px solid transparent; outline-offset: 2px;
+  border-color: var(--galo-vinho); border-width: 2.5px;
+  padding: 9px 15px;                 /* 1 px weniger Polster, damit das Feld durch den dickeren Rand nicht wächst */
 }
 
 /* ================= Hahn: Bewegung (kurz, nie dauerhaft) ================= */
