@@ -75,7 +75,7 @@
 .galo-chat .galo-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 0 12px; flex: 0 0 auto; }
 .galo-chat .galo-bar-btn {
   min-height: 44px; min-width: 44px; padding: 0 6px; margin: 0; border: 0; background: none;
-  color: var(--galo-vinho); font: inherit; font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+  color: var(--galo-ink); font: inherit; font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
   cursor: pointer; border-radius: 8px;
 }
 .galo-chat .galo-bar-btn:hover { background: var(--galo-cream); }
@@ -118,9 +118,9 @@
 }
 .galo-chat .galo-user {
   align-self: flex-end; max-width: 82%;
-  background: var(--galo-red); color: var(--galo-paper);
-  border: 2.5px solid var(--galo-ink); border-radius: 14px; padding: 6px 11px;
-  box-shadow: 2px 3px 0 var(--galo-ink);
+  background: rgba(94, 177, 191, .5);   /* Azulejo-Blau (--c-azulejo #5EB1BF) zu 50 %: nur die Fläche ist durchscheinend, der Text bleibt voll schwarz */
+  color: var(--galo-ink);
+  border: 0; border-radius: 14px; padding: 8px 13px;
 }
 .galo-chat .galo-typing { display: flex; gap: 5px; align-items: center; padding: 11px 12px; }
 .galo-chat .galo-typing span.galo-dot { width: 7px; height: 7px; border-radius: 50%; background: #75654f; }
@@ -139,20 +139,20 @@
 .galo-chat .galo-composer { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; padding: 8px 10px 12px; border-top: 2.5px dashed var(--galo-line); }
 .galo-chat .galo-composer[hidden] { display: none; }
 .galo-chat .galo-input {
-  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 9px 15px;
+  flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 10px 16px;
   font: inherit; font-size: .9rem; color: var(--galo-ink);
-  background: #fff; border: 2.5px solid var(--galo-ink); border-radius: 999px;
+  background: #fff; border: 1.5px solid var(--galo-ink); border-radius: 999px;
 }
 .galo-chat .galo-input::placeholder { color: #6b5b49; opacity: 1; }   /* 6,5:1 auf Weiß (Prototyp: 3,1:1) */
 .galo-chat .galo-send {
   flex: 0 0 auto; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
-  background: var(--galo-red); color: var(--galo-paper);
-  border: 2.5px solid var(--galo-ink); border-radius: 50%;
-  box-shadow: 2px 3px 0 var(--galo-ink); cursor: pointer;
-  transition: transform .08s ease, box-shadow .08s ease, background .15s ease;
+  background: var(--galo-vinho); color: #fff;
+  border: 0; border-radius: 50%;
+  box-shadow: none; cursor: pointer;
+  transition: transform .08s ease, background .15s ease;
 }
-.galo-chat .galo-send:hover { background: #b9221f; }
-.galo-chat .galo-send:active { transform: translate(2px, 3px); box-shadow: none; }
+.galo-chat .galo-send:hover { background: #6E171C; }
+.galo-chat .galo-send:active { transform: scale(.94); }
 .galo-chat .galo-send svg { width: 18px; height: 18px; }
 .galo-chat .galo-input:focus-visible, .galo-chat .galo-send:focus-visible, .galo-chat .galo-btn:focus-visible,
 .galo-chat .galo-bar-btn:focus-visible, .galo-chat .galo-check input:focus-visible,
