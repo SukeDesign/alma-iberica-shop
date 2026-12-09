@@ -17,6 +17,7 @@
   --galo-line: #e0d2ba;
   --galo-vinho: #7F1D23;
   --galo-bubble-h: 300px;
+  --galo-bw: 2px;                    /* Randdicke der Sprechblase und ihres Zipfels (vorher 3,5 px) */
   --galo-w: 132px;
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
@@ -58,7 +59,7 @@
 .galo-chat .galo-bubble {
   position: relative; width: 100%; height: var(--galo-bubble-h);
   background: var(--galo-paper);
-  border: 3.5px solid var(--galo-ink); border-radius: 28px 26px 24px 30px;
+  border: var(--galo-bw) solid var(--galo-ink); border-radius: 28px 26px 24px 30px;
   box-shadow: 6px 7px 0 rgba(23, 17, 16, .16);
   display: flex; flex-direction: column;
   transform: rotate(-.7deg);          /* Schräglage bleibt, bewegt sich aber nicht */
@@ -69,7 +70,7 @@
 /* Zipfel der Sprechblase */
 .galo-chat .galo-tail { position: absolute; left: calc(44% - 30px); bottom: -27px; width: 60px; height: 32px; overflow: visible; pointer-events: none; }
 .galo-chat .galo-tail-mouth { fill: var(--galo-paper); stroke: none; }
-.galo-chat .galo-tail-sides { fill: var(--galo-paper); stroke: var(--galo-ink); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: butt; }
+.galo-chat .galo-tail-sides { fill: var(--galo-paper); stroke: var(--galo-ink); stroke-width: var(--galo-bw); vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: butt; }
 
 /* Leiste oben: Datenschutz und Schließen */
 .galo-chat .galo-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 0 12px; flex: 0 0 auto; }
@@ -212,6 +213,6 @@
 }
 /* Hoher Kontrast: Rand der Sprechblase bleibt sichtbar */
 @media (forced-colors: active) {
-  .galo-chat .galo-bubble { border: 3px solid CanvasText; }
+  .galo-chat .galo-bubble { border: var(--galo-bw) solid CanvasText; }
 }
 @media print { .galo-chat { display: none; } }
