@@ -42,16 +42,21 @@
 .galo-chat .galo-mascot svg { display: block; width: 100%; height: auto; overflow: visible; }
 .galo-chat .galo-mascot:focus-visible { outline: 3px solid var(--galo-vinho); outline-offset: 4px; border-radius: 12px; }
 
-/* zu: runder Kopf-Ausschnitt (der JS setzt dafür eine andere viewBox), mindestens 44 px */
+/* zu: Kopf-Ausschnitt des Hahns, ohne Rahmen, Hintergrund und Schatten (der JS setzt dafür eine andere viewBox), mindestens 44 px */
 .galo-chat:not(.is-open) .galo-mascot {
   width: 76px; height: 76px; margin: 0;
-  background: var(--galo-cream);
-  border: 3px solid var(--galo-ink); border-radius: 22px;
-  box-shadow: 3px 4px 0 rgba(23, 17, 16, .22);
   overflow: hidden;
+  transition: transform .15s ease;
 }
-.galo-chat:not(.is-open) .galo-mascot svg { width: 100%; height: 100%; overflow: hidden; }
-.galo-chat:not(.is-open) .galo-mascot:hover { background: #efe6d2; }
+/* Ohne Rahmen würde der Ausschnitt unten (Hals) und rechts (Schwanz) hart abgeschnitten aussehen: weich auslaufen lassen */
+.galo-chat:not(.is-open) .galo-mascot svg {
+  width: 100%; height: 100%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%), linear-gradient(to right, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%), linear-gradient(to right, #000 86%, transparent 100%);
+  mask-composite: intersect;
+}
+.galo-chat:not(.is-open) .galo-mascot:hover { transform: scale(1.06); }
 
 /* auf: ganzer Hahn unter der Sprechblase */
 .galo-chat.is-open .galo-mascot { width: var(--galo-w); }
@@ -212,8 +217,8 @@
 @media (prefers-reduced-motion: reduce) {
   .galo-chat * { animation: none !important; transition: none !important; }
 }
-/* Hoher Kontrast: Ränder bleiben sichtbar */
+/* Hoher Kontrast: Rand der Sprechblase bleibt sichtbar */
 @media (forced-colors: active) {
-  .galo-chat .galo-bubble, .galo-chat:not(.is-open) .galo-mascot { border: 3px solid CanvasText; }
+  .galo-chat .galo-bubble { border: 3px solid CanvasText; }
 }
 @media print { .galo-chat { display: none; } }
