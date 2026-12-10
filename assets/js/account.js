@@ -466,7 +466,7 @@
       var staff = res[0].data.filter(function (p) { return p.role === 'admin' || p.role === 'mitarbeiter'; });
       var custs = res[0].data.filter(function (p) { return p.role === 'kunde'; });
       clear(pane);
-      pane.appendChild(h('p', { text: 'So wird jemand Mitarbeiter: Die Person registriert sich im Shop mit eigenem Konto. Danach unten das Kundenkonto auswählen und ernennen, anschließend in der Tabelle Rechte anhaken und speichern. Zurück auf „Kunde“ entzieht alle Rechte. Admins werden nur im SQL Editor ernannt; die eigene Rolle lässt sich nicht ändern.' }));
+      pane.appendChild(h('p', { text: 'Zurück auf „Kunde“ entzieht alle Rechte. Admins werden nur im SQL Editor ernannt; die eigene Rolle lässt sich nicht ändern.' }));
 
       // Kundenkonto zum Mitarbeiter ernennen (startet ohne Rechte)
       if (custs.length) {
