@@ -27,9 +27,31 @@
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 
   var statusBox = $('#acc-status');
+
+  // In der Verwaltung (lange Tabellen) ist die Meldung ganz oben oft nicht zu sehen. Darum:
+  // Fehler und Hinweise als Dialog mitten im sichtbaren Bereich, Erfolg als Hinweis unten rechts.
+  function adminVisible() { var a = document.getElementById('acc-admin'); return !!a && !a.hidden; }
+  function alertBox(text, title) {
+    var el = document.getElementById('msg-modal');
+    if (!el || !window.bootstrap || !window.bootstrap.Modal) { return false; }
+    document.getElementById('msg-modal-title').textContent = title || 'Das hat nicht geklappt';
+    document.getElementById('msg-modal-text').textContent = text;
+    var back = document.activeElement;   // nach dem Schließen dorthin zurück, wo man war
+    el.addEventListener('hidden.bs.modal', function once() {
+      el.removeEventListener('hidden.bs.modal', once);
+      if (back && document.body.contains(back) && back.focus) { back.focus(); }
+    });
+    window.bootstrap.Modal.getOrCreateInstance(el).show();
+    return true;
+  }
+
   function say(text, kind) {
     statusBox.textContent = '';
     if (!text) { return; }
+    if (adminVisible()) {
+      if ((kind === 'danger' || kind === 'warning') && alertBox(text, kind === 'warning' ? 'Hinweis' : '')) { return; }
+      if (kind === 'success') { document.dispatchEvent(new CustomEvent('ai:toast', { detail: { msg: text } })); return; }
+    }
     var d = document.createElement('div');
     d.className = 'alert alert-' + (kind || 'info') + ' mb-0';
     d.textContent = text;

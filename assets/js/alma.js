@@ -50,6 +50,8 @@
     if (window.bootstrap) { var bt = new bootstrap.Toast(t, { delay: 4000 }); t.addEventListener('hidden.bs.toast', function () { t.remove(); }); bt.show(); }
     else { setTimeout(function () { t.remove(); }, 4000); }
   }
+  // Andere Skripte (account.js) melden einen Erfolg über dieses Ereignis: document.dispatchEvent(new CustomEvent('ai:toast', { detail: { msg: '…' } }))
+  document.addEventListener('ai:toast', function (e) { if (e.detail && e.detail.msg) { toast(String(e.detail.msg)); } });
 
   /* ---------- Warenkorb ---------- */
   // Warenkorb-Schlüssel: Gutscheine mit freiem Betrag sind je eine eigene Position (key), alles andere zählt über die Produkt-ID

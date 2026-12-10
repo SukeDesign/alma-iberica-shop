@@ -107,4 +107,19 @@
       </div>
     </div>
   </div>
+
+  <!-- Fehler und Hinweise der Verwaltung (account.js, say()): erscheinen mitten im sichtbaren Bereich,
+       damit man sie bei langen Tabellen nicht übersieht. Text setzt account.js per textContent ein. -->
+  <div class="modal fade" id="msg-modal" tabindex="-1" role="alertdialog" aria-labelledby="msg-modal-title" aria-describedby="msg-modal-text" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="msg-modal-title">Das hat nicht geklappt</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+        </div>
+        <div class="modal-body"><p class="mb-0" id="msg-modal-text"></p></div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Verstanden</button></div>
+      </div>
+    </div>
+  </div>
 </main>
