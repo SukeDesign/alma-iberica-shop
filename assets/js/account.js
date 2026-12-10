@@ -821,7 +821,7 @@
     fields: [
       { key: 'id', label: 'Kurzname', fixed: true, required: true, pattern: '[a-z0-9\\-]{2,50}', maxlength: '50', hint: 'a–z, 0–9, Bindestrich' },
       { key: 'name', label: 'Anzeigename', required: true, maxlength: '100' },
-      { key: 'country', label: 'Land', type: 'select', options: [['Portugal', 'Portugal'], ['Spanien', 'Spanien']] }
+      { key: 'country', label: 'Land', type: 'select', options: [['Portugal', 'Portugal'], ['Spanien', 'Spanien']], col: 'col-sm-2' }
     ]
   };
   var DISCS = {
