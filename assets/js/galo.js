@@ -145,9 +145,20 @@
     return d;
   }
 
+  /* Auf der Produktseite ist das gezeigte Produkt schon da: keinen Link darauf (gleiche Regel wie alma.js: ?id=, sonst Bacalhau) */
+  function currentPid() {
+    if (document.body.getAttribute('data-page') !== 'product') { return ''; }
+    var pid = new URLSearchParams(location.search).get('id') || 'bacalhau-graudo', list = window.AI_PRODUCTS, i;
+    if (Array.isArray(list)) {
+      for (i = 0; i < list.length; i++) { if (list[i].id === pid) { return pid; } }
+      return 'bacalhau-graudo';
+    }
+    return pid;
+  }
+
   function appendProducts(d, items) {
-    var infos = [];
-    items.forEach(function (it) { var p = productInfo(it); if (p) { infos.push(p); } });
+    var infos = [], here = currentPid();
+    items.forEach(function (it) { var p = productInfo(it); if (p && p.id !== here) { infos.push(p); } });
     if (!infos.length) { return; }
     var ul = document.createElement('ul');
     ul.className = 'galo-products';
