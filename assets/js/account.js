@@ -431,7 +431,7 @@
       // nur Kundenkonten; Admins und Mitarbeiter stehen im Reiter „Mitarbeiter“
       var custs = res[0].data.filter(function (p) { return p.role === 'kunde'; });
       clear(pane);
-      pane.appendChild(h('p', { text: custs.length + (custs.length === 1 ? ' Kundenkonto' : ' Kundenkonten') + '. Die E-Mail-Adresse liegt nur im Login-System und wird hier bewusst nicht angezeigt. Admins und Mitarbeiter stehen im Reiter „Mitarbeiter“.' }));
+      pane.appendChild(h('p', { text: 'Die E-Mail-Adresse liegt nur im Login-System und wird hier bewusst nicht angezeigt. Admins und Mitarbeiter stehen im Reiter „Mitarbeiter“.' }));
       if (!custs.length) { return; }
       pane.appendChild(table('Kunden', ['Name', 'Seit', 'Status', 'Rabatt', 'Aktion'], custs.map(function (p) {
         var name = personName(p);
