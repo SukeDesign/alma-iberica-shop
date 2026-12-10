@@ -570,6 +570,7 @@ img { max-width: 100%; height: auto; }
 .chat-conv-btn[aria-expanded="true"] .chat-chev { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .chat-chev { transition: none; } }
 .chat-conv-body { padding: 0 1rem 1rem; border-top: 1px solid var(--line); }
+.contact-card .chat-conv-body { border-top: 0; padding-top: 1rem; }   /* Reiter "Anfragen": Karte ohne Kopfzeile */
 .chat-msg { padding-top: 1rem; }
 .chat-msg + .chat-msg { margin-top: 1rem; border-top: 1px dashed var(--line); }
 .chat-q, .chat-a { padding: .6rem .8rem; border-radius: .5rem; margin-bottom: .5rem; }

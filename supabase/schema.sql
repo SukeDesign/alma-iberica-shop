@@ -447,8 +447,9 @@ create trigger bundle_items_check
 -- Kontaktformular (datenmodell.md 4.20): Jede Anfrage steht zusätzlich zur E-Mail hier.
 -- Eingetragen nur von der Edge Function "send_contact" (service_role, nur insert), nie vom
 -- Browser. Enthält Name und E-Mail der Person: echte personenbezogene Daten, deshalb
--- Löschen nach 90 Tagen (Abschnitt 10) und Lesen nur im Supabase Dashboard
--- (kein grant und keine Regel für anon/authenticated).
+-- Löschen nach 90 Tagen (Abschnitt 10). Lesen: nur der Admin über admin_contact_list (Reiter
+-- "Anfragen") und das Supabase Dashboard; kein grant und keine Regel für anon/authenticated.
+-- Die Edge Function "draft_reply" (Antwortentwurf, Tag 54 Bonus 2) liest nur id und message.
 -- Nie: IP-Adresse, User-Agent, Konto-ID.
 create table if not exists public.contact_messages (
   id         bigint generated always as identity primary key,
@@ -2216,6 +2217,40 @@ $$;
 revoke all on function public.admin_chat(integer) from public, anon;
 grant execute on function public.admin_chat(integer) to authenticated;
 
+-- Reiter "Anfragen" (nur der Admin, Tag 54 Teil C und Bonus 2): die Kontaktanfragen der letzten 90 Tage,
+-- neueste zuerst, höchstens 200. Die Tabelle selbst bleibt für den Browser gesperrt (kein grant, keine
+-- Regel); gelesen wird nur über diese Funktion, und die Prüfung auf Admin steht HIER in der Datenbank.
+create or replace function public.admin_contact_list()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'id',         c.id,
+             'created_at', c.created_at,
+             'name',       c.name,
+             'email',      c.email,
+             'message',    c.message,
+             'mail_sent',  c.mail_sent) order by c.created_at desc, c.id desc)
+      from (
+        select * from public.contact_messages
+         order by created_at desc, id desc
+         limit 200
+      ) c
+  ), '[]'::jsonb);
+end;
+$$;
+
+revoke all on function public.admin_contact_list() from public, anon;
+grant execute on function public.admin_contact_list() to authenticated;
+
 -- Wissensbausteine schützen (Tag 54, Folien 10 und 16): Nie ein Geheimnis in die Systemanweisung
 -- (OWASP LLM08) und nicht unbegrenzt viel Text (Kosten: jede Frage trägt das Wissen mit).
 --   * Ein Baustein, der wie ein Schlüssel oder ein Passwort aussieht, wird abgelehnt.
@@ -2317,6 +2352,11 @@ grant insert on public.chat_messages to service_role;
 -- Edge Function "send_contact" (service_role): Anfrage eintragen, sonst nichts (kein select,
 -- kein update). Sonst: permission denied for table contact_messages.
 grant insert on public.contact_messages to service_role;
+-- Edge Function "draft_reply" (Antwortentwurf, Tag 54 Bonus 2, service_role): liest EINE Anfrage, aber nur
+-- diese zwei Spalten. Name und E-Mail-Adresse kann sie gar nicht lesen (Least Privilege), geschweige denn an
+-- Anthropic schicken. Kein update, kein delete. Sonst: permission denied for table contact_messages.
+revoke select on public.contact_messages from service_role;   -- falls die erste Fassung (mit name) schon lief
+grant select (id, message) on public.contact_messages to service_role;
 -- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
 -- admin_set_staff, das Protokoll schreiben nur Trigger.
 
@@ -2384,6 +2424,7 @@ alter table public.chat_messages  enable row level security;
 alter table public.chat_usage     enable row level security;
 alter table public.chat_token_usage enable row level security;
 -- Kontaktanfragen: RLS an und BEWUSST keine Regel für anon/authenticated (nur Dashboard und service_role).
+-- Der Admin liest über admin_contact_list (Abschnitt 4i), nicht über die Tabelle.
 alter table public.contact_messages enable row level security;
 -- chat_knowledge: nur der Admin hat eine Regel (weiter unten), sonst niemand.
 alter table public.chat_knowledge enable row level security;

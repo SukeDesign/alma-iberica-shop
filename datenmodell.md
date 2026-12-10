@@ -540,7 +540,9 @@ Jede Nachricht aus dem Kontaktformular (`contact.html`) geht wie bisher als E-Ma
 
 **Speicherbremse:** Ein Trigger nimmt nichts mehr an, sobald die Tabelle größer als 20 MB ist. Die E-Mail geht trotzdem raus.
 
-**Lesen:** vorerst nur im Supabase Dashboard (Table Editor). Kein Tabellenrecht und keine Regel für `anon` oder `authenticated`: Besucher, Kunden und Mitarbeiter kommen nicht heran. Ein Reiter „Anfragen“ in der Verwaltung ist noch nicht gebaut.
+**Lesen:** im Supabase Dashboard (Table Editor) und **nur als Admin** im Reiter „Anfragen“ der Verwaltung über die Funktion `admin_contact_list()` (prüft `is_admin()`, höchstens 200 Anfragen, neueste zuerst). Kein Tabellenrecht und keine Regel für `anon` oder `authenticated`: Besucher, Kunden und Mitarbeiter kommen nicht heran.
+
+**Antwortentwurf (Tag 54, Bonus 2):** Im Reiter „Anfragen“ erzeugt der Knopf „Antwort vorschlagen“ mit der Edge Function `draft_reply` einen Entwurf (Plan: `implementierungsplan-chatbot.md` Abschnitt 14). Die Funktion liest mit `service_role` **nur** die Spalten `id` und `message` (Spaltenrecht `select`); Name und E-Mail-Adresse kann sie nicht lesen. Der Entwurf wird nicht gespeichert und nichts wird gesendet; die Token zählen in `chat_token_usage` mit.
 
 ## 5. Beziehungen
 
@@ -809,7 +811,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `chat_usage` | nichts | nichts | – | Zahlen über `admin_chat` und `admin_stats` |
 | `chat_token_usage` | nichts | nichts | – | Zahlen und Kosten über `admin_chat` und `admin_stats` |
 | `chat_knowledge` | nichts (nur die Funktion `chat` liest, mit `service_role`) | nichts | – | lesen, anlegen, ändern, löschen (Tabelle „Galo-Wissen“ im Reiter „Chat“, steht im Protokoll) |
-| `contact_messages` | nichts direkt; die Edge Function `send_contact` trägt ein (nur `insert`, `service_role`) | wie Besucher | – | vorerst nur im Supabase Dashboard |
+| `contact_messages` | nichts direkt; die Edge Function `send_contact` trägt ein (nur `insert`, `service_role`) | wie Besucher | – | lesen über `admin_contact_list` (Reiter „Anfragen“) und im Supabase Dashboard; `draft_reply` liest nur `id`, `message` |
 
 `stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 

@@ -1495,10 +1495,115 @@
     s.focus({ preventScroll: true });
   }
 
+  /* Anfragen (nur Admin): Kontaktanfragen aus dem Formular (Funktion admin_contact_list) und je Anfrage ein Knopf
+     „Antwort vorschlagen“. Der Knopf schickt NUR die Nummer der Anfrage und die Anmeldung an die Edge Function
+     draft_reply; die liest die Anfrage selbst aus der Datenbank und prüft, ob du Admin bist. Der Entwurf kommt in
+     ein Textfeld, das du änderst. Es wird nichts gesendet und nichts gespeichert. Texte der Besucher und von
+     Claude nur per textContent bzw. value einsetzen, nie als HTML. Plan: implementierungsplan-chatbot.md */
+  var DRAFT_ERR = {
+    nicht_admin: 'Dafür sind nur Admins berechtigt. Bitte melde dich mit einem Admin-Konto an.',
+    herkunft: 'Diese Seite darf die Funktion nicht aufrufen (ALLOWED_ORIGINS in Supabase prüfen).',
+    zu_viele: 'Zu viele Entwürfe in kurzer Zeit. Bitte warte ein paar Minuten.',
+    nicht_gefunden: 'Die Anfrage gibt es nicht mehr (nach 90 Tagen wird sie gelöscht). Bitte die Liste aktualisieren.',
+    konfiguration: 'Die Funktion ist nicht fertig eingerichtet (Secret ANTHROPIC_API_KEY oder ALLOWED_ORIGINS fehlt).',
+    ki: 'Claude hat gerade nicht geantwortet. Bitte versuche es gleich noch einmal.',
+    datenbank: 'Die Anfrage konnte nicht gelesen werden. Wurde schema.sql ausgeführt?'
+  };
+
+  function askDraft(id) {
+    return client.auth.getSession().then(function (x) {
+      var s = x.data && x.data.session;
+      if (!s || !s.access_token) { throw new Error('nicht_admin'); }
+      return fetch(CFG.url + '/functions/v1/draft_reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': CFG.key, 'Authorization': 'Bearer ' + s.access_token },
+        body: JSON.stringify({ id: id })
+      });
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (b) {
+        if (!res.ok || !b.draft) { throw new Error(b && b.error ? b.error : 'ki'); }
+        return b.draft;
+      });
+    });
+  }
+
+  function contactCard(m, i) {
+    var live = h('p', { class: 'small mb-0', role: 'status' });         // Ansage für Bildschirmleser
+    var out = h('div', { class: 'mt-3' });
+    var ask = btn('Antwort vorschlagen', 'btn-azulejo');
+    ask.insertBefore(bi('stars'), ask.firstChild);
+    var marks = h('div', { class: 'mb-2' });
+    if (!m.mail_sent) { marks.appendChild(badge('E-Mail an den Shop fehlgeschlagen', 'text-bg-warning', 'exclamation-triangle')); }
+
+    ask.addEventListener('click', function () {
+      busy(ask, true);
+      ask.setAttribute('aria-busy', 'true');
+      clear(out);
+      live.textContent = 'Claude schreibt den Entwurf …';
+      askDraft(m.id).then(function (text) {
+        var tid = 'draft-' + i;
+        var area = h('textarea', { class: 'form-control', id: tid, rows: '10', maxlength: '3000' });
+        area.value = text;
+        var copy = btn('Entwurf kopieren', 'btn-outline-dark');
+        copy.insertBefore(bi('clipboard'), copy.firstChild);
+        copy.addEventListener('click', function () {
+          var done = function () { say('Entwurf kopiert. Füge ihn in dein E-Mail-Programm ein.', 'success'); };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(area.value).then(done, function () { area.select(); say('Kopieren ging nicht automatisch. Der Text ist markiert: bitte Strg + C drücken.', 'warning'); });
+          } else { area.select(); say('Der Text ist markiert: bitte Strg + C drücken.', 'warning'); }
+        });
+        var drop = btn('Entwurf verwerfen', 'btn-outline-dark');
+        drop.addEventListener('click', function () { clear(out); live.textContent = 'Entwurf verworfen.'; ask.focus(); });
+        out.appendChild(h('div', { class: 'buy-box buy-box-grey' }, [
+          h('label', { class: 'form-label fw-semibold', for: tid, text: 'Antwortentwurf von Claude (bitte prüfen und ändern)' }),
+          area,
+          h('p', { class: 'small mt-2', text: 'Gesendet wird nichts. Prüfe jeden Satz, ersetze alle [bitte ergänzen …] und schreibe die Antwort selbst an die Adresse oben. Claude kennt weder deine Bestellungen noch deine Regeln: Zusagen und Zahlen kommen von dir.' }),
+          h('div', { class: 'd-flex flex-wrap gap-2' }, [copy, drop])
+        ]));
+        live.textContent = 'Entwurf fertig. Das Textfeld steht unter der Anfrage.';
+        area.focus({ preventScroll: false });
+      }).catch(function (e) {
+        var msg = DRAFT_ERR[e && e.message] || 'Der Entwurf konnte nicht erstellt werden. Bitte lade die Seite neu und versuche es noch einmal.';
+        live.textContent = '';
+        out.appendChild(h('div', { class: 'alert alert-warning mb-0', role: 'alert', text: msg }));
+      }).then(function () { busy(ask, false); ask.removeAttribute('aria-busy'); });
+    });
+
+    return h('div', { class: 'chat-conv contact-card mb-3' }, [h('div', { class: 'chat-conv-body' }, [
+      marks,
+      h('div', { class: 'chat-q' }, [
+        h('div', { class: 'chat-lbl', text: 'Anfrage von ' + m.name + ' · ' + date(m.created_at) }),
+        h('p', { class: 'chat-text small mb-1', text: m.email }),
+        h('p', { class: 'chat-text', text: m.message })
+      ]),
+      h('p', { class: 'mb-2' }, [ask]), live, out
+    ])]);
+  }
+
+  function adminContact() {
+    if (!can('admin')) { return; }
+    var pane = $('#pane-contact');
+    client.rpc('admin_contact_list').then(function (r) {
+      if (r.error) { return setupFail(pane, r.error, 'die Funktion admin_contact_list'); }
+      clear(pane);
+      var reload = btn('Aktualisieren', 'btn-azulejo');
+      reload.insertBefore(bi('arrow-clockwise'), reload.firstChild);
+      reload.addEventListener('click', adminContact);
+      pane.appendChild(h('p', { class: 'mb-3' }, [reload]));
+      pane.appendChild(h('p', { class: 'small', text: 'Anfragen aus dem Kontaktformular, neueste zuerst, höchstens 200 aus den letzten 90 Tagen (danach werden sie gelöscht). Sie enthalten Namen und E-Mail-Adressen echter Personen: bitte nicht weitergeben. Der Knopf „Antwort vorschlagen“ schickt nur die Nachricht (ohne Name, E-Mail-Adresse, Telefon, Bestellnummer und Ähnliches) zur Erstellung an Anthropic in den USA. Der Filter erkennt Namen im Freitext nicht sicher; Claude schreibt „Guten Tag [Name]“, den Namen trägst du selbst ein. Der Entwurf ist nur ein Vorschlag, gesendet wird nichts.' }));
+      var list = r.data || [];
+      if (!list.length) { pane.appendChild(h('p', { text: 'Noch keine Anfragen. Schicke über die Seite „Kontakt“ eine Testanfrage mit erfundenen Daten (z. B. max@example.test).' })); return; }
+      pane.appendChild(h('p', { class: 'small', text: list.length + (list.length === 1 ? ' Anfrage' : ' Anfragen') }));
+      list.forEach(function (m, i) { pane.appendChild(contactCard(m, i)); });
+    });
+  }
+
   var statsTab = $('#tab-stats');
   if (statsTab) { statsTab.addEventListener('shown.bs.tab', adminStats); }
   var chatTab = $('#tab-chat');
   if (chatTab) { chatTab.addEventListener('shown.bs.tab', function () { chatParts(); adminChat(); adminKnowledge(); }); }
+  var contactTab = $('#tab-contact');
+  if (contactTab) { contactTab.addEventListener('shown.bs.tab', adminContact); }
 
   /* ---------- Start und Anmelde-Wechsel ---------- */
   // Meine Lieblinge ist je Konto getrennt (alma.js, wishKey): bei Wechsel der Anmeldung einmal neu laden
