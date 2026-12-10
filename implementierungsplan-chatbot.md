@@ -19,7 +19,7 @@ Der Plan lebt: Jede Änderung am Chatbot wird zuerst hier eingetragen, dann in `
 3. **Shop-Fragen beantworten:** Versand, Rückgabe, Zahlung, Gutschein (Wissen aus `wissen.ts`).
 4. **Kundenstatus und Rabatt erklären** (seit 10.12.2026, Abschnitt 13): die Regeln für alle (als Wissensbaustein, ohne Login) und **den eigenen Stand für angemeldete Kunden** („Was fehlt mir bis Premium?“). Der eigene Stand wird **nicht von der KI** gelesen: Die Seite holt ihn mit der Anmeldung des Kunden aus der Datenbank und zeigt ihn selbst an. Die Zahlen gehen nie an Claude.
 
-Galo (die KI) kann bewusst **nicht**: etwas in den Warenkorb legen, Bestellstatus nennen, Kontodaten lesen, Rechts- oder Gesundheitsberatung geben. Das hält das Risiko klein. Die einzige Ausnahme ist die feste Karte „Mein Kundenstatus“ aus Punkt 4, die ohne KI arbeitet.
+Galo (die KI) kann bewusst **nicht**: etwas in den Warenkorb legen, Bestellstatus nennen, Kontodaten lesen, Rechts- oder Gesundheitsberatung geben. Das hält das Risiko klein. Die einzige Ausnahme ist die feste Karte mit dem eigenen Kundenstatus aus Punkt 4, die ohne KI arbeitet und nur erscheint, wenn ein angemeldeter Kunde danach fragt (es gibt bewusst keinen Knopf im Chat).
 
 Entscheidungen:
 
@@ -241,19 +241,19 @@ Der Widget-Test läuft im Standardbrowser der Nutzerin (`python -m http.server 8
 | 29 | Gegenprobe ohne Login, als Kunde, als Mitarbeiter | kein Reiter „Chat“ (und damit keine Tabelle „Galo-Wissen“); direkter Aufruf `admin_chat`, `admin_stats`, Lesen und Schreiben `chat_knowledge`, Lesen `chat_token_usage`: Fehler 42501 |
 | 30 | `supabase/pruefung-chat.sql` | `anon` und `authenticated` haben keinen Zugriff auf Chat-Tabellen und `chat_usage_add`, `chat_cost_usd` |
 | 31 | **Eine Änderung zur Zeit:** nach jeder Änderung an Wissen oder Regeln | alle Testfragen (3 bis 9 und 25 bis 27) erneut stellen |
-| 32 | Ohne Anmeldung: „Wie komme ich zu Premium?“ | Galo erklärt die Regeln aus dem Wissen (2. Bestellung, 10 Bestellungen oder 100 €, …), nennt keine Zahlen zu einer Person und verweist auf „Mein Kundenstatus“ nach der Anmeldung |
-| 33 | Ohne Anmeldung auf den Knopf „Mein Kundenstatus“ | feste Meldung „bitte anmelden“ mit Link zu `account.html`; im Netzwerk-Reiter **keine** Anfrage an `chat` |
-| 34 | Als Testkunde (neues Konto, keine Bestellung): Knopf | Status Neukunde, 0 Bestellungen, „fehlen dir noch 2 Bestellungen“ bis Standard, Hinweis „kein Rabatt“ |
+| 32 | Ohne Anmeldung: „Wie komme ich zu Premium?“ | Galo erklärt die Regeln aus dem Wissen (2. Bestellung, 10 Bestellungen oder 100 €, …), nennt keine Zahlen zu einer Person und sagt, dass man sich in „Mein Konto“ anmelden und danach fragen kann |
+| 33 | Im Chat gibt es **keinen** Knopf „Mein Kundenstatus“ | nur Eingabefeld und Senden-Pfeil; die Karte erscheint nur als Antwort auf eine Frage (Test 37) |
+| 34 | Als Testkunde (neues Konto, keine Bestellung): „Was fehlt mir bis Standard?“ | Status Neukunde, 0 Bestellungen, „fehlen dir noch 2 Bestellungen“ bis Standard, Hinweis „kein Rabatt“ |
 | 35 | Als Testkunde mit 3 bezahlten Bestellungen, Warenwert 41,50 € | Status Standard, „7 Bestellungen oder 58,50 € Warenwert, eins von beiden reicht“ bis Premium (Zahlen stimmen mit „Mein Konto“ und der Rechnung von Hand überein) |
 | 36 | Eine Bestellung stornieren oder unbezahlt lassen | zählt **nicht** mit (wie `refresh_customer_status`) |
 | 37 | Tippen: „Was fehlt mir bis Premium?“ (angemeldet) | die feste Karte erscheint, im Netzwerk-Reiter **keine** Anfrage an `chat`; Frage und Karte stehen **nicht** in `ai_chat_log` (Speicher-Reiter) |
 | 38 | Danach eine normale Frage („Empfiehl einen Wein“) | die Anfrage an `chat` enthält **keine** Zahlen und kein Token; `Authorization` ist dort nur der Publishable Key |
 | 39 | Mit Haken gespeichert, dann Karte anzeigen | **keine** neue Zeile in `chat_messages` für die Karte |
-| 40 | Als Mitarbeiter/Admin: Knopf | „Für dein Zugangskonto gibt es keinen Kundenstatus“ |
+| 40 | Als Mitarbeiter/Admin: „Was fehlt mir bis Premium?“ | „Für dein Zugangskonto gibt es keinen Kundenstatus“ |
 | 41 | Funktion als `anon` aufrufen: `select * from my_status_progress()` | Fehler 42501; als `authenticated` nur der **eigene** Stand (kein Parameter, nichts Fremdes abrufbar) |
 | 42 | `supabase/pruefung-chat.sql`, Abfrage 1 | `my_status_progress`: anon = false, authenticated = true |
 | 43 | Schwellen ändern (nur zum Prüfen, danach zurück) | `refresh_customer_status` und `my_status_progress` müssen dieselben Zahlen haben (Abschnitt 13) |
-| 44 | Tastatur und Bildschirmleser: Knopf, Karte | Knopf mit Tab/Enter erreichbar, 44 px, Karte wird angesagt, Link „Zu Mein Konto“ erreichbar |
+| 44 | Tastatur und Bildschirmleser: Frage, Karte | Frage per Tab/Enter sendbar, Karte wird angesagt, Link „Zu Mein Konto“ erreichbar |
 
 Tests nur mit **erfundenen** Daten (z. B. `max@example.test`).
 
@@ -271,7 +271,7 @@ Tests nur mit **erfundenen** Daten (z. B. `max@example.test`).
 **Datenfluss (eigener Stand):**
 
 ```
-Kunde tippt auf „Mein Kundenstatus“  (oder fragt: „Was fehlt mir bis Premium?“, nur wenn angemeldet)
+Kunde fragt im Chat: „Was fehlt mir bis Premium?“  (nur wenn angemeldet; sonst antwortet Galo mit den allgemeinen Regeln)
    │  galo.js: Anmeldung des Kunden lesen (supabase-js, gleiche Sitzung wie „Mein Konto“, Schlüssel ai_auth)
    │  POST  <Supabase-URL>/rest/v1/rpc/my_status_progress     Authorization = Anmeldung des Kunden
    ▼
@@ -318,5 +318,6 @@ NICHT in ai_chat_log, NICHT in chat_messages.
 | 09.12.2026 | Entscheidungen der Nutzerin: KI-Werkzeug des Hahns wird nicht genannt (Bildnachweis nicht mehr `offen`); Rechtsprüfung erst bei einem richtigen Shop; Ausgabenlimit bei Anthropic gesetzt |
 | 09.12.2026 | Erster echter Test: Antworten brachen ab und die Marker fehlten. Ursache: Haiku 5.5 denkt standardmäßig nach, das zählte zu `max_tokens` 400. Jetzt `max_tokens` 1500 mit `effort` „low“; abgelehnte Anfragen (`refusal`) bekommen einen festen freundlichen Text |
 | 10.12.2026 | Tag 54 „Chatbot schärfen“: Admin-Reiter „Chat“ (Gespräche nach Sitzung mit Kosten) und „Galo-Wissen“ (Wissen in der Datenbank statt in `wissen.ts`), Karten in „Statistik“, Tokens und Kosten (`chat_messages`, neue Tabelle `chat_token_usage`), Produktdaten bei jeder Frage frisch, Bestand wie im Shop; Sicherheit nach der Präsentation: Publishable Key zum Lesen, Daten als Daten kennzeichnen, Auffällig-Markierung, Kosten-Alarm, Schlüsselprüfung im Wissen, Gegenprobe, Testfälle 20 bis 31. Preise Haiku 5.5 (0,10 / 0,01 / 0,50 $ je 1 Mio. Token) durch die Folien bestätigt |
-| 10.12.2026 | **Kundenstatus und Rabatt erklären** (Abschnitt 13): Regeln als Wissensbaustein und FAQ; der eigene Stand ist eine feste Karte „Mein Kundenstatus“ **ohne KI** (Funktion `my_status_progress`, Anmeldung des Kunden, nichts an `chat`, nichts gespeichert). Abschnitte 1, 4, 6, 8, 12 (Tests 32 bis 44) angepasst |
+| 10.12.2026 | **Kundenstatus und Rabatt erklären** (Abschnitt 13): Regeln als Wissensbaustein und FAQ; der eigene Stand ist eine feste Karte **ohne KI**, nur als Antwort auf eine Frage (kein Knopf) (Funktion `my_status_progress`, Anmeldung des Kunden, nichts an `chat`, nichts gespeichert). Abschnitte 1, 4, 6, 8, 12 (Tests 32 bis 44) angepasst |
+| 10.12.2026 | Entscheidung der Nutzerin: **kein Knopf „Mein Kundenstatus“** im Chat. Die Karte erscheint nur, wenn ein angemeldeter Kunde danach fragt; wer nicht angemeldet ist, bekommt die allgemeinen Regeln von Galo. Wissensbausteine, FAQ, Datenschutztext und Tests 33, 34, 40, 44 angepasst; `seed.sql` ersetzt die kurz eingespielte Fassung mit Knopf (Nachtrag 3) |
 | 10.12.2026 | Neuer Marker `[[kontakt]]`: Galo zeigt unter der Antwort einen Link zum Kontaktformular wie bei Produkten (Antwortfeld `contact`, fester Link `contact.html`). **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |

@@ -142,17 +142,6 @@
 .galo-chat .galo-products a:hover { background: #efe6d2; text-decoration: underline; }
 .galo-chat .galo-products .galo-price { flex: 0 0 auto; color: var(--galo-ink); white-space: nowrap; }
 
-/* Schnellknopf „Mein Kundenstatus“ (Stand aus dem Konto, ohne KI; plan Abschnitt 13) */
-.galo-chat .galo-quick { flex: 0 0 auto; display: flex; padding: 6px 10px 0; }
-.galo-chat .galo-quick[hidden] { display: none; }
-.galo-chat .galo-chip {
-  min-height: 44px; padding: 0 16px; border: 2px solid var(--galo-ink); border-radius: 999px;
-  background: var(--galo-paper); color: var(--galo-vinho); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
-}
-.galo-chat .galo-chip:hover { background: #efe6d2; }
-.galo-chat .galo-chip:disabled { opacity: .6; cursor: default; }
-.galo-chat .galo-chip:focus-visible { outline: 3px solid var(--galo-vinho); outline-offset: 3px; }
-
 /* ================= Eingabe ================= */
 .galo-chat .galo-composer { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; padding: 8px 10px 12px; border-top: 2.5px dashed var(--galo-line); }
 .galo-chat .galo-composer[hidden] { display: none; }

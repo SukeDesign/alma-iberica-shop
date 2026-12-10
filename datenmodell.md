@@ -787,7 +787,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | Sitzungsnummer der Statistik | Browser (`ai_sid`, `sessionStorage`, nur dieser Tab), **nur nach „Annehmen“**, beim Widerruf gelöscht |
 | Entscheidung zum Chat-Haken | Browser (`ai_chat` = `{log, v}`, `localStorage`), ohne Kennung |
 | Verlauf des Chats | Browser (`ai_chat_log`, `sessionStorage`, nur dieser Tab). Auf dem Server nur, wenn der Haken gesetzt ist (4.16) |
-| Eigener Kundenstatus im Chat (Karte „Mein Kundenstatus“) | **nirgends gespeichert**: Der Browser fragt `my_status_progress` ab und zeigt das Ergebnis nur an; nicht im Chat-Verlauf, nicht in `chat_messages`, nicht bei Anthropic (4.7) |
+| Eigener Kundenstatus im Chat (Antwortkarte auf die Frage im Chat) | **nirgends gespeichert**: Der Browser fragt `my_status_progress` ab und zeigt das Ergebnis nur an; nicht im Chat-Verlauf, nicht in `chat_messages`, nicht bei Anthropic (4.7) |
 | Anthropic-Schlüssel | **nie** in Code, Datenbank oder Browser; nur als Secret der Edge Function `chat` |
 
 ## 10. Rollen-Matrix: Wer darf was?

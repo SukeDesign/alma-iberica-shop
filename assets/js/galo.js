@@ -13,8 +13,8 @@
      (Verlauf, nur dieser Tab) und ai_chat_cid (zufällige Chat-Nummer, nur bei Haken).
    - Barrierefreiheit: echte Buttons, Esc schließt, Fokus kehrt zum Knopf zurück, Verlauf als role="log";
      angesagt wird der vollständige Text sofort (das Tippen ist für Bildschirmleser versteckt).
-   - Kundenstatus (Plan Abschnitt 13): Knopf „Mein Kundenstatus“ und Fragen wie „Was fehlt mir bis Premium?“ (nur wenn
-     angemeldet) holen den EIGENEN Stand direkt aus der Datenbank (Funktion my_status_progress, Anmeldung des Kunden)
+   - Kundenstatus (Plan Abschnitt 13): Fragen wie „Was fehlt mir bis Premium?“ (nur wenn angemeldet; es gibt bewusst
+     keinen Knopf) holen den EIGENEN Stand direkt aus der Datenbank (Funktion my_status_progress, Anmeldung des Kunden)
      und zeigen ihn selbst an. Das läuft am Chat vorbei: nichts geht an die Funktion chat oder an Claude, nichts kommt
      in den Verlauf (ai_chat_log) oder nach chat_messages, und das Anmelde-Token geht nie an chat (request() unten).
    ========================================================================= */
@@ -28,7 +28,6 @@
       intro = $('galoIntro'), save = $('galoSave'), introOk = $('galoIntroOk'), clearBtn = $('galoClear'),
       logEl = $('galoLog'), form = $('galoForm'), input = $('galoQ'), svg = $('galo-svg');
   if (!bubble || !toggle || !closeBtn || !privBtn || !intro || !save || !introOk || !clearBtn || !logEl || !form || !input || !svg) { return; }
-  var quick = $('galoQuick'), statusBtn = $('galoStatus');   // Schnellknopf: ohne ihn läuft der Chat wie bisher
 
   var PREF_KEY = 'ai_chat', LOG_KEY = 'ai_chat_log', CID_KEY = 'ai_chat_cid', PREF_V = 1;   // PREF_V erhöhen, wenn sich der Hinweistext ändert
   var MAX_HISTORY = 8, MAX_STORED = 40, TIMEOUT_MS = 30000, LIVELY_MS = 5000;
@@ -274,8 +273,7 @@
   var STATUS_NAME = { neu: 'Neukunde', standard: 'Standard', premium: 'Premium', vip: 'VIP' };
   var STATUS_TEXT = {
     fehler: 'Deinen Stand konnte ich gerade nicht abrufen. Melde dich bitte noch mal an oder schau direkt in „Mein Konto“.',
-    keiner: 'Für dieses Zugangskonto gibt es keinen Kundenstatus. Er gilt nur für Kundenkonten.',
-    login: 'Deinen Stand kann ich dir nur zeigen, wenn du angemeldet bist. Melde dich an und tippe danach noch mal auf „Mein Kundenstatus“. Die allgemeinen Regeln erkläre ich dir gern jederzeit.'
+    keiner: 'Für dieses Zugangskonto gibt es keinen Kundenstatus. Er gilt nur für Kundenkonten.'
   };
   // „Status“ nur am Wortanfang (damit „Bestellstatus“ nicht passt) und ein persönliches Wort („mir“, „mein“, „ich“)
   var STATUS_Q_A = /kundenstatus|\b(status|premium|vip|rabatt|stufe)/i;
@@ -354,9 +352,8 @@
     showStatusMsg('bot', statusText(r), 'Zu Mein Konto', 'Konto');
   }
 
-  /* Ablauf: die Frage steht schon im Verlauf der Seite, das Tippen läuft; auth = Anmeldung oder null */
+  /* Ablauf: die Frage steht schon im Verlauf der Seite, das Tippen läuft; auth = Anmeldung des Kunden */
   function runStatus(typing, auth) {
-    if (!auth) { removeTyping(typing); showStatusMsg('bot', STATUS_TEXT.login, 'Zum Anmelden', 'Anmeldung'); return; }
     loadStatus(auth).then(function (x) { removeTyping(typing); showStatusResult(x); });
   }
 
@@ -379,26 +376,16 @@
     });
   }
 
-  if (statusBtn) {
-    statusBtn.addEventListener('click', function () {
-      if (busy) { return; }
-      busy = true; form.setAttribute('aria-busy', 'true');
-      addMsg('user', 'Mein Kundenstatus');
-      var typing = addTyping();
-      getAuth().then(function (auth) { runStatus(typing, auth); });
-    });
-  }
-
   /* ---------- Hinweis + Haken ---------- */
   function showIntro(settings) {
-    intro.hidden = false; logEl.hidden = true; form.hidden = true; if (quick) { quick.hidden = true; }
+    intro.hidden = false; logEl.hidden = true; form.hidden = true;
     privBtn.setAttribute('aria-expanded', 'true');
     save.checked = !!(pref && pref.log);
     introOk.textContent = settings ? 'Übernehmen' : 'Los geht’s';
     clearBtn.hidden = !settings;
   }
   function hideIntro() {
-    intro.hidden = true; logEl.hidden = false; form.hidden = false; if (quick) { quick.hidden = false; }
+    intro.hidden = true; logEl.hidden = false; form.hidden = false;
     privBtn.setAttribute('aria-expanded', 'false');
   }
   intro.addEventListener('submit', function (e) {
