@@ -46,12 +46,12 @@
       <section class="buy-box mt-4" aria-labelledby="pw-title"><h2 class="h4 acc-head" id="pw-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-pw" aria-expanded="false" aria-controls="acc-pw">Passwort ändern<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
         <div class="collapse acc-body" id="acc-pw"><form id="form-password" autocomplete="off">
           <input type="email" id="pw-user" autocomplete="username" class="visually-hidden" tabindex="-1" aria-hidden="true" readonly>
-          <div class="row g-3">
-            <div class="col-md-4"><label class="form-label" for="pw-old">Aktuelles Passwort <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-old" autocomplete="current-password" required></div>
-            <div class="col-md-4"><label class="form-label" for="pw-new">Neues Passwort (mind. 8 Zeichen) <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new" autocomplete="new-password" minlength="8" required></div>
-            <div class="col-md-4"><label class="form-label" for="pw-new2">Neues Passwort wiederholen <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new2" autocomplete="new-password" minlength="8" required></div>
+          <div class="row g-3 align-items-end">
+            <div class="col-md-6 col-lg-3"><label class="form-label" for="pw-old">Aktuelles Passwort <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-old" autocomplete="current-password" required></div>
+            <div class="col-md-6 col-lg-3"><label class="form-label" for="pw-new">Neues Passwort (mind. 8 Zeichen) <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new" autocomplete="new-password" minlength="8" required></div>
+            <div class="col-md-6 col-lg-3"><label class="form-label" for="pw-new2">Neues Passwort wiederholen <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new2" autocomplete="new-password" minlength="8" required></div>
+            <div class="col-md-6 col-lg-3"><button class="btn btn-primary w-100" type="submit">Passwort ändern</button></div>
           </div>
-          <button class="btn btn-primary mt-3" type="submit">Passwort ändern</button>
         </form></div></section>
       <section class="mt-4" aria-labelledby="ord-title"><h2 class="h3 mb-3" id="ord-title">Meine Bestellungen</h2><div id="user-orders"></div></section>
     </div>
