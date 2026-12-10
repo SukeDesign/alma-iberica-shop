@@ -535,7 +535,7 @@ img { max-width: 100%; height: auto; }
 .stat-card .stat-sub { font-size: .875rem; color: var(--c-ink); opacity: .8; }
 .stat-select .form-select { min-height: 44px; }
 /* Verwaltung (Statistik, Chat): Hinweistexte über die volle Breite statt der globalen Zeilenlänge von 65ch */
-#pane-stats p, #pane-chat p, #pane-cust p, #pane-staff p, [data-wishlist-empty], .modal-body p, .modal-body li { max-width: none; }
+#pane-stats p, #pane-chat p, #pane-cust p, #pane-staff p, #pane-low p, #pane-prod p, #pane-reg p, [data-wishlist-empty], .modal-body p, .modal-body li { max-width: none; }
 /* „So wird Galo besser“: nummerierte Schritte nebeneinander (ab ca. 900 px 4 Spalten, sonst 2 bzw. 1); echte <ol> bleibt für Bildschirmleser erhalten */
 .steps-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; counter-reset: step; }
 .steps-row li { counter-increment: step; max-width: none; background: var(--c-white); border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: .9rem 1rem; }
