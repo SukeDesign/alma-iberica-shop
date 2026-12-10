@@ -5,7 +5,7 @@
 //     (E-Mail, Internetadressen, IBAN, Telefon und lange Ziffernfolgen, Straße mit Hausnummer,
 //     Bestellnummern, "ich heiße ..." / "mein Name ist ..."). Der Filter ist NICHT perfekt:
 //     Darum der Hinweis im Chat und der Haken, bevor überhaupt etwas gespeichert wird.
-//  2. parseMarkers(): liest die Marker aus Claudes Antwort ([[produkt:ID]], [[unbekannt]], [[kontakt]],
+//  2. parseMarkers(): liest die Marker aus Claudes Antwort ([[produkt:ID]], [[unbekannt]], [[kontakt]], [[konto]],
 //     [[thema:...]], [[sprache:...]]) und liefert den reinen Text ohne Marker.
 //  3. looksSuspicious(): markiert Fragen, die Galo austricksen wollen ("ignoriere deine Regeln").
 //     Nur eine Markierung für den Admin, kein Blockieren.
@@ -82,6 +82,7 @@ export interface Parsed {
   productIds: string[];  // ungeprüft! Der Aufrufer prüft jede ID gegen die Datenbank
   unknown: boolean;      // true = Galo wusste es nicht (Wissenslücke)
   contact: boolean;      // true = Link zur Kontaktseite zeigen (fester Link, keine Eingabe von Claude)
+  account: boolean;      // true = Link zu „Mein Konto“ zeigen (fester Link, keine Eingabe von Claude)
   topic: (typeof TOPICS)[number];
   lang: (typeof LANGS)[number];
 }
@@ -92,6 +93,7 @@ export function parseMarkers(raw: string): Parsed {
   const ids: string[] = [];
   let unknown = false;
   let contact = false;
+  let account = false;
   let topic: Parsed['topic'] = 'andere';
   let lang: Parsed['lang'] = 'andere';
 
@@ -105,6 +107,8 @@ export function parseMarkers(raw: string): Parsed {
       unknown = true;
     } else if (k === 'kontakt') {
       contact = true;
+    } else if (k === 'konto') {
+      account = true;
     } else if (k === 'thema') {
       if ((TOPICS as readonly string[]).includes(v)) { topic = v as Parsed['topic']; }
     } else if (k === 'sprache') {
@@ -120,7 +124,7 @@ export function parseMarkers(raw: string): Parsed {
   // Leerzeichen und Leerzeilen aufräumen
   text = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim();
 
-  return { text, productIds: ids, unknown, contact, topic, lang };
+  return { text, productIds: ids, unknown, contact, account, topic, lang };
 }
 
 // ---------------------------------------------------------------------------

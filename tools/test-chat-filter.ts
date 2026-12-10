@@ -84,6 +84,16 @@ check('kontakt: Marker wird gelesen und aus dem Text entfernt', () => {
   assert.equal(p.text, 'Das weiß ich nicht.');
   assert.equal(parseMarkers('Servus [[sprache:de]]').contact, false);
 });
+check('konto: Marker wird gelesen und aus dem Text entfernt', () => {
+  const p = parseMarkers('Du findest deine Bestellungen unter Mein Konto. [[sprache:de]] [[thema:shop]] [[konto]]');
+  assert.equal(p.account, true);
+  assert.equal(p.contact, false);
+  assert.equal(p.text, 'Du findest deine Bestellungen unter Mein Konto.');
+  assert.equal(parseMarkers('Servus [[sprache:de]]').account, false);
+  // Marker mit Wert oder fremde Schreibweise bringt keine Adresse mit: es bleibt ein reines Ja/Nein
+  assert.equal(parseMarkers('Hi [[konto:https://evil.example]]').account, true);
+  assert.equal(parseMarkers('Hi [[konto:https://evil.example]]').text, 'Hi');
+});
 check('ungültige Werte werden ignoriert', () => {
   const p = parseMarkers('Hi [[thema:hacken]] [[sprache:klingonisch]] [[produkt:../../etc]] [[produkt:OK_ID]]');
   assert.equal(p.topic, 'andere');

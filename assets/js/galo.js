@@ -88,7 +88,8 @@
       .map(function (e) {
         return { who: e.who, text: e.text.slice(0, 1500), lang: LANGS.indexOf(e.lang) >= 0 ? e.lang : '', failed: !!e.failed,
                  items: Array.isArray(e.items) ? e.items.filter(validProduct).slice(0, 3).map(cleanItem) : [],
-                 contact: e.who === 'bot' && e.contact === true };
+                 contact: e.who === 'bot' && e.contact === true,
+                 account: e.who === 'bot' && e.account === true };
       });
   })();
   function saveTranscript() { transcript = transcript.slice(-MAX_STORED); sSet('session', LOG_KEY, JSON.stringify(transcript)); }
@@ -194,6 +195,8 @@
   }
   /* Link zur Kontaktseite: die Adresse ist fest (nichts aus der Antwort); Claude liefert nur das Ja/Nein */
   function appendContact(d) { appendLink(d, 'Zum Kontaktformular', 'contact.html', 'Kontakt'); }
+  /* Link zu Mein Konto: ebenfalls fest im Code (Claude liefert nur das Ja/Nein über den Marker [[konto]]) */
+  function appendAccount(d) { appendLink(d, 'Zu Mein Konto', 'account.html', 'Konto'); }
 
   /* Tippmaschine + klapperender Schnabel (nur kurz, vom Besucher ausgelöst; bei reduzierter Bewegung sofort fertig) */
   function typeOut(vis, text, done) {
@@ -214,6 +217,7 @@
       if (d._vis) { d._vis.textContent = e.text; }
       if (e.who === 'bot' && e.items.length) { appendProducts(d, e.items); }
       if (e.who === 'bot' && e.contact) { appendContact(d); }
+      if (e.who === 'bot' && e.account) { appendAccount(d); }
     });
   }
 
@@ -251,12 +255,12 @@
   function showAnswer(q, j) {
     var lang = LANGS.indexOf(j.lang) >= 0 ? j.lang : '';
     var items = (Array.isArray(j.products) ? j.products : []).filter(validProduct).slice(0, 3).map(cleanItem);
-    var contact = j.contact === true;
+    var contact = j.contact === true, account = j.account === true;
     var text = j.answer.trim();
-    transcript.push({ who: 'user', text: q, lang: '', failed: false, items: [] }, { who: 'bot', text: text, lang: lang, failed: false, items: items, contact: contact });
+    transcript.push({ who: 'user', text: q, lang: '', failed: false, items: [] }, { who: 'bot', text: text, lang: lang, failed: false, items: items, contact: contact, account: account });
     saveTranscript();
     var d = addMsg('bot', text, lang);
-    typeOut(d._vis, text, function () { appendProducts(d, items); if (contact) { appendContact(d); } finish(); });
+    typeOut(d._vis, text, function () { appendProducts(d, items); if (contact) { appendContact(d); } if (account) { appendAccount(d); } finish(); });
   }
 
   function showError(q, code) {
