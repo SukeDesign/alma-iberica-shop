@@ -353,6 +353,10 @@ img { max-width: 100%; height: auto; }
 .thumb-placeholder { aspect-ratio: 3 / 4; background: #dbeafe; border-color: #bfdbfe; }  /* Platzhalter für weitere Bilder, nicht klickbar */
 .buy-box { border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1.25rem; background: var(--c-white); }
 .buy-box-grey { background: var(--surface); }
+/* Konto: Abstand oben wie früher mit Brotkrumen (1rem + 24px Zeile + 1rem Abstand = 3,5rem) */
+.acc-top { padding-top: 3.5rem; }
+/* Konto: alle Überschriften unter der Begrüßung gleich groß (Meine Daten, Passwort, Verwaltung, Analysen, Bestellungen, Lieblinge, A/B-Test) */
+.acc-h { font-size: 1.5rem; }
 /* Konto: Kopfzeile – Begrüßung, E-Mail, „Admin seit …“ in einer Zeile, Abmelden rechts */
 .acc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1.5rem; padding: .75rem 1.25rem; background: var(--surface); border-radius: var(--ai-radius-card); }
 .acc-id { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.25rem; min-width: 0; }
@@ -619,15 +623,17 @@ img { max-width: 100%; height: auto; }
 /* Reiter als Schaltflächen: aktiv gefüllt (nicht nur über Farbe: zusätzlich fett + Haken). Auf dem Smartphone 2-Spalten-Raster. */
 #acc-admin .nav-tabs[hidden] { display: none; }
 #acc-admin .nav-tabs { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 0; }
+/* Verwaltung: alle Knöpfe (ohne btn-lg) gleich – Schrift, Höhe, Abstände; die Reiter darüber ebenso */
+#acc-admin .btn:not(.btn-lg) { font-size: 1rem; line-height: 1.5; min-height: 44px; padding: .65rem 1.25rem; }
 #acc-admin .nav-tabs .nav-item[hidden] { display: none; }
-#acc-admin .nav-tabs .nav-link { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .4rem .9rem; text-align: center; color: var(--c-vinho); background: var(--c-white); border: 1px solid var(--c-vinho); border-radius: .5rem; font-weight: 600; margin: 0; }
+#acc-admin .nav-tabs .nav-link { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .65rem 1.25rem; font-size: 1rem; line-height: 1.5; text-align: center; color: var(--c-vinho); background: var(--c-white); border: 1px solid var(--c-vinho); border-radius: .5rem; font-weight: 600; margin: 0; }
 #acc-admin .nav-tabs .nav-link:hover:not(.active) { background: var(--c-vinho-tint); }
 #acc-admin .nav-tabs .nav-link.active { color: var(--c-white); background: var(--c-vinho); border-color: var(--c-vinho); }
 #acc-admin .nav-tabs .nav-link.active::before { content: "\2713"; font-weight: 700; }
 #acc-admin .nav-tabs .nav-link:focus-visible { outline: 3px solid var(--c-azulejo); outline-offset: 2px; }
 @media (max-width: 767.98px) {
   #acc-admin .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; }
-  #acc-admin .nav-tabs .nav-link { width: 100%; min-height: 48px; padding: .5rem .75rem; }
+  #acc-admin .nav-tabs .nav-link { width: 100%; padding-inline: .75rem; }
   .acc-switch, .acc-switch:first-child { flex-basis: 100%; }
 }
 

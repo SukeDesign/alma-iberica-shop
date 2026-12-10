@@ -1017,7 +1017,7 @@
 
   /* Statistik (nur Admin): Die Datenbank rechnet (Funktion admin_stats), hier wird nur angezeigt.
      Daten aus der Datenbank immer per textContent (Hilfe h()). Plan: implementierungsplan.md */
-  var statsDays = 30;
+  var statsDays = 30, abOpen = false;   // abOpen: A/B-Test-Karte bleibt beim Neuladen der Zahlen offen
   function pct(v) { return v == null ? na() : h('span', { text: Number(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %' }); }
   function num(v) { return Number(v || 0).toLocaleString('de-DE'); }
   var STAT_ICON = {
@@ -1025,6 +1025,7 @@
     'Warenkorb-Quote': 'bi-cart-plus', 'Bestellquote': 'bi-bag-check', 'Abbruch im Warenkorb': 'bi-cart-x',
     'Bestellungen': 'bi-basket2', 'Umsatz': 'bi-currency-euro stat-ico-circle', 'Meine Lieblinge': 'bi-heart', 'Suchen': 'bi-search',
     'Chat-Fragen': 'bi-chat-dots', 'Chat-Kosten': 'bi-currency-dollar stat-ico-circle',
+    'Zwischenstand': 'bi-trophy', 'Aufteilung': 'bi-pie-chart', 'Datenmenge': 'bi-hourglass-split',
     'Gespräche': 'bi-chat-left-text', 'Galo wusste es nicht': 'bi-question-circle', 'Auffällige Fragen': 'bi-exclamation-triangle',
     'Kosten heute': 'bi-calendar-day', 'Ø Kosten je Frage': 'bi-calculator', 'Fehler und Ablehnungen': 'bi-x-octagon'
   };
@@ -1049,7 +1050,7 @@
       // Kopf: Zeitraum, Löschen (neu laden: beim Öffnen des Reiters und beim Ändern des Zeitraums)
       var sel = select('Zeitraum', [[7, 'Letzte 7 Tage'], [30, 'Letzte 30 Tage']], statsDays);
       sel.addEventListener('change', function () { statsDays = parseInt(sel.value, 10) || 30; adminStats(); });
-      var wipe = btn('Alle Statistikdaten löschen', 'btn-black');
+      var wipe = btn('Alle Statistikdaten löschen', 'btn-outline-dark');
       wipe.insertBefore(h('i', { class: 'bi bi-trash3 me-2', 'aria-hidden': 'true' }), wipe.firstChild);
       wipe.addEventListener('click', function () {
         confirmBox('Bist du dir wirklich, wirklich sicher?',
@@ -1086,10 +1087,21 @@
         statCard('Umsatz', eur(d.revenue_cents || 0), 'Summe der Bestellungen (ohne Storno), inkl. Versand')
       ]));
 
-      // A/B-Test: je Test und Variante (nur Quoten je Sitzung; Entscheidung erst bei erreichter Stichprobe)
+      // A/B-Test (einklappbar, zu Beginn zu): Tabelle + drei Karten je Test statt langer Texte.
+      // Entscheidung erst bei erreichter Stichprobe; nur Quoten je Sitzung.
       var ab = d.ab || [];
-      pane.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'A/B-Test' }));
-      if (!ab.length) { pane.appendChild(h('p', { text: 'Noch keine Ereignisse mit Variante im Zeitraum.' })); }
+      var abBox = h('section', { class: 'buy-box mt-5', 'aria-labelledby': 'stat-ab-title' });
+      var abBody = h('div', { class: 'collapse acc-body' + (abOpen ? ' show' : ''), id: 'stat-ab' });
+      abBody.addEventListener('show.bs.collapse', function () { abOpen = true; });
+      abBody.addEventListener('hide.bs.collapse', function () { abOpen = false; });
+      abBox.appendChild(h('h3', { class: 'acc-h acc-head', id: 'stat-ab-title' }, [
+        h('button', { class: 'acc-toggle', type: 'button', 'data-bs-toggle': 'collapse', 'data-bs-target': '#stat-ab', 'aria-expanded': abOpen ? 'true' : 'false', 'aria-controls': 'stat-ab' }, [
+          document.createTextNode('A/B-Test'), h('i', { class: 'bi bi-chevron-down acc-chev', 'aria-hidden': 'true' })
+        ])
+      ]));
+      abBox.appendChild(abBody);
+      pane.appendChild(abBox);
+      if (!ab.length) { abBody.appendChild(h('p', { class: 'mb-0', text: 'Noch keine Ereignisse mit Variante im Zeitraum.' })); }
       else {
         var AB_TARGET = 1818;   // Sitzungen je Variante: Testkarte t1 (24 % → 28 %, 5 %, 80 %); mit eigenen Werten anpassen
         var tests = {};
@@ -1106,7 +1118,7 @@
           winner[id] = d1 > 0 ? 'A' : d1 < 0 ? 'B' : 'gleich';
         });
         var ico = function (name, text) { return h('span', { class: 'text-nowrap' }, [name ? h('i', { class: 'bi bi-' + name + ' me-1', 'aria-hidden': 'true' }) : document.createTextNode(''), document.createTextNode(text)]); };
-        var heads = [[null, 'Test'], [null, 'Variante'], [null, 'Besuche'], [null, 'Mit Warenkorb'], [null, 'Mit Bestellung'], [null, 'Warenkorb verlassen']];
+        var heads = [['flask', 'Test'], ['signpost-split', 'Variante'], ['people', 'Besuche'], ['cart-plus', 'Mit Warenkorb'], ['bag-check', 'Mit Bestellung'], ['cart-x', 'Warenkorb verlassen']];
         var abTable = table('A/B-Test je Variante', heads.map(function (x) { return x[1]; }),
           ab.map(function (r) {
             var win = winner[r.test_id] === r.variant;
@@ -1125,27 +1137,28 @@
         abTable.querySelectorAll('tbody tr').forEach(function (tr, i) {
           if (winner[ab[i].test_id] === ab[i].variant) { tr.classList.add('table-success'); }
         });
-        pane.appendChild(abTable);
-        pane.appendChild(h('p', { class: 'small mb-2', style: 'max-width:none', text:
-          'A = heutige Seite, B = neue Seite. Besuch = eine Sitzung. „Mit Warenkorb“ = Anteil der Besuche, die etwas in den Warenkorb legen (das ist das Ziel, mehr ist besser). ' +
-          '„Mit Bestellung“ = Anteil, der bestellt (darf mit B nicht sinken). „Warenkorb verlassen“ = Warenkorb gefüllt, aber nicht bestellt (weniger ist besser). Zahl in Klammern = Anzahl Besuche.' }));
+        abBody.appendChild(abTable);
+        abBody.appendChild(h('p', { class: 'small mt-2 mb-0', text: 'A = heutige Seite, B = neue Seite. Zahl in Klammern = Besuche. Mehr „Mit Warenkorb“ ist besser, weniger „Warenkorb verlassen“ ist besser; „Mit Bestellung“ darf mit B nicht sinken.' }));
+        // Je Test drei Karten: Zwischenstand, Aufteilung, Datenmenge
         Object.keys(tests).forEach(function (id) {
-          var w = winner[id], tid = id.toUpperCase();
-          var msg = w === null
-            ? 'Noch kein Zwischenstand: Beide Varianten brauchen mindestens ' + AB_MIN + ' Besuche.'
-            : w === 'gleich' ? 'Zwischenstand: kein Unterschied bei „Mit Warenkorb“ und „Mit Bestellung“.'
-            : 'Zwischenstand: Variante ' + w + ' liegt vorn, weil mehr Besuche etwas in den Warenkorb legen (bei Gleichstand zählt „Mit Bestellung“).';
-          pane.appendChild(h('p', { class: 'small mb-1', style: 'max-width:none' }, [
-            document.createTextNode(tid + ': ' + msg + (w !== null ? ' Das ist noch kein Ergebnis, solange die geplante Besucherzahl nicht erreicht ist.' : ''))
-          ]));
-        });
-        Object.keys(tests).forEach(function (id) {
-          var a = (tests[id].A || {}).sessions || 0, b = (tests[id].B || {}).sessions || 0, total = a + b;
+          var a = (tests[id].A || {}).sessions || 0, b = (tests[id].B || {}).sessions || 0, total = a + b, w = winner[id];
           var off = total > 0 && Math.abs(a - total / 2) > 1.5 * Math.sqrt(total);
           var enough = a >= AB_TARGET && b >= AB_TARGET;
-          pane.appendChild(h('p', { class: 'small mb-1', style: 'max-width:none', text: id.toUpperCase() + ': ' + num(a) + ' Sitzungen in A, ' + num(b) + ' in B. ' +
-            (off ? 'Warnung: Die Aufteilung weicht deutlich von 50 zu 50 ab (mehr als 1,5 mal Wurzel aus N). Fehler suchen, nicht auswerten. ' : 'Aufteilung unauffällig. ') +
-            (enough ? 'Geplante Stichprobe erreicht (' + num(AB_TARGET) + ' je Variante); ausgewertet wird erst am festgelegten Ende der Laufzeit.' : 'Noch zu wenig Daten (geplant: ' + num(AB_TARGET) + ' Sitzungen je Variante). Kein Zwischenergebnis ausrufen.') }));
+          var done = Math.round(Math.min(1, Math.min(a, b) / AB_TARGET) * 100);
+          var cStand = statCard('Zwischenstand',
+            w === null ? 'Noch offen' : w === 'gleich' ? 'Gleichstand' : 'Variante ' + w + ' vorn',
+            w === null ? 'Beide Varianten brauchen mindestens ' + AB_MIN + ' Besuche.'
+              : enough ? 'Stichprobe erreicht; ausgewertet wird erst am Ende der Laufzeit.'
+              : 'Noch kein Ergebnis, die geplante Besucherzahl fehlt.');
+          var cSplit = statCard('Aufteilung', num(a) + ' : ' + num(b),
+            off ? 'Warnung: weicht deutlich von 50 : 50 ab. Fehler suchen, nicht auswerten.' : 'Besuche in A und B, unauffällig.');
+          if (off) { cSplit.firstChild.classList.add('border-danger'); }
+          var cData = statCard('Datenmenge', done + ' %', 'Ziel: ' + num(AB_TARGET) + ' Besuche je Variante. Vorher kein Zwischenergebnis ausrufen.');
+          var bar = h('span', { class: 'funnel-fill', 'aria-hidden': 'true' }); bar.style.width = done + '%';
+          var track = h('span', { class: 'funnel-track my-2', 'aria-hidden': 'true' }, [bar]);
+          var dv = cData.querySelector('.stat-val'); dv.parentNode.insertBefore(track, dv.nextSibling);
+          if (Object.keys(tests).length > 1) { abBody.appendChild(h('p', { class: 'fw-semibold mt-4 mb-0', text: 'Test ' + id.toUpperCase() })); }
+          abBody.appendChild(h('div', { class: 'row row-cols-1 row-cols-md-3 g-3 mt-1' }, [cStand, cSplit, cData]));
         });
       }
 
@@ -1174,11 +1187,7 @@
         statCard('Meine Lieblinge', num(d.wishlist_adds), 'Produkte zu Meine Lieblinge hinzugefügt'),
         statCard('Suchen', num(d.searches), 'davon ohne Treffer: ' + num(d.searches_empty) + ' (Suchbegriffe werden nie gespeichert)'),
         // Chat: aus chat_usage und chat_token_usage (nicht aus den Ereignissen), alle Fragen, auch ohne Haken
-        statCard('Chat-Fragen', num(d.chat_questions), 'Fragen an Galo im Zeitraum, auch ohne Haken (gezählt ohne Inhalt)'),
-        statCard('Chat-Kosten', usdText(d.chat_cost_usd) == null ? na() : usdText(d.chat_cost_usd),
-          d.chat_cost_usd == null
-            ? 'Noch keine Token gezählt: Kosten gibt es erst für Fragen, die nach dem Update der Funktion „chat“ gestellt wurden'
-            : 'Schätzung nach Preisliste' + (d.chat_cost_partial ? ', ohne Aufrufe mit unbekanntem Preis' : '') + '; Details im Reiter Chat, maßgeblich ist die Anthropic Console')
+        statCard('Chat-Fragen', num(d.chat_questions), 'Fragen an Galo im Zeitraum, auch ohne Haken (gezählt ohne Inhalt)')
       ]));
       pane.appendChild(h('div', { class: 'row g-4' }, [fcol, scol]));
 
@@ -1297,13 +1306,10 @@
       var d = chatData, t = d.totals || {}, al = d.alarm || {};
       clear(pane);
 
-      // Kopf: Zeitraum, Aktualisieren
+      // Kopf: Zeitraum (neu laden: beim Öffnen des Reiters und beim Ändern des Zeitraums)
       var sel = select('Zeitraum', [[7, 'Letzte 7 Tage'], [30, 'Letzte 30 Tage']], chatDays);
       sel.addEventListener('change', function () { chatDays = parseInt(sel.value, 10) || 30; adminChat(); });
-      var reload = btn('Aktualisieren', 'btn-azulejo');
-      reload.insertBefore(bi('arrow-clockwise'), reload.firstChild);
-      reload.addEventListener('click', adminChat);
-      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-3' }, [h('div', { class: 'stat-select' }, [sel]), reload]));
+      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-3' }, [h('div', { class: 'stat-select' }, [sel])]));
       pane.appendChild(h('p', { class: 'small', text: 'Hier stehen nur Fragen von Besuchern, die im Chat den Haken „anonym speichern“ gesetzt haben, höchstens 30 Tage lang. Namen, E-Mail-Adressen und Ähnliches werden vor dem Speichern automatisch entfernt; der Filter ist aber nicht perfekt, bitte nichts davon weitergeben. Die Kosten sind eine Schätzung (Token mal Preis, in US-Dollar); maßgeblich ist die Anthropic Console.' }));
 
       // Alarm bei ungewöhnlichem Kostenanstieg (Text, nie nur Farbe)
@@ -1630,10 +1636,6 @@
     client.rpc('admin_contact_list').then(function (r) {
       if (r.error) { return setupFail(pane, r.error, 'die Funktion admin_contact_list'); }
       clear(pane);
-      var reload = btn('Aktualisieren', 'btn-azulejo');
-      reload.insertBefore(bi('arrow-clockwise'), reload.firstChild);
-      reload.addEventListener('click', adminContact);
-      pane.appendChild(h('p', { class: 'mb-3' }, [reload]));
       pane.appendChild(h('p', { class: 'small', text: 'Anfragen aus dem Kontaktformular, neueste zuerst, höchstens 200 aus den letzten 90 Tagen (danach werden sie gelöscht). Sie enthalten Namen und E-Mail-Adressen echter Personen: bitte nicht weitergeben. Der Knopf „Antwort vorschlagen“ schickt nur die Nachricht (ohne Name, E-Mail-Adresse, Telefon, Bestellnummer und Ähnliches) zur Erstellung an Anthropic in den USA. Der Filter erkennt Namen im Freitext nicht sicher; Claude schreibt „Guten Tag [Name]“, den Namen trägst du selbst ein. Der Entwurf ist nur ein Vorschlag, gesendet wird nichts.' }));
       var list = r.data || [];
       if (!list.length) { pane.appendChild(h('p', { text: 'Noch keine Anfragen. Schicke über die Seite „Kontakt“ eine Testanfrage mit erfundenen Daten (z. B. max@example.test).' })); return; }
