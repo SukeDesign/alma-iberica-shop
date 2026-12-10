@@ -1066,7 +1066,7 @@
       });
       pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-4' }, [
         h('div', { class: 'stat-select' }, [sel]), wipe,
-        h('a', { class: 'btn btn-outline-dark ms-lg-auto', href: 'docs/datenmodell/datenmodell.html', target: '_blank', rel: 'noopener' }, [
+        h('a', { class: 'btn btn-black ms-lg-auto', href: 'docs/datenmodell/datenmodell.html', target: '_blank', rel: 'noopener' }, [
           h('i', { class: 'bi bi-diagram-3 me-2', 'aria-hidden': 'true' }),
           document.createTextNode('Datenmodell ansehen'),
           h('span', { class: 'visually-hidden', text: ' (öffnet in neuem Tab)' })
