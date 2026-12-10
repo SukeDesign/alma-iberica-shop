@@ -463,6 +463,10 @@ img { max-width: 100%; height: auto; }
   .table-stack td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .35rem 0; }
   .table-stack td::before { content: attr(data-label); font-weight: 600; color: var(--c-ink); }
 }
+/* Protokoll: Zeit, Wer, Was, Datensatz in einer Zeile; nur „Änderung“ bricht um */
+@media (min-width: 576px) {
+  .table-log th:nth-child(-n+4), .table-log td:nth-child(-n+4) { white-space: nowrap; }
+}
 
 /* ---------- Medienpräferenzen ---------- */
 @media (prefers-reduced-motion: reduce) {

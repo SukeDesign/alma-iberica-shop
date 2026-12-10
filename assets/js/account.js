@@ -91,8 +91,8 @@
     });
     return s;
   }
-  function table(caption, heads, rows) {
-    var t = h('table', { class: 'table table-stack align-middle' });
+  function table(caption, heads, rows, cls) {
+    var t = h('table', { class: 'table table-stack align-middle' + (cls ? ' ' + cls : '') });
     t.appendChild(h('caption', { class: 'visually-hidden', text: caption }));
     var tr = h('tr'); heads.forEach(function (x) { tr.appendChild(h('th', { scope: 'col', text: x })); });
     t.appendChild(h('thead', {}, [tr]));
@@ -971,7 +971,7 @@
         return [date(e.at), e.actor_id ? (names[e.actor_id] || 'Konto ' + e.actor_id.slice(0, 8)) : '(gelöschtes Konto)',
           (TABLE_NAME[e.table_name] || e.table_name) + ' ' + (ACTION[e.action] || e.action),
           record(e, names), describe(e, names)];
-      })));
+      }), 'table-log'));
     });
   }
 
