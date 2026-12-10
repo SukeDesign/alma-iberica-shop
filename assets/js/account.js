@@ -1273,8 +1273,8 @@
       var jump = btn('Zur Tabelle „Galo-Wissen“ springen', 'btn-azulejo');
       jump.addEventListener('click', goWissen);
       pane.appendChild(h('div', { class: 'buy-box buy-box-grey mb-4' }, [
-        h('h3', { class: 'h5 mb-2', text: 'So wird Galo besser' }),
-        h('ol', { class: 'mb-0' }, [
+        h('h3', { class: 'h5 mb-3', text: 'So wird Galo besser' }),
+        h('ol', { class: 'steps-row' }, [
           h('li', { text: 'Unten den Filter „Galo wusste es nicht“ wählen: Das sind Fragen, die Galo nicht beantworten konnte.' }),
           h('li', { text: 'Bei einer Frage „Wissen dazu anlegen“ drücken. Die Seite springt zur Tabelle „Galo-Wissen“ ganz unten.' }),
           h('li', { text: 'Dort in der letzten Zeile den Fakt in eigenen Worten eintragen (nur Belegtes) und auf „Anlegen“ drücken. Galo kennt ihn nach höchstens 1 Minute.' }),
@@ -1374,15 +1374,11 @@
 
       box.appendChild(h('h3', { class: 'h4 mb-2', id: 'kw-h', text: 'Galo-Wissen (Tabelle)' }));
       box.appendChild(h('p', { text: 'Hier pflegst du, was Galo weiß. Jede Zeile ist ein kurzer Fakt. Galo kennt eine Änderung nach höchstens 1 Minute; sie steht im Reiter „Protokoll“.' }));
-      box.appendChild(h('div', { class: 'buy-box buy-box-grey mb-3' }, [
-        h('h4', { class: 'h6 mb-2', text: 'Bitte beachten' }),
-        h('ul', { class: 'mb-0 small' }, [
-          h('li', { text: 'Galo darf nur wissen, was auch auf der Website steht: keine Kundendaten, keine Bestellungen, keine Interna wie Einkaufspreise, Margen oder Schlüssel.' }),
-          h('li', { text: 'Produkte, Preise und Bestand nicht eintragen: Die liest Galo bei jeder Frage frisch aus der Datenbank.' }),
-          h('li', { text: 'Versand- und Gutscheinwerte (frei ab 69 €, Versandkosten, Kühlaufschlag, Brief, Gutschein 15 bis 500 €) müssen gleich bleiben wie in build.py (BRAND) und in der Bestellfunktion place_order. Ändert sich ein Wert, ändere ihn an allen Stellen.' }),
-          h('li', { text: 'Nur Belegtes eintragen, in eigenen Worten. Keine echten personenbezogenen Daten. Texte, die wie ein Schlüssel oder Passwort aussehen, lehnt die Datenbank ab.' }),
-          h('li', { text: 'Eine Änderung zur Zeit: Danach dieselbe Frage und die Testfragen (Liste in implementierungsplan-chatbot.md, Abschnitt 12) im Shop-Chat stellen.' }),
-          h('li', { text: 'Bereiche: „Über Galo“ (was er über sich erzählen darf), „Über den Shop“ (Versand, Zahlung, Abholung, Kontakt, Gutschein), „Ton und Länge“ (ohne aktive Zeile gilt der eingebaute Standard: kurz, locker, duzen). Die festen Regeln (Wahrheit, Sicherheit, Marker, Sprache, reiner Text) stehen im Code und gehen immer vor.' })
+      // Die Regeln stehen als Dialog (#kw-rules-modal in account.html); Bootstrap öffnet ihn und setzt den Fokus danach zurück
+      box.appendChild(h('p', { class: 'mb-3' }, [
+        h('button', { type: 'button', class: 'btn btn-outline-dark', 'data-bs-toggle': 'modal', 'data-bs-target': '#kw-rules-modal' }, [
+          h('i', { class: 'bi bi-info-circle me-2', 'aria-hidden': 'true' }),
+          document.createTextNode('Regeln ansehen')
         ])
       ]));
 

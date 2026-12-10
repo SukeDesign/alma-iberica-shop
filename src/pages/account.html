@@ -122,4 +122,27 @@
       </div>
     </div>
   </div>
+
+  <!-- Regeln zum Pflegen von „Galo-Wissen“ (Reiter Chat): nur auf Knopfdruck, damit sie die Tabelle nicht verdrängen. Feste Texte, keine Daten. -->
+  <div class="modal fade" id="kw-rules-modal" tabindex="-1" aria-labelledby="kw-rules-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h4" id="kw-rules-title">Regeln für Galo-Wissen</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="mb-0">
+            <li>Galo darf nur wissen, was auch auf der Website steht: keine Kundendaten, keine Bestellungen, keine Interna wie Einkaufspreise, Margen oder Schlüssel.</li>
+            <li>Produkte, Preise und Bestand nicht eintragen: Die liest Galo bei jeder Frage frisch aus der Datenbank.</li>
+            <li>Versand- und Gutscheinwerte (frei ab 69 €, Versandkosten, Kühlaufschlag, Brief, Gutschein 15 bis 500 €) müssen gleich bleiben wie in build.py (BRAND) und in der Bestellfunktion place_order. Ändert sich ein Wert, ändere ihn an allen Stellen.</li>
+            <li>Nur Belegtes eintragen, in eigenen Worten. Keine echten personenbezogenen Daten. Texte, die wie ein Schlüssel oder Passwort aussehen, lehnt die Datenbank ab.</li>
+            <li>Eine Änderung zur Zeit: Danach dieselbe Frage und die Testfragen (Liste in implementierungsplan-chatbot.md, Abschnitt 12) im Shop-Chat stellen.</li>
+            <li>Bereiche: „Über Galo“ (was er über sich erzählen darf), „Über den Shop“ (Versand, Zahlung, Abholung, Kontakt, Gutschein), „Ton und Länge“ (ohne aktive Zeile gilt der eingebaute Standard: kurz, locker, duzen). Die festen Regeln (Wahrheit, Sicherheit, Marker, Sprache, reiner Text) stehen im Code und gehen immer vor.</li>
+          </ul>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Schließen</button></div>
+      </div>
+    </div>
+  </div>
 </main>

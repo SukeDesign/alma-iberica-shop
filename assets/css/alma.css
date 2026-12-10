@@ -534,6 +534,12 @@ img { max-width: 100%; height: auto; }
 .stat-card .stat-val { font-size: 1.75rem; font-weight: 700; line-height: 1.2; color: var(--c-ink); }
 .stat-card .stat-sub { font-size: .875rem; color: var(--c-ink); opacity: .8; }
 .stat-select .form-select { min-height: 44px; }
+/* Verwaltung (Statistik, Chat): Hinweistexte über die volle Breite statt der globalen Zeilenlänge von 65ch */
+#pane-stats p, #pane-chat p, .modal-body p, .modal-body li { max-width: none; }
+/* „So wird Galo besser“: nummerierte Schritte nebeneinander (ab ca. 900 px 4 Spalten, sonst 2 bzw. 1); echte <ol> bleibt für Bildschirmleser erhalten */
+.steps-row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; counter-reset: step; }
+.steps-row li { counter-increment: step; max-width: none; background: var(--c-white); border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: .9rem 1rem; }
+.steps-row li::before { content: counter(step); display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-bottom: .5rem; border-radius: 50%; background: var(--c-vinho); color: var(--c-white); font-weight: 700; }
 .funnel-row { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr minmax(7rem, auto); align-items: center; gap: .75rem; margin-bottom: .5rem; }
 .funnel-track { display: block; height: 14px; background: var(--c-white); border-radius: 7px; overflow: hidden; }
 .funnel-fill { display: block; height: 100%; background: var(--c-vinho); border-radius: 7px; }
@@ -571,6 +577,17 @@ img { max-width: 100%; height: auto; }
 .kw-table .form-check-label { padding-top: .1rem; }
 .kw-off > td { background: var(--surface); }
 .kw-new > td { border-top: 2px solid var(--c-ink); }
+/* Große Bildschirme (ab 1200 px): feste Spaltenbreiten, die schmalen Spalten bleiben schmal, der ganze Rest geht an die Textspalte */
+@media (min-width: 1200px) {
+  .kw-table { table-layout: fixed; }
+  .kw-table th:nth-child(1) { width: 7rem; }
+  .kw-table th:nth-child(2) { width: 10rem; }
+  .kw-table th:nth-child(4) { width: 8rem; }
+  .kw-table th:nth-child(5) { width: 6.5rem; }
+  .kw-table th:nth-child(6) { width: 15rem; }
+  .kw-table td:nth-child(3) { min-width: 0; }
+  .kw-table td { overflow-wrap: anywhere; }
+}
 @media (max-width: 575.98px) {
   .kw-table td { flex-direction: column; align-items: stretch; gap: .25rem; }
   .kw-table td:nth-child(3) { min-width: 0; }
