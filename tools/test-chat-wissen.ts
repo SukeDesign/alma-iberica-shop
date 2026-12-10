@@ -69,7 +69,7 @@ check('Leere Bausteine werden übersprungen', () => {
 
 console.log('Feste Regeln (REGELN)');
 check('Marker-Regeln bleiben im Code', () => {
-  for (const m of ['[[sprache:', '[[thema:', '[[produkt:', '[[unbekannt]]']) assert.ok(REGELN.includes(m), m);
+  for (const m of ['[[sprache:', '[[thema:', '[[produkt:', '[[unbekannt]]', '[[kontakt]]']) assert.ok(REGELN.includes(m), m);
 });
 check('Sicherheitsregeln bleiben im Code, Produktliste ist Daten', () => {
   assert.ok(REGELN.includes('SICHERHEIT'));

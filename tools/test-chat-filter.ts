@@ -78,6 +78,12 @@ check('unbekannt', () => {
   assert.equal(p.unknown, true);
   assert.equal(p.text, 'Einhorn-Käse? Weiß ich nicht.');
 });
+check('kontakt: Marker wird gelesen und aus dem Text entfernt', () => {
+  const p = parseMarkers('Das weiß ich nicht. [[sprache:de]] [[thema:shop]] [[unbekannt]] [[kontakt]]');
+  assert.equal(p.contact, true);
+  assert.equal(p.text, 'Das weiß ich nicht.');
+  assert.equal(parseMarkers('Servus [[sprache:de]]').contact, false);
+});
 check('ungültige Werte werden ignoriert', () => {
   const p = parseMarkers('Hi [[thema:hacken]] [[sprache:klingonisch]] [[produkt:../../etc]] [[produkt:OK_ID]]');
   assert.equal(p.topic, 'andere');

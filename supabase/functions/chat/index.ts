@@ -11,7 +11,7 @@
 //   5. putzt die Antwort (Marker raus, Produkt-IDs gegen die Datenbank prüfen, reiner Text),
 //   6. speichert die Frage NUR, wenn der Besucher den Haken gesetzt hat (log = true), und erst
 //      nach dem Wegfiltern von Persönlichem (filter.ts), mit Modell, Tokens und Auffällig-Marke.
-// Antwort: { answer, lang, products: [{ id, name, price_cents, url }] }   Fehler: { error: 'kurzer_code' }
+// Antwort: { answer, lang, products: [{ id, name, price_cents, url }], contact: true|false }   Fehler: { error: 'kurzer_code' }
 //
 // Zwei Schlüssel, zwei Rechte (Tag 54, Folie 7, "Least Privilege"):
 //   * LESEN von Produkten, Kategorien und Regionen mit dem PUBLISHABLE KEY (wie ein Besucher: die Regeln der
@@ -361,7 +361,7 @@ Deno.serve(async (req) => {
   let parsed: Parsed;
   if (result.stop === 'refusal') {
     // Das Modell hat aus Sicherheitsgründen abgelehnt (bei Haiku 5.5 ohne Ersatzmodell): freundlich antworten
-    parsed = { text: REFUSAL_TEXT, productIds: [], unknown: true, topic: 'andere', lang: 'de' };
+    parsed = { text: REFUSAL_TEXT, productIds: [], unknown: true, contact: false, topic: 'andere', lang: 'de' };
   } else {
     if (!result.text) return reply(req, 502, { error: 'ki' });
     parsed = parseMarkers(result.text);
@@ -407,5 +407,6 @@ Deno.serve(async (req) => {
     }
   }
 
-  return reply(req, 200, { answer, lang: parsed.lang, products });
+  // Kontaktlink: nur ein Ja/Nein von Claude, die Adresse (contact.html) steht fest in der Seite
+  return reply(req, 200, { answer, lang: parsed.lang, products, contact: parsed.contact });
 });

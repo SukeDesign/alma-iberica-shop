@@ -83,7 +83,8 @@
       .slice(-MAX_STORED)
       .map(function (e) {
         return { who: e.who, text: e.text.slice(0, 1500), lang: LANGS.indexOf(e.lang) >= 0 ? e.lang : '', failed: !!e.failed,
-                 items: Array.isArray(e.items) ? e.items.filter(validProduct).slice(0, 3).map(cleanItem) : [] };
+                 items: Array.isArray(e.items) ? e.items.filter(validProduct).slice(0, 3).map(cleanItem) : [],
+                 contact: e.who === 'bot' && e.contact === true };
       });
   })();
   function saveTranscript() { transcript = transcript.slice(-MAX_STORED); sSet('session', LOG_KEY, JSON.stringify(transcript)); }
@@ -175,6 +176,19 @@
     scrollDown();
   }
 
+  /* Link zur Kontaktseite: die Adresse ist fest (nichts aus der Antwort); Claude liefert nur das Ja/Nein */
+  function appendContact(d) {
+    var ul = document.createElement('ul'), li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span');
+    ul.className = 'galo-products';
+    ul.setAttribute('aria-label', 'Kontakt');
+    ul.setAttribute('lang', 'de');
+    a.href = 'contact.html';
+    n.textContent = 'Zum Kontaktformular';
+    a.appendChild(n); li.appendChild(a); ul.appendChild(li);
+    d.appendChild(ul);
+    scrollDown();
+  }
+
   /* Tippmaschine + klapperender Schnabel (nur kurz, vom Besucher ausgelöst; bei reduzierter Bewegung sofort fertig) */
   function typeOut(vis, text, done) {
     if (reduced() || text.length < 3) { vis.textContent = text; scrollDown(); done(); return; }
@@ -193,6 +207,7 @@
       var d = addMsg(e.who, e.text, e.lang);
       if (d._vis) { d._vis.textContent = e.text; }
       if (e.who === 'bot' && e.items.length) { appendProducts(d, e.items); }
+      if (e.who === 'bot' && e.contact) { appendContact(d); }
     });
   }
 
@@ -230,11 +245,12 @@
   function showAnswer(q, j) {
     var lang = LANGS.indexOf(j.lang) >= 0 ? j.lang : '';
     var items = (Array.isArray(j.products) ? j.products : []).filter(validProduct).slice(0, 3).map(cleanItem);
+    var contact = j.contact === true;
     var text = j.answer.trim();
-    transcript.push({ who: 'user', text: q, lang: '', failed: false, items: [] }, { who: 'bot', text: text, lang: lang, failed: false, items: items });
+    transcript.push({ who: 'user', text: q, lang: '', failed: false, items: [] }, { who: 'bot', text: text, lang: lang, failed: false, items: items, contact: contact });
     saveTranscript();
     var d = addMsg('bot', text, lang);
-    typeOut(d._vis, text, function () { appendProducts(d, items); finish(); });
+    typeOut(d._vis, text, function () { appendProducts(d, items); if (contact) { appendContact(d); } finish(); });
   }
 
   function showError(q, code) {
