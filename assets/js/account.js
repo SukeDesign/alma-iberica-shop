@@ -1109,7 +1109,9 @@
         // Chat: aus chat_usage und chat_token_usage (nicht aus den Ereignissen), alle Fragen, auch ohne Haken
         statCard('Chat-Fragen', num(d.chat_questions), 'Fragen an Galo im Zeitraum, auch ohne Haken (gezählt ohne Inhalt)'),
         statCard('Chat-Kosten', usdText(d.chat_cost_usd) == null ? na() : usdText(d.chat_cost_usd),
-          'Schätzung nach Preisliste' + (d.chat_cost_partial ? ', ohne Aufrufe mit unbekanntem Preis' : '') + '; Details im Reiter Chat, maßgeblich ist die Anthropic Console')
+          d.chat_cost_usd == null
+            ? 'Noch keine Token gezählt: Kosten gibt es erst für Fragen, die nach dem Update der Funktion „chat“ gestellt wurden'
+            : 'Schätzung nach Preisliste' + (d.chat_cost_partial ? ', ohne Aufrufe mit unbekanntem Preis' : '') + '; Details im Reiter Chat, maßgeblich ist die Anthropic Console')
       ]));
       pane.appendChild(h('div', { class: 'row g-4' }, [fcol, scol]));
 
@@ -1268,7 +1270,9 @@
         statCard('Gespräche', num(t.conversations), 'mit Haken gespeichert: ' + num(t.stored) + (t.stored === 1 ? ' Frage' : ' Fragen')),
         statCard('Galo wusste es nicht', num(t.unanswered), share == null ? 'noch keine gespeicherten Fragen' : 'Anteil an den gespeicherten Fragen: ' + share.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'),
         statCard('Auffällige Fragen', num(t.suspicious), 'sehen nach einem Austricksversuch aus (nur markiert, nicht geblockt)'),
-        statCard('Chat-Kosten', t.cost_usd == null ? na() : usdText(t.cost_usd), 'alle Fragen, auch ohne Haken' + (t.cost_partial ? '; ohne Aufrufe mit unbekanntem Preis' : '')),
+        statCard('Chat-Kosten', t.cost_usd == null ? na() : usdText(t.cost_usd), t.cost_usd == null
+          ? 'Noch keine Token gezählt: Kosten gibt es erst für Fragen nach dem Update der Funktion „chat“'
+          : 'alle Fragen, auch ohne Haken' + (t.cost_partial ? '; ohne Aufrufe mit unbekanntem Preis' : '')),
         statCard('Kosten heute', al.today_cost == null ? na() : usdText(al.today_cost), al.avg_cost == null ? 'noch kein Vergleich mit Vortagen' : 'Schnitt der Vortage: ' + usdText(al.avg_cost)),
         statCard('Ø Kosten je Frage', perAsk == null ? na() : usdText(perAsk), 'Kosten geteilt durch die Anfragen an Claude (' + num(t.api_calls) + ')'),
         statCard('Fehler und Ablehnungen', num((t.errors || 0) + (t.refusals || 0)), num(t.errors) + ' Fehler, ' + num(t.refusals) + ' abgelehnt (Claude hat nicht geantwortet)')
