@@ -220,6 +220,17 @@
   .galo-chat { --galo-bubble-h: 200px; --galo-w: 64px; }
 }
 
+/* Nur Desktop (ab 992 px Breite und 701 px Höhe): Die Sprechblase wächst mit dem Text nach oben
+   (mindestens die normale Höhe, höchstens 70 % des Fensters bzw. 520 px), danach scrollt der Verlauf.
+   Kleinere Geräte behalten die feste Höhe von oben. */
+@media (min-width: 992px) and (min-height: 701px) {
+  .galo-chat .galo-bubble {
+    height: auto;
+    min-height: var(--galo-bubble-h);
+    max-height: min(70vh, 520px);
+  }
+}
+
 /* Keine Bewegung, wenn das Betriebssystem es wünscht (Galo sieht dann einfach nur gemütlich aus) */
 @media (prefers-reduced-motion: reduce) {
   .galo-chat * { animation: none !important; transition: none !important; }
