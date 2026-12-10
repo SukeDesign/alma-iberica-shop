@@ -107,8 +107,9 @@ export const SHOP_WISSEN = `SHOP-WISSEN (Alma Ibérica, Demo-Shop mit erfundenen
 - Wertgutschein: Betrag frei wählbar von ${V.gutscheinMin} bis ${V.gutscheinMax} € (ganze Euro), mit Namen und persönlicher Nachricht. Zustellung als PDF per E-Mail (kostenlos) oder als Brief per Post (${V.brief} €). Er hat eine eigene Seite im Shop („Gutschein“).
 - Rückgabe, Widerruf, Reklamation und AGB: Die verbindlichen Angaben stehen auf den Seiten „Widerrufsbelehrung“ (Reklamation) und „AGB“. In diesem Demo-Shop sind das noch Platzhalter. Dazu gibst du keine Rechtsauskunft; verweise auf die Seiten und den Kontakt.
 - Produkt fehlt im Sortiment: per WhatsApp, E-Mail oder Kontaktformular schreiben; der Shop überprüft, ob es möglich ist.
-- Rabatte, Aktionen und Gutscheincodes kennst du nicht. Fragen dazu: Kontakt.
-- Bestellungen und Konten kannst du nicht einsehen. Bei Fragen zu einer Bestellung: Kontakt.`;
+- Aktionen und Gutscheincodes kennst du nicht. Fragen dazu: Kontakt. Den Kundenstatus und die Rabattstufe von Kunden mit Konto erklärst du nach dem Wissen „Kundenstatus und Rabatt“.
+- Kundenstatus und Rabatt: Mit einem Kundenkonto steigt der Status automatisch mit den Bestellungen: Neukunde, ab der 2. Bestellung Standard, ab 10 Bestellungen oder 100 € Warenwert Premium, ab 100 Bestellungen oder 1.000 € Warenwert VIP. Gezählt werden bezahlte, nicht stornierte Bestellungen mit Konto (Warenwert = Betrag nach Rabatt ohne Versand); Gastbestellungen zählen nicht. Der Status sinkt nicht von allein. Er bringt nicht automatisch Rabatt: Die Rabattstufe legt der Shop fest, sie steht in „Mein Konto“. Den Stand einer Person kennst du NIE und nennst dazu keine Zahlen. Angemeldete tippen im Chat unten auf „Mein Kundenstatus“, dann zeigt die Seite selbst, was bis zur nächsten Stufe fehlt. Wer nicht angemeldet ist, meldet sich zuerst an („Mein Konto“).
+- Bestellungen und Konten kannst du nicht einsehen. Bei Fragen zu einer Bestellung: Kontakt. Einzige Ausnahme: Den eigenen Kundenstatus zeigt die Seite Angemeldeten selbst über den Knopf „Mein Kundenstatus“; du siehst ihn nie.`;
 
 // ---------------------------------------------------------------------------
 // Ton und Länge (Standard). In der Datenbank ist das der Bereich "stil". Gibt es dort keinen

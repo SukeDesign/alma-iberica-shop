@@ -14,6 +14,8 @@
 --      chat_cost_usd               anon = false, authenticated = false (nur intern, von admin_chat/admin_stats)
 --      chat_period_totals          anon = false, authenticated = false (nur intern)
 --      chat_knowledge_guard        anon = false, authenticated = false (Trigger-Funktion)
+--      my_status_progress          anon = false, authenticated = true (eigener Kundenstatus im Chat; ohne Parameter,
+--                                  nimmt auth.uid(); service_role ist hier egal)
 select p.proname as funktion,
        has_function_privilege('anon', p.oid, 'execute')          as anon,
        has_function_privilege('authenticated', p.oid, 'execute') as authenticated,
@@ -22,7 +24,7 @@ select p.proname as funktion,
   join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public'
    and p.proname in ('admin_chat', 'admin_stats', 'chat_usage_add', 'chat_budget_take',
-                     'chat_cost_usd', 'chat_period_totals', 'chat_knowledge_guard')
+                     'chat_cost_usd', 'chat_period_totals', 'chat_knowledge_guard', 'my_status_progress')
  order by p.proname;
 
 -- 2. Wer darf welche Chat-Tabelle lesen oder ändern?

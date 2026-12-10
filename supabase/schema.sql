@@ -444,6 +444,44 @@ create trigger bundle_items_check
   before insert or update on public.bundle_items
   for each row execute function public.check_bundle_item();
 
+-- Kontaktformular (datenmodell.md 4.20): Jede Anfrage steht zusätzlich zur E-Mail hier.
+-- Eingetragen nur von der Edge Function "send_contact" (service_role, nur insert), nie vom
+-- Browser. Enthält Name und E-Mail der Person: echte personenbezogene Daten, deshalb
+-- Löschen nach 90 Tagen (Abschnitt 10) und Lesen nur im Supabase Dashboard
+-- (kein grant und keine Regel für anon/authenticated).
+-- Nie: IP-Adresse, User-Agent, Konto-ID.
+create table if not exists public.contact_messages (
+  id         bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  name       text not null check (char_length(name) between 1 and 100),
+  email      text not null check (char_length(email) between 3 and 200),
+  message    text not null check (char_length(message) between 1 and 3000),
+  mail_sent  boolean not null
+);
+create index if not exists contact_messages_created_at on public.contact_messages (created_at);
+
+-- Speicherbremse (wie bei events und chat_messages): über 20 MB nimmt die Tabelle nichts mehr an.
+-- Die E-Mail geht trotzdem raus (die Funktion ignoriert das).
+create or replace function public.contact_messages_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if pg_catalog.pg_total_relation_size('public.contact_messages'::regclass) > 20 * 1024 * 1024 then
+    return null;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.contact_messages_guard() from public, anon, authenticated;
+
+drop trigger if exists contact_messages_guard on public.contact_messages;
+create trigger contact_messages_guard before insert on public.contact_messages
+  for each row execute function public.contact_messages_guard();
+
 -- ---------------------------------------------------------------------
 -- 2. Hilfsfunktion: ist der angemeldete Nutzer Admin?
 --    security definer: liest profiles ohne selbst von RLS blockiert zu werden.
@@ -663,6 +701,92 @@ end;
 $$;
 
 revoke all on function public.refresh_customer_status(uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 4b3. Eigener Stand zum Kundenstatus: my_status_progress (datenmodell.md 4.7, Chatbot Galo)
+--      "Was fehlt mir bis Premium?" Nur LESEN, nur der EIGENE Stand: kein Parameter, die Funktion
+--      nimmt auth.uid(). Ohne Anmeldung Fehler 42501. Nur Rolle 'kunde' bekommt eine Zeile
+--      (Mitarbeiter, Admins und Konten ohne Profil: keine Zeile).
+--      Aufruf nur aus dem Browser des Kunden (/rest/v1/rpc/my_status_progress), nie über die Funktion chat:
+--      Die Zahlen gehen nicht an Anthropic. Rechenregel wie refresh_customer_status (4b2).
+-- ---------------------------------------------------------------------
+
+create or replace function public.my_status_progress()
+returns table (
+  status_now            text,
+  discount_percent      integer,
+  orders_counted        integer,
+  revenue_cents         bigint,
+  status_next           text,
+  orders_missing        integer,
+  revenue_missing_cents bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  -- Schwellen: MÜSSEN zu refresh_customer_status (4b2) und datenmodell.md 4.7 passen
+  c_standard_orders constant integer := 2;
+  c_premium_orders  constant integer := 10;
+  c_premium_cents   constant bigint  := 10000;
+  c_vip_orders      constant integer := 100;
+  c_vip_cents       constant bigint  := 100000;
+
+  v_uid     uuid := auth.uid();
+  v_role    text;
+  v_status  text;
+  v_percent integer;
+  v_orders  integer;
+  v_cents   bigint;
+  v_next    text;
+  v_miss_o  integer;
+  v_miss_c  bigint;
+begin
+  if v_uid is null then
+    raise exception 'Nicht angemeldet' using errcode = '42501';
+  end if;
+
+  select pr.role, pr.customer_status, d.percent
+    into v_role, v_status, v_percent
+    from public.profiles pr
+    left join public.discounts d on d.id = pr.discount_id
+   where pr.id = v_uid;
+  if not found or v_role <> 'kunde' then
+    return;   -- kein Kundenkonto: keine Zeile
+  end if;
+
+  select count(*)::integer, coalesce(sum(o.subtotal_cents - o.discount_cents), 0)::bigint
+    into v_orders, v_cents
+    from public.orders o
+   where o.customer_id = v_uid and o.status <> 'storniert'
+     and o.payment_status in ('bezahlt', 'ohne_zahlung');   -- gleiche Zählregel wie 4b2
+
+  if v_status = 'neu' then
+    v_next := 'standard';
+    v_miss_o := greatest(0, c_standard_orders - v_orders);
+    v_miss_c := null;                        -- bei Standard zählt nur die Bestellzahl
+  elsif v_status = 'standard' then
+    v_next := 'premium';
+    v_miss_o := greatest(0, c_premium_orders - v_orders);
+    v_miss_c := greatest(0, c_premium_cents - v_cents);
+  elsif v_status = 'premium' then
+    v_next := 'vip';
+    v_miss_o := greatest(0, c_vip_orders - v_orders);
+    v_miss_c := greatest(0, c_vip_cents - v_cents);
+  else
+    v_next := null;                          -- vip: höchste Stufe
+    v_miss_o := null;
+    v_miss_c := null;
+  end if;
+
+  return query select v_status, v_percent, v_orders, v_cents, v_next, v_miss_o, v_miss_c;
+end;
+$$;
+
+revoke all on function public.my_status_progress() from public, anon;
+grant execute on function public.my_status_progress() to authenticated;
 
 -- ---------------------------------------------------------------------
 -- 4c. Bestellung aufgeben (auch als Gast): place_order
@@ -2140,7 +2264,7 @@ revoke all on public.categories, public.regions, public.products, public.bundle_
               public.order_items, public.discounts, public.reviews,
               public.staff_permissions, public.audit_log, public.events,
               public.chat_messages, public.chat_usage, public.chat_token_usage,
-              public.chat_knowledge
+              public.chat_knowledge, public.contact_messages
   from anon, authenticated;
 
 -- Besucher: nur Katalog lesen (welche Zeilen, regelt RLS)
@@ -2190,6 +2314,9 @@ grant update (checkout_session_id) on public.orders to service_role;
 grant select on public.categories, public.regions to service_role;
 grant select on public.chat_knowledge to service_role;
 grant insert on public.chat_messages to service_role;
+-- Edge Function "send_contact" (service_role): Anfrage eintragen, sonst nichts (kein select,
+-- kein update). Sonst: permission denied for table contact_messages.
+grant insert on public.contact_messages to service_role;
 -- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
 -- admin_set_staff, das Protokoll schreiben nur Trigger.
 
@@ -2256,6 +2383,8 @@ alter table public.events         enable row level security;
 alter table public.chat_messages  enable row level security;
 alter table public.chat_usage     enable row level security;
 alter table public.chat_token_usage enable row level security;
+-- Kontaktanfragen: RLS an und BEWUSST keine Regel für anon/authenticated (nur Dashboard und service_role).
+alter table public.contact_messages enable row level security;
 -- chat_knowledge: nur der Admin hat eine Regel (weiter unten), sonst niemand.
 alter table public.chat_knowledge enable row level security;
 
@@ -2441,6 +2570,21 @@ select cron.schedule(
   $$delete from public.chat_messages where created_at < now() - interval '30 days';
     delete from public.chat_usage where day < (now() at time zone 'Europe/Berlin')::date - 30;
     delete from public.chat_token_usage where day < (now() at time zone 'Europe/Berlin')::date - 30$$
+);
+
+-- ---------------------------------------------------------------------
+-- 10. Aufräum-Job Kontaktformular: Anfragen nach 90 Tagen löschen (datenmodell.md 4.20)
+--     Enthält Name und E-Mail, darum nicht länger als nötig. Läuft täglich um 03:25 Uhr (UTC).
+--     Die Frist (90 Tage) ist eine Annahme und gehört vor dem Livegang mit der Datenschutz-
+--     erklärung abgestimmt (privacy.html, Abschnitt Kontaktformular).
+--     Prüfen: select jobname, schedule, command from cron.job;
+-- ---------------------------------------------------------------------
+
+select cron.unschedule(jobid) from cron.job where jobname = 'contact_cleanup';
+select cron.schedule(
+  'contact_cleanup',
+  '25 3 * * *',
+  $$delete from public.contact_messages where created_at < now() - interval '90 days'$$
 );
 
 -- Supabase soll die neuen Funktionen und Tabellen sofort kennen (sonst meldet die Verwaltung

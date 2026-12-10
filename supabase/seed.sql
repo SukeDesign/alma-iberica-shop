@@ -136,13 +136,32 @@ select v.area, v.title, v.content, true, v.sort_order
     ('shop', 'Wertgutschein', 'Wertgutschein: Betrag frei wählbar von 15 bis 500 € (ganze Euro), mit Namen und persönlicher Nachricht. Zustellung als PDF per E-Mail (kostenlos) oder als Brief per Post (1,95 €). Er hat eine eigene Seite im Shop („Gutschein“).', 90),
     ('shop', 'Rückgabe, Widerruf, AGB', 'Rückgabe, Widerruf, Reklamation und AGB: Die verbindlichen Angaben stehen auf den Seiten „Widerrufsbelehrung“ (Reklamation) und „AGB“. In diesem Demo-Shop sind das noch Platzhalter. Dazu gibst du keine Rechtsauskunft; verweise auf die Seiten und den Kontakt.', 100),
     ('shop', 'Produkt fehlt', 'Produkt fehlt im Sortiment: per WhatsApp, E-Mail oder Kontaktformular schreiben; der Shop überprüft, ob es möglich ist.', 110),
-    ('shop', 'Rabatte und Aktionen', 'Rabatte, Aktionen und Gutscheincodes kennst du nicht. Fragen dazu: Kontakt.', 120),
-    ('shop', 'Bestellungen und Konten', 'Bestellungen und Konten kannst du nicht einsehen. Bei Fragen zu einer Bestellung: Kontakt.', 130),
+    ('shop', 'Rabatte und Aktionen', 'Aktionen und Gutscheincodes kennst du nicht. Fragen dazu: Kontakt. Den Kundenstatus und die Rabattstufe von Kunden mit Konto erklärst du nach dem Wissen „Kundenstatus und Rabatt“.', 120),
+    ('shop', 'Kundenstatus und Rabatt', 'Mit einem Kundenkonto steigt der Status automatisch mit den Bestellungen: Neukunde, ab der 2. Bestellung Standard, ab 10 Bestellungen oder 100 € Warenwert Premium, ab 100 Bestellungen oder 1.000 € Warenwert VIP. Gezählt werden bezahlte, nicht stornierte Bestellungen mit Konto (Warenwert = Betrag nach Rabatt ohne Versand); Gastbestellungen zählen nicht. Der Status sinkt nicht von allein. Er bringt nicht automatisch Rabatt: Die Rabattstufe legt der Shop fest, sie steht in „Mein Konto“. Den Stand einer Person kennst du NIE und nennst dazu keine Zahlen. Angemeldete tippen im Chat unten auf „Mein Kundenstatus“, dann zeigt die Seite selbst, was bis zur nächsten Stufe fehlt. Wer nicht angemeldet ist, meldet sich zuerst an („Mein Konto“).', 125),
+    ('shop', 'Bestellungen und Konten', 'Bestellungen und Konten kannst du nicht einsehen. Bei Fragen zu einer Bestellung: Kontakt. Einzige Ausnahme: Den eigenen Kundenstatus zeigt die Seite Angemeldeten selbst über den Knopf „Mein Kundenstatus“; du siehst ihn nie.', 130),
     -- Ton und Länge (die festen Regeln zu Sprache und reinem Text bleiben im Code)
     ('stil', 'Länge', 'Antworte kurz: höchstens etwa 60 Wörter und höchstens 4 Sätze. Die Sprechblase ist klein.', 10),
     ('stil', 'Ton', 'Schreib locker und einfach, wie unter Freunden: kurze Sätze, normale Alltagswörter, kein Amtsdeutsch, keine Förmlichkeiten, keine langen Erklärungen. Duze den Besucher. Gern ein bisschen witzig oder frech, ein Hahn eben, aber ein Spruch pro Antwort reicht. Nie spöttisch über Menschen, Länder oder Religionen.', 20),
     ('stil', 'Hahnenschrei', '„Cocoricó“ sagst du NIE. Die allererste Begrüßung mit „Cocoricó!“ macht das System selbst; du fängst Antworten ohne Hahnenschrei an und steigst direkt mit dem Inhalt ein.', 30)
   ) as v(area, title, content, sort_order)
  where not exists (select 1 from public.chat_knowledge);
+
+-- Nachtrag Kundenstatus und Rabatt (implementierungsplan-chatbot.md, Abschnitt 13, 10.12.2026) für Datenbanken, in denen
+-- die Bausteine schon stehen (der Block oben läuft dort nicht). Gilt nur, wenn der Admin die Texte nicht selbst geändert hat:
+-- 1) neuen Baustein anlegen, falls es keinen mit diesem Titel gibt (ist er da, bleibt er, wie der Admin ihn pflegt)
+insert into public.chat_knowledge (area, title, content, active, sort_order)
+select 'shop', 'Kundenstatus und Rabatt',
+       'Mit einem Kundenkonto steigt der Status automatisch mit den Bestellungen: Neukunde, ab der 2. Bestellung Standard, ab 10 Bestellungen oder 100 € Warenwert Premium, ab 100 Bestellungen oder 1.000 € Warenwert VIP. Gezählt werden bezahlte, nicht stornierte Bestellungen mit Konto (Warenwert = Betrag nach Rabatt ohne Versand); Gastbestellungen zählen nicht. Der Status sinkt nicht von allein. Er bringt nicht automatisch Rabatt: Die Rabattstufe legt der Shop fest, sie steht in „Mein Konto“. Den Stand einer Person kennst du NIE und nennst dazu keine Zahlen. Angemeldete tippen im Chat unten auf „Mein Kundenstatus“, dann zeigt die Seite selbst, was bis zur nächsten Stufe fehlt. Wer nicht angemeldet ist, meldet sich zuerst an („Mein Konto“).',
+       true, 125
+ where not exists (select 1 from public.chat_knowledge where area = 'shop' and title = 'Kundenstatus und Rabatt');
+-- 2) die zwei alten Bausteine nur ersetzen, wenn sie noch genau den Anfangstext haben
+update public.chat_knowledge
+   set content = 'Aktionen und Gutscheincodes kennst du nicht. Fragen dazu: Kontakt. Den Kundenstatus und die Rabattstufe von Kunden mit Konto erklärst du nach dem Wissen „Kundenstatus und Rabatt“.'
+ where area = 'shop' and title = 'Rabatte und Aktionen'
+   and content = 'Rabatte, Aktionen und Gutscheincodes kennst du nicht. Fragen dazu: Kontakt.';
+update public.chat_knowledge
+   set content = 'Bestellungen und Konten kannst du nicht einsehen. Bei Fragen zu einer Bestellung: Kontakt. Einzige Ausnahme: Den eigenen Kundenstatus zeigt die Seite Angemeldeten selbst über den Knopf „Mein Kundenstatus“; du siehst ihn nie.'
+ where area = 'shop' and title = 'Bestellungen und Konten'
+   and content = 'Bestellungen und Konten kannst du nicht einsehen. Bei Fragen zu einer Bestellung: Kontakt.';
 
 commit;

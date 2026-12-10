@@ -13,6 +13,10 @@
      (Verlauf, nur dieser Tab) und ai_chat_cid (zufällige Chat-Nummer, nur bei Haken).
    - Barrierefreiheit: echte Buttons, Esc schließt, Fokus kehrt zum Knopf zurück, Verlauf als role="log";
      angesagt wird der vollständige Text sofort (das Tippen ist für Bildschirmleser versteckt).
+   - Kundenstatus (Plan Abschnitt 13): Knopf „Mein Kundenstatus“ und Fragen wie „Was fehlt mir bis Premium?“ (nur wenn
+     angemeldet) holen den EIGENEN Stand direkt aus der Datenbank (Funktion my_status_progress, Anmeldung des Kunden)
+     und zeigen ihn selbst an. Das läuft am Chat vorbei: nichts geht an die Funktion chat oder an Claude, nichts kommt
+     in den Verlauf (ai_chat_log) oder nach chat_messages, und das Anmelde-Token geht nie an chat (request() unten).
    ========================================================================= */
 (function () {
   'use strict';
@@ -24,6 +28,7 @@
       intro = $('galoIntro'), save = $('galoSave'), introOk = $('galoIntroOk'), clearBtn = $('galoClear'),
       logEl = $('galoLog'), form = $('galoForm'), input = $('galoQ'), svg = $('galo-svg');
   if (!bubble || !toggle || !closeBtn || !privBtn || !intro || !save || !introOk || !clearBtn || !logEl || !form || !input || !svg) { return; }
+  var quick = $('galoQuick'), statusBtn = $('galoStatus');   // Schnellknopf: ohne ihn läuft der Chat wie bisher
 
   var PREF_KEY = 'ai_chat', LOG_KEY = 'ai_chat_log', CID_KEY = 'ai_chat_cid', PREF_V = 1;   // PREF_V erhöhen, wenn sich der Hinweistext ändert
   var MAX_HISTORY = 8, MAX_STORED = 40, TIMEOUT_MS = 30000, LIVELY_MS = 5000;
@@ -176,18 +181,20 @@
     scrollDown();
   }
 
-  /* Link zur Kontaktseite: die Adresse ist fest (nichts aus der Antwort); Claude liefert nur das Ja/Nein */
-  function appendContact(d) {
+  /* Fester Link unter einer Nachricht: Text und Adresse stehen hier im Code (nichts aus einer Antwort) */
+  function appendLink(d, label, href, ariaLabel) {
     var ul = document.createElement('ul'), li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span');
     ul.className = 'galo-products';
-    ul.setAttribute('aria-label', 'Kontakt');
+    ul.setAttribute('aria-label', ariaLabel);
     ul.setAttribute('lang', 'de');
-    a.href = 'contact.html';
-    n.textContent = 'Zum Kontaktformular';
+    a.href = href;
+    n.textContent = label;
     a.appendChild(n); li.appendChild(a); ul.appendChild(li);
     d.appendChild(ul);
     scrollDown();
   }
+  /* Link zur Kontaktseite: die Adresse ist fest (nichts aus der Antwort); Claude liefert nur das Ja/Nein */
+  function appendContact(d) { appendLink(d, 'Zum Kontaktformular', 'contact.html', 'Kontakt'); }
 
   /* Tippmaschine + klapperender Schnabel (nur kurz, vom Besucher ausgelöst; bei reduzierter Bewegung sofort fertig) */
   function typeOut(vis, text, done) {
@@ -262,6 +269,97 @@
     finish();
   }
 
+  /* ---------- Kundenstatus: eigener Stand aus der Datenbank, OHNE Claude (Plan Abschnitt 13) ----------
+     Nichts davon kommt in transcript (also weder in ai_chat_log noch als Verlauf an die Funktion chat). */
+  var STATUS_NAME = { neu: 'Neukunde', standard: 'Standard', premium: 'Premium', vip: 'VIP' };
+  var STATUS_TEXT = {
+    fehler: 'Deinen Stand konnte ich gerade nicht abrufen. Melde dich bitte noch mal an oder schau direkt in „Mein Konto“.',
+    keiner: 'Für dieses Zugangskonto gibt es keinen Kundenstatus. Er gilt nur für Kundenkonten.',
+    login: 'Deinen Stand kann ich dir nur zeigen, wenn du angemeldet bist. Melde dich an und tippe danach noch mal auf „Mein Kundenstatus“. Die allgemeinen Regeln erkläre ich dir gern jederzeit.'
+  };
+  // „Status“ nur am Wortanfang (damit „Bestellstatus“ nicht passt) und ein persönliches Wort („mir“, „mein“, „ich“)
+  var STATUS_Q_A = /kundenstatus|\b(status|premium|vip|rabatt|stufe)/i;
+  var STATUS_Q_B = /\b(mir|mich|mein|meine|meinen|meinem|meiner|meines|ich)\b/i;
+  function looksLikeStatusQuestion(q) { return STATUS_Q_A.test(q) && STATUS_Q_B.test(q); }
+
+  /* Anmeldung des Kunden lesen: gleiche Sitzung wie „Mein Konto“ (Schlüssel ai_auth, account.js). Lesen und bei Bedarf
+     erneuern, mehr nicht. Ohne Anmeldung: null. Das Token geht nur an die Datenbank, nie an die Funktion chat. */
+  var authClient = null;
+  function getAuth() {
+    var C = window.AI_SUPABASE;
+    if (!C || !C.url || !C.key || !window.supabase || !window.supabase.createClient) { return Promise.resolve(null); }
+    try {
+      if (!authClient) {
+        authClient = window.supabase.createClient(C.url, C.key, { auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ai_auth' } });
+      }
+      return authClient.auth.getSession().then(function (x) {
+        var s = x && x.data && x.data.session;
+        return s && typeof s.access_token === 'string' && s.access_token ? { token: s.access_token } : null;
+      }, function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  function loadStatus(auth) {
+    var C = window.AI_SUPABASE;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) { ctrl.abort(); } }, 15000);
+    return fetch(C.url + '/rest/v1/rpc/my_status_progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', apikey: C.key, Authorization: 'Bearer ' + auth.token },
+      body: '{}',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: null }; });
+    }).then(function (x) { clearTimeout(timer); return x; }, function () { clearTimeout(timer); return { ok: false, j: null }; });
+  }
+
+  function num(v) { return v === null || v === undefined || v === '' ? null : (isFinite(Number(v)) ? Number(v) : null); }
+  function eur(cents) { return (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  /* Text aus den Zahlen der Datenbank (festes Gerüst, nichts davon kommt von Claude) */
+  function statusText(r) {
+    var pct = num(r.discount_percent), n = num(r.orders_counted) || 0, cents = num(r.revenue_cents) || 0;
+    var lines = [];
+    lines.push('Dein Status: ' + STATUS_NAME[r.status_now] + '. ' + (pct ? 'Dein Rabatt: ' + pct + ' %.' : 'Du hast aktuell keinen Rabatt.'));
+    lines.push('Gezählt (bezahlt, nicht storniert): ' + plural(n, 'Bestellung', 'Bestellungen') + ', Warenwert ' + eur(cents) + '.');
+    var next = STATUS_NAME[r.status_next], mo = num(r.orders_missing), mc = num(r.revenue_missing_cents);
+    if (!r.status_next) {
+      lines.push('VIP ist die höchste Stufe, höher geht es nicht.');
+    } else if (next && (mo === 0 || mc === 0)) {
+      lines.push('Für ' + next + ' reicht dein Stand schon. Dein Status wird bei deiner nächsten Bestellung angepasst.');
+    } else if (next && mo !== null && mc === null) {
+      lines.push('Bis ' + next + (mo === 1 ? ' fehlt' : ' fehlen') + ' dir noch ' + plural(mo, 'Bestellung', 'Bestellungen') + '.');
+    } else if (next && mo !== null && mc !== null) {
+      lines.push('Bis ' + next + (mo === 1 ? ' fehlt' : ' fehlen') + ' dir noch ' + plural(mo, 'Bestellung', 'Bestellungen') + ' oder ' + eur(mc) + ' Warenwert (eins von beiden reicht).');
+    }
+    if (r.status_next) { lines.push('Ein höherer Status bringt nicht automatisch Rabatt: Die Rabattstufe legt der Shop fest.'); }
+    lines.push('Diese Angaben kommen direkt aus deinem Konto und gehen nicht an Claude.');
+    return lines.join('\n');
+  }
+
+  function removeTyping(t) { if (t && t.parentNode) { t.parentNode.removeChild(t); } }
+
+  function showStatusMsg(who, text, linkLabel, linkAria) {
+    var d = addMsg(who, text, 'de');
+    typeOut(d._vis, text, function () { if (linkLabel) { appendLink(d, linkLabel, 'account.html', linkAria); } finish(); });
+  }
+
+  function showStatusResult(x) {
+    var rows = x && x.ok && Array.isArray(x.j) ? x.j : null;
+    if (!rows) { showStatusMsg('err', STATUS_TEXT.fehler, 'Zu Mein Konto', 'Konto'); return; }
+    if (!rows.length) { showStatusMsg('bot', STATUS_TEXT.keiner); return; }
+    var r = rows[0];
+    if (!r || !STATUS_NAME[r.status_now]) { showStatusMsg('err', STATUS_TEXT.fehler, 'Zu Mein Konto', 'Konto'); return; }
+    showStatusMsg('bot', statusText(r), 'Zu Mein Konto', 'Konto');
+  }
+
+  /* Ablauf: die Frage steht schon im Verlauf der Seite, das Tippen läuft; auth = Anmeldung oder null */
+  function runStatus(typing, auth) {
+    if (!auth) { removeTyping(typing); showStatusMsg('bot', STATUS_TEXT.login, 'Zum Anmelden', 'Anmeldung'); return; }
+    loadStatus(auth).then(function (x) { removeTyping(typing); showStatusResult(x); });
+  }
+
   function ask() {
     var q = input.value.replace(/\s+/g, ' ').trim();
     if (!q || busy) { return; }
@@ -269,23 +367,38 @@
     input.value = '';
     addMsg('user', q);
     var typing = addTyping();
-    request(q).then(function (x) { return x; }, function () { return null; }).then(function (x) {
-      if (typing.parentNode) { typing.parentNode.removeChild(typing); }
-      if (x && x.ok && typeof x.j.answer === 'string' && x.j.answer.trim()) { showAnswer(q, x.j); }
-      else { showError(q, x && x.j ? x.j.error : ''); }
+    // Frage zum eigenen Stand und angemeldet: die Seite antwortet selbst, die Frage geht NICHT an Claude.
+    // Nicht angemeldet (oder nicht erkannt): wie jede Frage an Galo, der die allgemeinen Regeln kennt.
+    (looksLikeStatusQuestion(q) ? getAuth() : Promise.resolve(null)).then(function (auth) {
+      if (auth) { runStatus(typing, auth); return; }
+      request(q).then(function (x) { return x; }, function () { return null; }).then(function (x) {
+        removeTyping(typing);
+        if (x && x.ok && typeof x.j.answer === 'string' && x.j.answer.trim()) { showAnswer(q, x.j); }
+        else { showError(q, x && x.j ? x.j.error : ''); }
+      });
+    });
+  }
+
+  if (statusBtn) {
+    statusBtn.addEventListener('click', function () {
+      if (busy) { return; }
+      busy = true; form.setAttribute('aria-busy', 'true');
+      addMsg('user', 'Mein Kundenstatus');
+      var typing = addTyping();
+      getAuth().then(function (auth) { runStatus(typing, auth); });
     });
   }
 
   /* ---------- Hinweis + Haken ---------- */
   function showIntro(settings) {
-    intro.hidden = false; logEl.hidden = true; form.hidden = true;
+    intro.hidden = false; logEl.hidden = true; form.hidden = true; if (quick) { quick.hidden = true; }
     privBtn.setAttribute('aria-expanded', 'true');
     save.checked = !!(pref && pref.log);
     introOk.textContent = settings ? 'Übernehmen' : 'Los geht’s';
     clearBtn.hidden = !settings;
   }
   function hideIntro() {
-    intro.hidden = true; logEl.hidden = false; form.hidden = false;
+    intro.hidden = true; logEl.hidden = false; form.hidden = false; if (quick) { quick.hidden = false; }
     privBtn.setAttribute('aria-expanded', 'false');
   }
   intro.addEventListener('submit', function (e) {
