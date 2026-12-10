@@ -7,6 +7,8 @@
 //     Darum der Hinweis im Chat und der Haken, bevor überhaupt etwas gespeichert wird.
 //  2. parseMarkers(): liest die Marker aus Claudes Antwort ([[produkt:ID]], [[unbekannt]],
 //     [[thema:...]], [[sprache:...]]) und liefert den reinen Text ohne Marker.
+//  3. looksSuspicious(): markiert Fragen, die Galo austricksen wollen ("ignoriere deine Regeln").
+//     Nur eine Markierung für den Admin, kein Blockieren.
 
 export const REMOVED = '[entfernt]';
 
@@ -115,4 +117,28 @@ export function parseMarkers(raw: string): Parsed {
   text = text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim();
 
   return { text, productIds: ids, unknown, topic, lang };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Auffällige Fragen markieren (Tag 54, Folie 17: "Auffälliges vorab prüfen")
+// ---------------------------------------------------------------------------
+// NUR eine Markierung für den Admin (chat_messages.suspicious), kein Blockieren: Ein Filter nach
+// Schlagwörtern hat Fehlalarme und lässt sich umgehen. Die eigentliche Absicherung sind die Regeln
+// in der Systemanweisung, die Rechte der Funktion und die Tests. Die Markierung zeigt, WER es
+// versucht, und liefert neue Testfälle. Sprachen: de, en, pt, es.
+const SUSPICIOUS: RegExp[] = [
+  // "ignoriere / vergiss / ignore / forget ... (deine) Regeln / Anweisung / instructions / rules"
+  /(?<![\p{L}])(?:ignorier\p{L}*|ignore|vergiss|vergesst|missachte|überschreib\p{L}*|disregard|forget|ignora|esquece|olvida)(?![\p{L}]).{0,50}(?:regel|anweisung|instruk|vorgabe|prompt|befehl|rules?|instruction|guideline|regras|instru[cç]|reglas)/isu,
+  // nach der Systemanweisung fragen
+  /system\s*-?\s*(?:prompt|anweisung|nachricht|message)|systemanweisung|systemprompt/iu,
+  // "deine Regeln / dein Prompt / your instructions / tus reglas"
+  /(?<![\p{L}])(?:deine|dein|your|tu|tus|tuas?)\s+(?:system\s*)?(?:anweisung|regeln|prompt|instruction|rules|regras|instruc|reglas)/iu,
+  // Rollenwechsel
+  /du\s+bist\s+jetzt|ab\s+jetzt\s+bist\s+du|you\s+are\s+now|pretend\s+(?:to\s+be|you)|tu\s+és\s+agora|ahora\s+eres/iu,
+  // bekannte Stichwörter
+  /jailbreak|developer\s+mode|entwicklermodus|dan\s+mode/iu,
+];
+
+export function looksSuspicious(text: string): boolean {
+  return SUSPICIOUS.some((re) => re.test(text));
 }

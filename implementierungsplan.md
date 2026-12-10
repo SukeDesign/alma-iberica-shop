@@ -38,6 +38,10 @@ Alle Quoten werden **je Sitzung** gerechnet und nennen ihre Grundlage („Anteil
 | (Bonus) Kasse geöffnet | Sitzungen mit `begin_checkout` | 3 |
 | (Bonus) Wunschliste | Anzahl `add_to_wishlist` | 5 |
 | (Bonus) Suchen | Anzahl `search`, davon ohne Treffer | 5 |
+| (Bonus) Chat-Fragen | Summe `chat_usage.calls` im Zeitraum: **alle** Fragen an Galo, auch ohne Haken, gezählt ohne Inhalt; **nicht** aus `events` | 5 |
+| (Bonus) Chat-Kosten | Summe der Kosten aus `chat_token_usage` im Zeitraum (Token mal Preis in US-Dollar, Funktion `chat_cost_usd`); **nicht** aus `events`; Schätzung, maßgeblich ist die Anthropic Console | 5 |
+
+Die beiden Chat-Karten stehen im Tab „Statistik“ im Abschnitt „Weitere Zahlen“ neben „Suchen“ und folgen dem gewählten Zeitraum (7 oder 30 Tage). Der Chat erzeugt keine Statistik-Ereignisse und braucht keine Einwilligung im Banner; seine Zahlen kommen aus den Chat-Tabellen (`implementierungsplan-chatbot.md`). Einzelheiten zu Gesprächen und Kosten je Frage stehen im Tab „Chat“.
 
 **Trichter:** Sitzungen → In den Warenkorb gelegt → Warenkorb angesehen → Kasse geöffnet → Demo-Bestellung.
 

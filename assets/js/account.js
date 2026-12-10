@@ -111,6 +111,8 @@
     if (/bestand_negativ/.test(m)) { return 'So viel ist nicht auf Lager: Der Bestand darf nicht unter 0 fallen.'; }
     if (/^menge$/.test(m)) { return 'Bitte eine ganze Zahl ungleich 0 eingeben (höchstens 100000).'; }
     if (/nicht_gefunden|Kein Kundenkonto/.test(m)) { return 'Der Datensatz wurde nicht gefunden. Bitte lade die Seite neu.'; }
+    if (/wissen_zu_lang/.test(m)) { return 'Galos Wissen ist zu lang: Alle aktiven Bausteine zusammen dürfen höchstens 30.000 Zeichen haben. Bitte kürze oder deaktiviere einen Baustein.'; }
+    if (/wissen_geheimnis/.test(m)) { return 'Dieser Text sieht aus wie ein Schlüssel oder ein Passwort. So etwas gehört nie in Galos Wissen und wird nicht gespeichert.'; }
     if (c === '23505') { return 'Diesen Eintrag gibt es schon (Kurzname, Name oder Prozentsatz muss eindeutig sein).'; }
     if (c === '23503') { return 'Das geht nicht: Der Eintrag wird noch verwendet oder verweist auf etwas, das es nicht gibt.'; }
     if (c === '23514' || c === '22P02') { return 'Eine Eingabe ist ungültig. Bitte prüfe die Felder.'; }
@@ -892,7 +894,7 @@
 
   /* Änderungsprotokoll (nur Admin): die letzten 100 Einträge */
   var TABLE_NAME = { products: 'Produkt', categories: 'Kategorie', regions: 'Region', discounts: 'Rabattstufe', reviews: 'Bewertung',
-    staff_permissions: 'Mitarbeiterrecht', profiles: 'Konto', orders: 'Bestellung', events: 'Statistikdaten' };
+    staff_permissions: 'Mitarbeiterrecht', profiles: 'Konto', orders: 'Bestellung', events: 'Statistikdaten', chat_knowledge: 'Galo-Wissen' };
   var ACTION = { insert: 'angelegt', update: 'geändert', delete: 'gelöscht' };
 
   function short(v) {
@@ -903,7 +905,8 @@
     if (e.action !== 'update') {
       if (e.table_name === 'events') { return 'Alle Statistikdaten gelöscht (' + Number(e.changes.anzahl || 0).toLocaleString('de-DE') + ' Ereignisse)'; }
       if (e.table_name === 'staff_permissions') { return 'Recht ' + (PERM_NAME[e.changes.permission] || e.changes.permission); }
-      return e.changes.name ? '„' + short(e.changes.name) + '“' : '';
+      var label = e.changes.name || e.changes.title;   // Galo-Wissen hat einen Titel statt eines Namens
+      return label ? '„' + short(label) + '“' : '';
     }
     return Object.keys(e.changes).map(function (k) {
       var c = e.changes[k];
@@ -954,7 +957,10 @@
   var STAT_ICON = {
     'Sitzungen': 'bi-people', 'Seitenaufrufe': 'bi-eye', 'Produktansichten': 'bi-box-seam',
     'Warenkorb-Quote': 'bi-cart-plus', 'Bestellquote': 'bi-bag-check', 'Abbruch im Warenkorb': 'bi-cart-x',
-    'Bestellungen': 'bi-basket2', 'Umsatz': 'bi-currency-euro stat-ico-circle', 'Meine Lieblinge': 'bi-heart', 'Suchen': 'bi-search'
+    'Bestellungen': 'bi-basket2', 'Umsatz': 'bi-currency-euro stat-ico-circle', 'Meine Lieblinge': 'bi-heart', 'Suchen': 'bi-search',
+    'Chat-Fragen': 'bi-chat-dots', 'Chat-Kosten': 'bi-currency-dollar stat-ico-circle',
+    'Gespräche': 'bi-chat-left-text', 'Galo wusste es nicht': 'bi-question-circle', 'Auffällige Fragen': 'bi-exclamation-triangle',
+    'Kosten heute': 'bi-calendar-day', 'Ø Kosten je Frage': 'bi-calculator', 'Fehler und Ablehnungen': 'bi-x-octagon'
   };
   function statCard(label, value, note) {
     return h('div', { class: 'col' }, [h('div', { class: 'stat-card' }, [
@@ -1099,7 +1105,11 @@
       scol.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'Weitere Zahlen' }));
       scol.appendChild(h('div', { class: 'row row-cols-2 g-3' }, [
         statCard('Meine Lieblinge', num(d.wishlist_adds), 'Produkte zu Meine Lieblinge hinzugefügt'),
-        statCard('Suchen', num(d.searches), 'davon ohne Treffer: ' + num(d.searches_empty) + ' (Suchbegriffe werden nie gespeichert)')
+        statCard('Suchen', num(d.searches), 'davon ohne Treffer: ' + num(d.searches_empty) + ' (Suchbegriffe werden nie gespeichert)'),
+        // Chat: aus chat_usage und chat_token_usage (nicht aus den Ereignissen), alle Fragen, auch ohne Haken
+        statCard('Chat-Fragen', num(d.chat_questions), 'Fragen an Galo im Zeitraum, auch ohne Haken (gezählt ohne Inhalt)'),
+        statCard('Chat-Kosten', usdText(d.chat_cost_usd) == null ? na() : usdText(d.chat_cost_usd),
+          'Schätzung nach Preisliste' + (d.chat_cost_partial ? ', ohne Aufrufe mit unbekanntem Preis' : '') + '; Details im Reiter Chat, maßgeblich ist die Anthropic Console')
       ]));
       pane.appendChild(h('div', { class: 'row g-4' }, [fcol, scol]));
 
@@ -1113,8 +1123,322 @@
       }
     });
   }
+  /* Chat (nur Admin): Gespräche nach Sitzung, mit Kosten bei jeder Frage. Die Datenbank rechnet (Funktion
+     admin_chat), hier wird nur angezeigt. Fragen stammen von BESUCHERN: nur per textContent einsetzen,
+     nie als HTML. Plan: implementierungsplan-chatbot.md */
+  var chatDays = 30, chatFilter = 'alle', chatSort = 'neu', chatData = null;
+  var TOPIC_NAME = { produkt: 'Produkt', shop: 'Shop', galo: 'Galo', andere: 'Anderes' };
+
+  // US-Dollar (Anthropic rechnet in Dollar ab); unter 1 $ mit bis zu 4 Nachkommastellen, sonst auf den Cent
+  function usdText(v) {
+    if (v == null) { return null; }
+    var n = Number(v);
+    return n.toLocaleString('de-DE', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: n < 1 ? 4 : 2 });
+  }
+  function usd(v) { var t = usdText(v); return t == null ? na() : h('span', { text: t }); }
+  function bi(name) { return h('i', { class: 'bi bi-' + name + ' me-1', 'aria-hidden': 'true' }); }
+  // Marke: immer mit Text (nie nur Farbe), das Symbol ist Schmuck
+  function badge(text, cls, ic) { return h('span', { class: 'badge ' + cls + ' me-1 mb-1' }, [ic ? bi(ic) : null, text]); }
+  function cut(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  // Kostenzeile je Frage: Kosten · Token ein (davon Cache) · Token aus · Modell
+  function costLine(m) {
+    if (m.input_tokens == null && m.output_tokens == null) { return 'Kosten: – (ohne Token-Zahlen gespeichert)'; }
+    var cache = m.cache_read_tokens || 0, write = m.cache_write_tokens || 0;
+    var total = (m.input_tokens || 0) + write + cache;
+    var c = usdText(m.cost_usd);
+    return 'Kosten: ' + (c || 'Preis unbekannt') + ' · ' + num(total) + ' Token ein' +
+      (cache ? ' (davon ' + num(cache) + ' aus dem Cache)' : '') +
+      (write ? ' (' + num(write) + ' neu in den Cache geschrieben)' : '') +
+      ' · ' + num(m.output_tokens || 0) + ' aus' + (m.model ? ' · ' + m.model : '');
+  }
+
+  function chatMessage(m) {
+    var marks = h('div', { class: 'mb-2' }, [
+      badge('Thema: ' + (TOPIC_NAME[m.topic] || m.topic), 'text-bg-light border'),
+      badge('Sprache: ' + (m.lang === 'andere' ? 'andere' : String(m.lang).toUpperCase()), 'text-bg-light border')
+    ]);
+    if (!m.answered) { marks.appendChild(badge('Galo wusste es nicht', 'text-bg-warning', 'question-circle')); }
+    if (m.suspicious) { marks.appendChild(badge('Auffällig', 'text-bg-danger', 'exclamation-triangle')); }
+    if (m.pii_removed) { marks.appendChild(badge('Persönliches entfernt', 'text-bg-light border', 'shield-check')); }
+    var more = btn('Wissen dazu anlegen', m.answered ? 'btn-outline-dark' : 'btn-azulejo');
+    more.addEventListener('click', function () {
+      knowledgeDraft = { question: m.question, answered: m.answered };
+      if (window.bootstrap && window.bootstrap.Tab) { window.bootstrap.Tab.getOrCreateInstance($('#tab-wissen')).show(); }
+    });
+    return h('div', { class: 'chat-msg' }, [
+      marks,
+      h('div', { class: 'chat-q' }, [h('div', { class: 'chat-lbl', text: 'Besucher fragt · ' + date(m.at) }), h('p', { class: 'chat-text', text: m.question })]),
+      h('div', { class: 'chat-a' }, [h('div', { class: 'chat-lbl', text: 'Galo antwortet' }), h('p', { class: 'chat-text', text: m.answer })]),
+      h('p', { class: 'chat-cost small mb-2', text: costLine(m) }),
+      more
+    ]);
+  }
+
+  function convMatches(c) {
+    if (chatFilter === 'alle') { return true; }
+    return c.messages.some(function (m) {
+      if (chatFilter === 'unbeantwortet') { return !m.answered; }
+      if (chatFilter === 'auffaellig') { return !!m.suspicious; }
+      return m.topic === chatFilter;
+    });
+  }
+
+  function drawConvs(box) {
+    clear(box);
+    var list = (chatData.conversations || []).filter(convMatches);
+    if (chatSort === 'teuer') {
+      list = list.slice().sort(function (a, b) { return Number(b.cost_usd || 0) - Number(a.cost_usd || 0); });
+    }
+    if (!list.length) {
+      box.appendChild(h('p', { text: chatFilter === 'alle'
+        ? 'Noch keine gespeicherten Gespräche im Zeitraum. Stelle im Shop-Chat ein paar Fragen mit gesetztem Haken „anonym speichern“.'
+        : 'Keine Gespräche mit diesem Filter.' }));
+      return;
+    }
+    box.appendChild(h('p', { class: 'small', text: list.length + (list.length === 1 ? ' Gespräch' : ' Gespräche') +
+      ' (höchstens die letzten 200). Ein Gespräch ist eine Sitzung im Chat-Fenster; aufklappen zeigt alle Fragen und Antworten.' }));
+    list.forEach(function (c, i) {
+      var cid = 'chat-conv-' + i;
+      var costTxt = usdText(c.cost_usd);
+      var marks = h('span', { class: 'chat-conv-marks' });
+      if (c.unanswered) { marks.appendChild(badge('Galo wusste es nicht (' + c.unanswered + ')', 'text-bg-warning', 'question-circle')); }
+      if (c.messages.some(function (m) { return m.suspicious; })) { marks.appendChild(badge('Auffällig', 'text-bg-danger', 'exclamation-triangle')); }
+      var head = h('h4', { class: 'h6 mb-0' }, [h('button', {
+        class: 'chat-conv-btn', type: 'button', 'data-bs-toggle': 'collapse', 'data-bs-target': '#' + cid,
+        'aria-expanded': 'false', 'aria-controls': cid
+      }, [
+        h('span', { class: 'chat-conv-title' }, [bi('chevron-right chat-chev'), document.createTextNode(cut((c.messages[0] || {}).question, 90))]),
+        h('span', { class: 'chat-conv-meta small', text: date(c.first_at) + ' · ' + c.n + (c.n === 1 ? ' Frage' : ' Fragen') + ' · ' + (costTxt || 'Kosten –') }),
+        marks
+      ])]);
+      box.appendChild(h('div', { class: 'chat-conv' }, [
+        head,
+        h('div', { id: cid, class: 'collapse' }, [h('div', { class: 'chat-conv-body' }, c.messages.map(chatMessage))])
+      ]));
+    });
+  }
+
+  function adminChat() {
+    if (!can('admin')) { return; }
+    var pane = $('#pane-chat');
+    client.rpc('admin_chat', { p_days: chatDays }).then(function (r) {
+      if (r.error) { return failBox(pane, r.error); }
+      chatData = r.data || {};
+      var d = chatData, t = d.totals || {}, al = d.alarm || {};
+      clear(pane);
+
+      // Kopf: Zeitraum, Aktualisieren
+      var sel = select('Zeitraum', [[7, 'Letzte 7 Tage'], [30, 'Letzte 30 Tage']], chatDays);
+      sel.addEventListener('change', function () { chatDays = parseInt(sel.value, 10) || 30; adminChat(); });
+      var reload = btn('Aktualisieren', 'btn-azulejo');
+      reload.insertBefore(bi('arrow-clockwise'), reload.firstChild);
+      reload.addEventListener('click', adminChat);
+      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-3' }, [h('div', { class: 'stat-select' }, [sel]), reload]));
+      pane.appendChild(h('p', { class: 'small', text: 'Hier stehen nur Fragen von Besuchern, die im Chat den Haken „anonym speichern“ gesetzt haben, höchstens 30 Tage lang. Namen, E-Mail-Adressen und Ähnliches werden vor dem Speichern automatisch entfernt; der Filter ist aber nicht perfekt, bitte nichts davon weitergeben. Die Kosten sind eine Schätzung (Token mal Preis, in US-Dollar); maßgeblich ist die Anthropic Console.' }));
+
+      // Alarm bei ungewöhnlichem Kostenanstieg (Text, nie nur Farbe)
+      if (al.active) {
+        pane.appendChild(h('div', { class: 'alert alert-warning', role: 'alert' }, [bi('exclamation-triangle'),
+          h('strong', { text: 'Achtung: ' }),
+          document.createTextNode('Die Chat-Kosten heute (' + usdText(al.today_cost) + ') liegen deutlich über dem Schnitt der Vortage (' + usdText(al.avg_cost) +
+            '). Sieh dir unten die Gespräche und die Anfragen an, und prüfe die Tageskosten in der Anthropic Console.')]));
+      }
+
+      // So wird Galo besser
+      pane.appendChild(h('div', { class: 'buy-box buy-box-grey mb-4' }, [
+        h('h3', { class: 'h5 mb-2', text: 'So wird Galo besser' }),
+        h('ol', { class: 'mb-0' }, [
+          h('li', { text: 'Unten den Filter „Galo wusste es nicht“ wählen: Das sind Fragen, die Galo nicht beantworten konnte.' }),
+          h('li', { text: 'Bei einer Frage „Wissen dazu anlegen“ drücken. Es öffnet sich der Reiter „Galo-Wissen“.' }),
+          h('li', { text: 'Dort den Fakt in eigenen Worten eintragen (nur Belegtes) und speichern. Galo kennt ihn nach höchstens 1 Minute.' }),
+          h('li', { text: 'Dieselbe Frage im Shop-Chat nochmal stellen und prüfen.' })
+        ])
+      ]));
+
+      // Kennzahlen
+      var share = t.stored > 0 ? Math.round(1000 * (t.unanswered || 0) / t.stored) / 10 : null;
+      var perAsk = t.api_calls > 0 && t.cost_usd != null ? Number(t.cost_usd) / t.api_calls : null;
+      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-3', text: 'Kennzahlen' }));
+      pane.appendChild(h('div', { class: 'row row-cols-2 row-cols-lg-4 g-3' }, [
+        statCard('Chat-Fragen', num(t.questions), 'alle Fragen im Zeitraum, auch ohne Haken (gezählt ohne Inhalt)'),
+        statCard('Gespräche', num(t.conversations), 'mit Haken gespeichert: ' + num(t.stored) + (t.stored === 1 ? ' Frage' : ' Fragen')),
+        statCard('Galo wusste es nicht', num(t.unanswered), share == null ? 'noch keine gespeicherten Fragen' : 'Anteil an den gespeicherten Fragen: ' + share.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %'),
+        statCard('Auffällige Fragen', num(t.suspicious), 'sehen nach einem Austricksversuch aus (nur markiert, nicht geblockt)'),
+        statCard('Chat-Kosten', t.cost_usd == null ? na() : usdText(t.cost_usd), 'alle Fragen, auch ohne Haken' + (t.cost_partial ? '; ohne Aufrufe mit unbekanntem Preis' : '')),
+        statCard('Kosten heute', al.today_cost == null ? na() : usdText(al.today_cost), al.avg_cost == null ? 'noch kein Vergleich mit Vortagen' : 'Schnitt der Vortage: ' + usdText(al.avg_cost)),
+        statCard('Ø Kosten je Frage', perAsk == null ? na() : usdText(perAsk), 'Kosten geteilt durch die Anfragen an Claude (' + num(t.api_calls) + ')'),
+        statCard('Fehler und Ablehnungen', num((t.errors || 0) + (t.refusals || 0)), num(t.errors) + ' Fehler, ' + num(t.refusals) + ' abgelehnt (Claude hat nicht geantwortet)')
+      ]));
+
+      // Gespräche mit Filter und Sortierung
+      pane.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'Gespräche' }));
+      var fsel = select('Filter', [['alle', 'Alle Fragen'], ['unbeantwortet', 'Galo wusste es nicht'], ['auffaellig', 'Auffällige Fragen'],
+        ['produkt', 'Thema Produkt'], ['shop', 'Thema Shop'], ['galo', 'Thema Galo']], chatFilter);
+      var ssel = select('Sortierung', [['neu', 'Neueste zuerst'], ['teuer', 'Teuerste zuerst']], chatSort);
+      var box = h('div', { class: 'mt-3' });
+      fsel.addEventListener('change', function () { chatFilter = fsel.value; drawConvs(box); });
+      ssel.addEventListener('change', function () { chatSort = ssel.value; drawConvs(box); });
+      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center' }, [h('div', { class: 'stat-select' }, [fsel]), h('div', { class: 'stat-select' }, [ssel])]));
+      pane.appendChild(box);
+      drawConvs(box);
+
+      // Kosten je Tag
+      pane.appendChild(h('h3', { class: 'h5 mt-5 mb-2', text: 'Kosten je Tag' }));
+      var days = d.daily || [];
+      if (!days.length) { pane.appendChild(h('p', { text: 'Noch keine Zahlen im Zeitraum.' })); }
+      else {
+        pane.appendChild(table('Chat-Kosten je Tag', ['Tag', 'Fragen', 'Anfragen an Claude', 'Eingabe-Token', 'davon aus dem Cache', 'Ausgabe-Token', 'Fehler', 'Abgelehnt', 'Kosten'],
+          days.map(function (x) {
+            var inTotal = Number(x.input_tokens || 0) + Number(x.cache_write_tokens || 0) + Number(x.cache_read_tokens || 0);
+            return [day(x.day), num(x.questions), num(x.api_calls), num(inTotal), num(x.cache_read_tokens), num(x.output_tokens), num(x.errors), num(x.refusals), usd(x.cost_usd)];
+          })));
+        pane.appendChild(h('p', { class: 'small', text: 'Fragen = alle Fragen des Tages, auch ohne Haken. Anfragen an Claude = abgerechnete Aufrufe, auch Fehler und Ablehnungen. Greift der Cache, steht bei „davon aus dem Cache“ eine große Zahl: Das macht die Eingabe viel billiger.' }));
+      }
+    });
+  }
+
+  /* Galo-Wissen (nur Admin): Galos Wissen als Bausteine in der Tabelle chat_knowledge. Geschützt durch die
+     Datenbank (Regel is_admin, Größen- und Schlüsselprüfung); jede Änderung steht im Reiter „Protokoll“.
+     Galo kennt eine Änderung nach höchstens 1 Minute. Die festen Regeln bleiben im Code. */
+  var AREAS = [
+    ['galo', 'Über Galo', 'Was Galo über sich erzählen darf (Herkunft, Legende, Aussehen). Nur Belegtes, mit Quelle.'],
+    ['shop', 'Über den Shop', 'Versand, Zahlung, Abholung, Kontakt, Gutschein. Produkte, Preise und Bestand stehen hier NICHT: Die kommen bei jeder Frage live aus der Produktliste.'],
+    ['stil', 'Ton und Länge', 'Wie Galo klingt und wie lang er antwortet. Ohne aktiven Baustein gilt der eingebaute Standard (kurz, locker, duzen).']
+  ];
+  var knowledgeDraft = null;   // Frage, von der aus „Wissen dazu anlegen“ gedrückt wurde
+
+  function adminKnowledge() {
+    if (!can('admin')) { return; }
+    var pane = $('#pane-wissen');
+    client.from('chat_knowledge').select('id,area,title,content,active,sort_order').order('area').order('sort_order').then(function (r) {
+      if (r.error) { return failBox(pane, r.error); }
+      clear(pane);
+      var rows = r.data || [];
+      var activeChars = 0;
+      rows.forEach(function (k) { if (k.active) { activeChars += k.content.length; } });
+
+      pane.appendChild(h('p', { text: 'Hier pflegst du, was Galo weiß. Jeder Baustein ist ein kurzer Fakt. Galo kennt eine Änderung nach höchstens 1 Minute; sie steht im Reiter „Protokoll“.' }));
+      pane.appendChild(h('div', { class: 'buy-box buy-box-grey mb-4' }, [
+        h('h3', { class: 'h5 mb-2', text: 'Bitte beachten' }),
+        h('ul', { class: 'mb-0' }, [
+          h('li', { text: 'Galo darf nur wissen, was auch auf der Website steht: keine Kundendaten, keine Bestellungen, keine Interna wie Einkaufspreise, Margen oder Schlüssel.' }),
+          h('li', { text: 'Produkte, Preise und Bestand nicht eintragen: Die liest Galo bei jeder Frage frisch aus der Datenbank.' }),
+          h('li', { text: 'Versand- und Gutscheinwerte (frei ab 69 €, Versandkosten, Kühlaufschlag, Brief, Gutschein 15 bis 500 €) müssen gleich bleiben wie in build.py (BRAND) und in der Bestellfunktion place_order. Ändert sich ein Wert, ändere ihn an allen Stellen.' }),
+          h('li', { text: 'Nur Belegtes eintragen, in eigenen Worten. Keine echten personenbezogenen Daten. Texte, die wie ein Schlüssel oder Passwort aussehen, lehnt die Datenbank ab.' }),
+          h('li', { text: 'Eine Änderung zur Zeit: Danach dieselbe Frage und die Testfragen (Liste in implementierungsplan-chatbot.md, Abschnitt 12) im Shop-Chat stellen.' }),
+          h('li', { text: 'Die festen Regeln (Aufgaben, Wahrheit, Sicherheit, Marker, Sprache, reiner Text) stehen im Code und gehen immer vor.' })
+        ])
+      ]));
+
+      // Auslöser: die Frage, bei der Galo es nicht wusste
+      var titleStart = '';
+      if (knowledgeDraft) {
+        titleStart = cut(knowledgeDraft.question, 80);
+        var dismiss = btn('Hinweis ausblenden');
+        dismiss.addEventListener('click', function () { knowledgeDraft = null; adminKnowledge(); });
+        pane.appendChild(h('div', { class: 'alert alert-info', role: 'note' }, [
+          h('strong', { text: 'Auslöser: ' }),
+          document.createTextNode('Die Frage lautete „' + cut(knowledgeDraft.question, 200) + '“' + (knowledgeDraft.answered ? '' : ' (Galo wusste es nicht)') +
+            '. Trage unten ein, was Galo darauf wissen soll, nur wenn es belegt ist. '), dismiss
+        ]));
+      }
+
+      pane.appendChild(h('p', { class: 'fw-semibold', text: 'Wissen gesamt (aktive Bausteine): ' + num(activeChars) + ' von 30.000 Zeichen, etwa ' +
+        num(Math.round(activeChars / 3.5)) + ' Token. Dieses Wissen trägt jede Frage mit; der Anthropic-Cache hält es günstig (siehe „Cache“ im Reiter Chat).' }));
+
+      // Neuer Baustein
+      var nArea = select('Bereich', AREAS.map(function (a) { return [a[0], a[1]]; }), 'shop');
+      nArea.id = 'kw-new-area'; nArea.removeAttribute('aria-label');
+      var nTitle = h('input', { class: 'form-control', id: 'kw-new-title', type: 'text', maxlength: '80', required: true });
+      nTitle.value = titleStart;
+      var nContent = h('textarea', { class: 'form-control', id: 'kw-new-content', rows: '4', maxlength: '1000', required: true, 'aria-describedby': 'kw-new-hint' });
+      var nSort = h('input', { class: 'form-control', id: 'kw-new-sort', type: 'number', min: '0', max: '10000', step: '1' });
+      nSort.value = '100';
+      var nAdd = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Baustein anlegen' });
+      var nForm = h('form', { class: 'buy-box buy-box-grey mb-4', 'aria-labelledby': 'kw-new-h' }, [
+        h('h3', { class: 'h5', id: 'kw-new-h', text: 'Neuer Baustein' }),
+        h('div', { class: 'row g-3 align-items-start' }, [
+          h('div', { class: 'col-sm-4' }, [h('label', { class: 'form-label', for: 'kw-new-area', text: 'Bereich' }), nArea]),
+          h('div', { class: 'col-sm-6' }, [h('label', { class: 'form-label', for: 'kw-new-title', text: 'Titel (nur für dich, geht nicht an Galo)' }), nTitle]),
+          h('div', { class: 'col-sm-2' }, [h('label', { class: 'form-label', for: 'kw-new-sort', text: 'Reihenfolge' }), nSort]),
+          h('div', { class: 'col-12' }, [h('label', { class: 'form-label', for: 'kw-new-content', text: 'Text (was Galo wissen soll)' }), nContent,
+            h('div', { class: 'form-text', id: 'kw-new-hint', text: 'Höchstens 1000 Zeichen, ein Fakt, in eigenen Worten.' })]),
+          h('div', { class: 'col-12' }, [nAdd])
+        ])
+      ]);
+      nForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!nForm.reportValidity()) { return; }
+        var rec = { area: nArea.value, title: nTitle.value.trim(), content: nContent.value.trim(), sort_order: Number(nSort.value) || 100, active: true };
+        busy(nAdd, true);
+        client.from('chat_knowledge').insert(rec).select('id').then(function (x) {
+          busy(nAdd, false);
+          done(x, 'Baustein „' + rec.title + '“ angelegt. Galo kennt ihn nach höchstens 1 Minute.', function () { knowledgeDraft = null; adminKnowledge(); adminLog(); });
+        });
+      });
+      pane.appendChild(nForm);
+      if (knowledgeDraft) { nContent.focus(); }
+
+      // vorhandene Bausteine je Bereich
+      AREAS.forEach(function (a) {
+        var list = rows.filter(function (k) { return k.area === a[0]; });
+        pane.appendChild(h('h3', { class: 'h5 mt-4 mb-1', text: a[1] + ' (' + list.length + ')' }));
+        pane.appendChild(h('p', { class: 'small', text: a[2] }));
+        if (!list.length) { pane.appendChild(h('p', { text: 'Noch kein Baustein in diesem Bereich.' })); return; }
+        list.forEach(function (k) {
+          var p = 'kw-' + k.id;
+          var title = h('input', { class: 'form-control', id: p + '-t', type: 'text', maxlength: '80', required: true });
+          title.value = k.title;
+          var content = h('textarea', { class: 'form-control', id: p + '-c', rows: '4', maxlength: '1000', required: true, 'aria-describedby': p + '-n' });
+          content.value = k.content;
+          var count = h('div', { class: 'form-text', id: p + '-n' });
+          var upd = function () { count.textContent = content.value.length + ' von 1000 Zeichen'; };
+          content.addEventListener('input', upd); upd();
+          var act = checkbox('Aktiv', k.active, p + '-a');
+          var sort = h('input', { class: 'form-control', id: p + '-s', type: 'number', min: '0', max: '10000', step: '1' });
+          sort.value = String(k.sort_order);
+          var save = btn('Speichern', 'btn-primary');
+          var del = btn('Löschen');
+          save.addEventListener('click', function () {
+            if (!title.checkValidity()) { title.reportValidity(); return; }
+            if (!content.checkValidity()) { content.reportValidity(); return; }
+            var patch = { title: title.value.trim(), content: content.value.trim(), active: act.checked, sort_order: Number(sort.value) || 0 };
+            busy(save, true);
+            client.from('chat_knowledge').update(patch).eq('id', k.id).select('id').then(function (x) {
+              busy(save, false);
+              done(x, 'Baustein „' + patch.title + '“ gespeichert. Galo kennt die Änderung nach höchstens 1 Minute.', function () { adminKnowledge(); adminLog(); });
+            });
+          });
+          del.addEventListener('click', function () {
+            if (!window.confirm('Baustein „' + k.title + '“ wirklich löschen? Er steht danach nur noch im Protokoll.')) { return; }
+            busy(del, true);
+            client.from('chat_knowledge').delete().eq('id', k.id).select('id').then(function (x) {
+              busy(del, false);
+              done(x, 'Baustein „' + k.title + '“ gelöscht.', function () { adminKnowledge(); adminLog(); });
+            });
+          });
+          pane.appendChild(h('div', { class: 'buy-box mb-3' + (k.active ? '' : ' kw-off') }, [
+            h('div', { class: 'row g-3 align-items-start' }, [
+              h('div', { class: 'col-sm-7' }, [h('label', { class: 'form-label', for: p + '-t', text: 'Titel (nur für dich)' }), title]),
+              h('div', { class: 'col-sm-2' }, [h('label', { class: 'form-label', for: p + '-s', text: 'Reihenfolge' }), sort]),
+              h('div', { class: 'col-sm-3' }, [h('span', { class: 'form-label d-none d-sm-block', 'aria-hidden': 'true', text: ' ' }),
+                h('div', { class: 'form-check form-switch' }, [act, h('label', { class: 'form-check-label', for: p + '-a', text: k.active ? 'Aktiv' : 'Aus (Galo kennt ihn nicht)' })])]),
+              h('div', { class: 'col-12' }, [h('label', { class: 'form-label', for: p + '-c', text: 'Text' }), content, count]),
+              h('div', { class: 'col-12 d-flex flex-wrap gap-2' }, [save, del])
+            ])
+          ]));
+        });
+      });
+    });
+  }
+
   var statsTab = $('#tab-stats');
   if (statsTab) { statsTab.addEventListener('shown.bs.tab', adminStats); }
+  var chatTab = $('#tab-chat');
+  if (chatTab) { chatTab.addEventListener('shown.bs.tab', adminChat); }
+  var wissenTab = $('#tab-wissen');
+  if (wissenTab) { wissenTab.addEventListener('shown.bs.tab', adminKnowledge); }
 
   /* ---------- Start und Anmelde-Wechsel ---------- */
   // Meine Lieblinge ist je Konto getrennt (alma.js, wishKey): bei Wechsel der Anmeldung einmal neu laden

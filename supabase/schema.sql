@@ -3,7 +3,7 @@
 -- Quelle: datenmodell.md (Bauplan). Änderungen erst dort, dann hier.
 --
 -- Was diese Datei tut:
---   * legt die 16 Tabellen an (nur wenn sie fehlen),
+--   * legt die 18 Tabellen an (nur wenn sie fehlen),
 --   * setzt Prüfregeln, Rechte (grant) und Zugriffsregeln (RLS),
 --   * legt den Trigger an, der bei der Registrierung das Profil erzeugt,
 --   * legt die Bestell-Funktion place_order an (auch für Gäste) und das Storno
@@ -14,9 +14,11 @@
 --   * Statistik (events): Besucher tragen nur über track_event ein (nach
 --     Einwilligung im Banner), nur der Admin liest (admin_stats) und löscht;
 --     nach 30 Tagen löscht ein Aufräum-Job (Abschnitt 7, nach dem commit).
---   * Chatbot Galo (chat_messages, chat_usage): Fragen nur mit Haken des Besuchers,
---     eingetragen ausschließlich von der Edge Function "chat" (service_role);
---     chat_budget_take ist die Tagesbremse; Aufräum-Job Abschnitt 9 (30 Tage).
+--   * Chatbot Galo (chat_messages, chat_usage, chat_token_usage, chat_knowledge): Fragen
+--     nur mit Haken des Besuchers, eingetragen ausschließlich von der Edge Function "chat"
+--     (service_role); chat_budget_take ist die Tagesbremse; chat_usage_add zählt Tokens
+--     (Kosten), admin_chat zeigt dem Admin Gespräche und Kosten, chat_knowledge ist
+--     Galos Wissen (vom Admin gepflegt); Aufräum-Job Abschnitt 9 (30 Tage).
 --
 -- Sie darf mehrfach laufen: Tabellen werden nie gelöscht oder geleert,
 -- nur Regeln, Rechte und Funktionen werden neu gesetzt.
@@ -314,7 +316,8 @@ create index if not exists events_product on public.events (product_id);
 -- chat_messages: nur mit Haken des Besuchers, nur von der Edge Function "chat" (service_role)
 -- eingetragen, bereits gefiltert (E-Mail, Telefon, IBAN, Adressen, "ich heiße ...").
 -- Nie: IP-Adresse, User-Agent, Konto-ID, E-Mail, Name, Bestellnummer, Seite, Zahlungsdaten.
--- Lesen nur im Supabase Dashboard (kein grant und keine Regel für anon/authenticated).
+-- Lesen: der Admin über die Funktion admin_chat (Reiter "Chat"), sonst im Supabase Dashboard
+-- (kein grant und keine Regel für anon/authenticated).
 create table if not exists public.chat_messages (
   id          bigint generated always as identity primary key,
   created_at  timestamptz not null default now(),
@@ -333,6 +336,53 @@ create table if not exists public.chat_usage (
   day   date primary key,
   calls integer not null default 0 check (calls >= 0)
 );
+
+-- Tag 54 (10.12.2026, datenmodell.md 4.16): Modell, Tokens und Auffällig-Marke je gespeicherter
+-- Frage. Die Tokens stammen aus dem Feld "usage" der Anthropic-Antwort (nicht geschätzt).
+-- Kosten werden NICHT gespeichert, sondern beim Anzeigen berechnet (chat_cost_usd).
+-- Alte Zeilen bleiben leer (null).
+alter table public.chat_messages add column if not exists suspicious         boolean not null default false;
+alter table public.chat_messages add column if not exists model              text;
+alter table public.chat_messages add column if not exists input_tokens       integer;
+alter table public.chat_messages add column if not exists output_tokens      integer;
+alter table public.chat_messages add column if not exists cache_write_tokens integer;
+alter table public.chat_messages add column if not exists cache_read_tokens  integer;
+alter table public.chat_messages drop constraint if exists chat_messages_tokens_check;
+alter table public.chat_messages add constraint chat_messages_tokens_check check (
+  input_tokens >= 0 and output_tokens >= 0 and cache_write_tokens >= 0 and cache_read_tokens >= 0
+  and char_length(model) between 1 and 100
+);
+
+-- chat_token_usage (datenmodell.md 4.18): je Tag und Modell Anfragen an Claude, Ablehnungen,
+-- Fehler und Tokens. OHNE Inhalt und ohne Personenbezug; zählt ALLE Fragen, auch ohne Haken.
+-- Geschrieben nur von chat_usage_add (nur die Edge Function "chat"), gelesen nur über
+-- admin_chat und admin_stats (Admin). Kein Tabellenrecht für anon/authenticated.
+create table if not exists public.chat_token_usage (
+  day                date    not null,
+  model              text    not null check (char_length(model) between 1 and 100),
+  calls              integer not null default 0 check (calls >= 0),
+  refusals           integer not null default 0 check (refusals >= 0),
+  errors             integer not null default 0 check (errors >= 0),
+  input_tokens       bigint  not null default 0 check (input_tokens >= 0),
+  output_tokens      bigint  not null default 0 check (output_tokens >= 0),
+  cache_write_tokens bigint  not null default 0 check (cache_write_tokens >= 0),
+  cache_read_tokens  bigint  not null default 0 check (cache_read_tokens >= 0),
+  primary key (day, model)
+);
+
+-- chat_knowledge (datenmodell.md 4.19): Galos Wissen als Bausteine, vom Admin im Reiter
+-- "Galo-Wissen" gepflegt. Nur Öffentliches (was auch auf der Website steht), keine Kundendaten,
+-- Bestellungen, Interna und Schlüssel (Schutz: chat_knowledge_guard). Produkte, Preise und
+-- Bestand stehen NICHT hier, sie kommen bei jeder Frage live aus products.
+create table if not exists public.chat_knowledge (
+  id         bigint generated always as identity primary key,
+  area       text    not null check (area in ('galo', 'shop', 'stil')),
+  title      text    not null check (char_length(title) between 1 and 80),
+  content    text    not null check (char_length(content) between 1 and 1000),
+  active     boolean not null default true,
+  sort_order integer not null default 100 check (sort_order >= 0)
+);
+create index if not exists chat_knowledge_area on public.chat_knowledge (area, sort_order);
 
 -- Rolle "mitarbeiter" erlauben (bei bestehenden Datenbanken die alte Prüfregel ersetzen)
 alter table public.profiles drop constraint if exists profiles_role_check;
@@ -1380,6 +1430,11 @@ drop trigger if exists audit_orders on public.orders;
 create trigger audit_orders after update of status on public.orders
   for each row execute function public.audit_row('id', 'status');
 
+-- Galos Wissen: jede Änderung mit alt und neu (so lässt sich ein Fehler nachlesen und zurücknehmen)
+drop trigger if exists audit_chat_knowledge on public.chat_knowledge;
+create trigger audit_chat_knowledge after insert or update or delete on public.chat_knowledge
+  for each row execute function public.audit_row('id');
+
 
 -- ---------------------------------------------------------------------
 -- 4g. Statistik: Ereignis eintragen (jeder) und auswerten (nur Admin)
@@ -1529,6 +1584,7 @@ declare
   v_totals jsonb;
   v_prod   jsonb;
   v_ab     jsonb;
+  v_chat   jsonb;
 begin
   if not public.is_admin() then
     raise exception 'not_admin' using errcode = '42501';
@@ -1652,7 +1708,15 @@ begin
     into v_ab
     from g;
 
-  return v_totals || jsonb_build_object('products', v_prod, 'ab', v_ab);
+  -- Chat-Zahlen für die Karten "Chat-Fragen" und "Chat-Kosten" (Abschnitt "Weitere Zahlen"):
+  -- aus chat_usage und chat_token_usage (alle Fragen, auch ohne Haken), NICHT aus events.
+  v_chat := public.chat_period_totals(v_days);
+
+  return v_totals || jsonb_build_object(
+    'products', v_prod, 'ab', v_ab,
+    'chat_questions', v_chat -> 'questions',
+    'chat_cost_usd', v_chat -> 'cost_usd',
+    'chat_cost_partial', v_chat -> 'cost_partial');
 end;
 $$;
 
@@ -1744,6 +1808,329 @@ create trigger chat_messages_guard before insert on public.chat_messages
   for each row execute function public.chat_messages_guard();
 
 -- ---------------------------------------------------------------------
+-- 4i. Chatbot Galo: Tokens, Kosten, Verwaltung und Wissen (Tag 54, datenmodell.md 4.16 bis 4.19)
+--     chat_usage_add      zählt EINE Anfrage an Claude je Tag und Modell (auch Fehler und
+--                         Ablehnungen) samt Tokens, ohne Inhalt. Nur die Edge Function "chat".
+--     chat_cost_usd       rechnet Tokens in US-Dollar um. DIE Stelle für die Preise.
+--     chat_period_totals  gemeinsame Zahlen für admin_stats (Karten) und admin_chat (Reiter).
+--     admin_chat          Reiter "Chat": Gespräche nach Sitzung mit Kosten. Nur der Admin.
+--     chat_knowledge_guard  Schutz für die Wissensbausteine (Größe, keine Schlüssel).
+-- ---------------------------------------------------------------------
+
+create or replace function public.chat_usage_add(
+  p_model text, p_outcome text, p_in bigint, p_out bigint, p_cw bigint, p_cr bigint)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+begin
+  if p_model is null or char_length(p_model) not between 1 and 100
+     or coalesce(p_outcome, '') not in ('ok', 'refusal', 'error') then
+    raise exception 'ungueltig' using errcode = '22023';
+  end if;
+  insert into public.chat_token_usage as u
+    (day, model, calls, refusals, errors, input_tokens, output_tokens, cache_write_tokens, cache_read_tokens)
+  values (
+    (now() at time zone 'Europe/Berlin')::date, p_model, 1,
+    case when p_outcome = 'refusal' then 1 else 0 end,
+    case when p_outcome = 'error'   then 1 else 0 end,
+    greatest(coalesce(p_in, 0), 0), greatest(coalesce(p_out, 0), 0),
+    greatest(coalesce(p_cw, 0), 0), greatest(coalesce(p_cr, 0), 0))
+  on conflict (day, model) do update set
+    calls              = u.calls + 1,
+    refusals           = u.refusals + excluded.refusals,
+    errors             = u.errors + excluded.errors,
+    input_tokens       = u.input_tokens + excluded.input_tokens,
+    output_tokens      = u.output_tokens + excluded.output_tokens,
+    cache_write_tokens = u.cache_write_tokens + excluded.cache_write_tokens,
+    cache_read_tokens  = u.cache_read_tokens + excluded.cache_read_tokens;
+end;
+$$;
+
+revoke all on function public.chat_usage_add(text, text, bigint, bigint, bigint, bigint)
+  from public, anon, authenticated;
+grant execute on function public.chat_usage_add(text, text, bigint, bigint, bigint, bigint)
+  to service_role;
+
+-- PREISE: US-Dollar je 1 Million Token. Stand 10.12.2026: Haiku 5.5 Eingabe 0,10, Cache lesen
+-- 0,01, Ausgabe 0,50 (Tag 54, Folien 8 und 24); Cache schreiben (5 Minuten) 0,125 laut
+-- platform.claude.com/docs/en/about-claude/pricing. Ändert Anthropic die Preise oder kommt ein
+-- Modell dazu: NUR HIER anpassen (danach ist alles neu berechnet, es sind keine Kosten gespeichert).
+-- Unbekanntes Modell: null (die Verwaltung zeigt "Preis unbekannt").
+-- Rechenprobe: 3000 Eingabe und 400 Ausgabe ergeben 0,0005 (3000 x 0,10 + 400 x 0,50 = 500, geteilt durch 1 Mio.).
+create or replace function public.chat_cost_usd(
+  p_model text, p_in bigint, p_out bigint, p_cw bigint, p_cr bigint)
+returns numeric
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_model like 'claude-haiku-5-5%' then
+      (coalesce(p_in, 0) * 0.10 + coalesce(p_cw, 0) * 0.125
+       + coalesce(p_cr, 0) * 0.01 + coalesce(p_out, 0) * 0.50) / 1000000.0
+    else null
+  end;
+$$;
+
+-- Niemand ruft die Preisfunktion direkt auf; admin_stats und admin_chat (security definer) nutzen sie.
+revoke all on function public.chat_cost_usd(text, bigint, bigint, bigint, bigint)
+  from public, anon, authenticated;
+
+-- Gemeinsame Zahlen für den Zeitraum (höchstens 30 Tage): alle Fragen (chat_usage), Anfragen an
+-- Claude, Ablehnungen, Fehler, Tokens und Kosten (chat_token_usage). Nur intern (kein Aufruf aus
+-- dem Browser); die Prüfung auf Admin machen admin_stats und admin_chat.
+create or replace function public.chat_period_totals(p_days integer)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with p as (
+    select (now() at time zone 'Europe/Berlin')::date
+           - least(greatest(coalesce(p_days, 30), 1), 30) as since
+  ), q as (
+    select coalesce(sum(u.calls), 0) as questions
+      from public.chat_usage u, p
+     where u.day > p.since
+  ), t as (
+    select coalesce(sum(x.calls), 0)              as api_calls,
+           coalesce(sum(x.refusals), 0)           as refusals,
+           coalesce(sum(x.errors), 0)             as errors,
+           coalesce(sum(x.input_tokens), 0)       as input_tokens,
+           coalesce(sum(x.output_tokens), 0)      as output_tokens,
+           coalesce(sum(x.cache_write_tokens), 0) as cache_write_tokens,
+           coalesce(sum(x.cache_read_tokens), 0)  as cache_read_tokens,
+           sum(x.cost)                            as cost,
+           coalesce(bool_or(x.cost is null), false) as partial
+      from (
+        select s.*,
+               public.chat_cost_usd(s.model, s.input_tokens, s.output_tokens,
+                                    s.cache_write_tokens, s.cache_read_tokens) as cost
+          from public.chat_token_usage s, p
+         where s.day > p.since
+      ) x
+  )
+  select jsonb_build_object(
+    'questions',          q.questions,
+    'api_calls',          t.api_calls,
+    'refusals',           t.refusals,
+    'errors',             t.errors,
+    'input_tokens',       t.input_tokens,
+    'output_tokens',      t.output_tokens,
+    'cache_write_tokens', t.cache_write_tokens,
+    'cache_read_tokens',  t.cache_read_tokens,
+    'cost_usd',           t.cost,
+    'cost_partial',       t.partial)
+  from q, t;
+$$;
+
+revoke all on function public.chat_period_totals(integer) from public, anon, authenticated;
+
+-- Reiter "Chat" (nur der Admin): Kennzahlen, Kosten je Tag, Kosten-Alarm und die gespeicherten
+-- Gespräche nach Sitzung (conv_id) mit Frage, Antwort, Tokens und Kosten. Die Datenbank rechnet,
+-- der Browser zeigt nur an. Höchstens 200 Gespräche und 1000 Nachrichten der letzten 30 Tage.
+-- Die Prüfung steht HIER in der Datenbank (nicht im Ausblenden des Reiters).
+create or replace function public.admin_chat(p_days integer default 30)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  c_alarm_min    constant numeric := 0.10;  -- Alarm erst ab diesem Tagesbetrag (US-Dollar) ...
+  c_alarm_factor constant numeric := 3;     -- ... und wenn heute mehr als das Dreifache des Tagesschnitts
+  v_days   integer := least(greatest(coalesce(p_days, 30), 1), 30);
+  v_today  date := (now() at time zone 'Europe/Berlin')::date;
+  v_from   timestamptz;
+  v_totals jsonb;
+  v_daily  jsonb;
+  v_conv   jsonb;
+  v_alarm  jsonb;
+  v_cost_today numeric;
+  v_cost_avg   numeric;
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+
+  v_from := now() - make_interval(days => v_days);
+
+  v_totals := public.chat_period_totals(v_days) || (
+    select jsonb_build_object(
+             'conversations', count(distinct m.conv_id),
+             'stored',        count(*),
+             'unanswered',    count(*) filter (where not m.answered),
+             'suspicious',    count(*) filter (where m.suspicious))
+      from public.chat_messages m
+     where m.created_at >= v_from);
+
+  -- je Tag: alle Fragen (chat_usage) neben Tokens, Fehlern und Kosten (chat_token_usage)
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'day',                d.day,
+           'questions',          d.questions,
+           'api_calls',          d.calls,
+           'refusals',           d.refusals,
+           'errors',             d.errors,
+           'input_tokens',       d.input_tokens,
+           'output_tokens',      d.output_tokens,
+           'cache_write_tokens', d.cache_write_tokens,
+           'cache_read_tokens',  d.cache_read_tokens,
+           'cost_usd',           d.cost) order by d.day desc), '[]'::jsonb)
+    into v_daily
+    from (
+      select coalesce(u.day, t.day)            as day,
+             coalesce(u.calls, 0)              as questions,
+             coalesce(t.calls, 0)              as calls,
+             coalesce(t.refusals, 0)           as refusals,
+             coalesce(t.errors, 0)             as errors,
+             coalesce(t.input_tokens, 0)       as input_tokens,
+             coalesce(t.output_tokens, 0)      as output_tokens,
+             coalesce(t.cache_write_tokens, 0) as cache_write_tokens,
+             coalesce(t.cache_read_tokens, 0)  as cache_read_tokens,
+             t.cost
+        from public.chat_usage u
+        full join (
+          select s.day,
+                 sum(s.calls)              as calls,
+                 sum(s.refusals)           as refusals,
+                 sum(s.errors)             as errors,
+                 sum(s.input_tokens)       as input_tokens,
+                 sum(s.output_tokens)      as output_tokens,
+                 sum(s.cache_write_tokens) as cache_write_tokens,
+                 sum(s.cache_read_tokens)  as cache_read_tokens,
+                 sum(public.chat_cost_usd(s.model, s.input_tokens, s.output_tokens,
+                                          s.cache_write_tokens, s.cache_read_tokens)) as cost
+            from public.chat_token_usage s
+           group by s.day
+        ) t on t.day = u.day
+       where coalesce(u.day, t.day) > v_today - v_days
+    ) d;
+
+  -- Kosten-Alarm: heute viel teurer als sonst (Tag 54, Folie 24: "Alarm, wenn die Kosten
+  -- ungewöhnlich steigen"). Die Anthropic Console mit ihrem Ausgabenlimit bleibt die harte Grenze.
+  select coalesce(sum(x.cost) filter (where x.day = v_today), 0),
+         avg(x.cost) filter (where x.day < v_today)
+    into v_cost_today, v_cost_avg
+    from (
+      select s.day,
+             sum(public.chat_cost_usd(s.model, s.input_tokens, s.output_tokens,
+                                      s.cache_write_tokens, s.cache_read_tokens)) as cost
+        from public.chat_token_usage s
+       where s.day > v_today - v_days
+       group by s.day
+    ) x;
+  v_alarm := jsonb_build_object(
+    'today_cost', v_cost_today,
+    'avg_cost',   v_cost_avg,
+    'active',     coalesce(v_cost_avg > 0 and v_cost_today >= c_alarm_min
+                           and v_cost_today > c_alarm_factor * v_cost_avg, false));
+
+  -- Gespräche nach Sitzung, neueste zuerst; je Nachricht die Tokens und die Kosten
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'conv_id',    c.conv_id,
+           'first_at',   c.first_at,
+           'last_at',    c.last_at,
+           'n',          c.n,
+           'unanswered', c.unanswered,
+           'cost_usd',   c.cost,
+           'messages',   c.messages) order by c.last_at desc), '[]'::jsonb)
+    into v_conv
+    from (
+      select g.*
+        from (
+          select m.conv_id,
+                 min(m.created_at) as first_at,
+                 max(m.created_at) as last_at,
+                 count(*)          as n,
+                 count(*) filter (where not m.answered) as unanswered,
+                 sum(public.chat_cost_usd(m.model, m.input_tokens, m.output_tokens,
+                                          m.cache_write_tokens, m.cache_read_tokens)) as cost,
+                 jsonb_agg(jsonb_build_object(
+                   'id',                 m.id,
+                   'at',                 m.created_at,
+                   'question',           m.question,
+                   'answer',             m.answer,
+                   'answered',           m.answered,
+                   'topic',              m.topic,
+                   'lang',               m.lang,
+                   'pii_removed',        m.pii_removed,
+                   'suspicious',         m.suspicious,
+                   'model',              m.model,
+                   'input_tokens',       m.input_tokens,
+                   'output_tokens',      m.output_tokens,
+                   'cache_write_tokens', m.cache_write_tokens,
+                   'cache_read_tokens',  m.cache_read_tokens,
+                   'cost_usd',           public.chat_cost_usd(m.model, m.input_tokens, m.output_tokens,
+                                                              m.cache_write_tokens, m.cache_read_tokens))
+                   order by m.created_at) as messages
+            from (
+              select * from public.chat_messages
+               where created_at >= v_from
+               order by created_at desc
+               limit 1000
+            ) m
+           group by m.conv_id
+        ) g
+       order by g.last_at desc
+       limit 200
+    ) c;
+
+  return jsonb_build_object(
+    'days',          v_days,
+    'totals',        v_totals,
+    'daily',         v_daily,
+    'alarm',         v_alarm,
+    'conversations', v_conv);
+end;
+$$;
+
+revoke all on function public.admin_chat(integer) from public, anon;
+grant execute on function public.admin_chat(integer) to authenticated;
+
+-- Wissensbausteine schützen (Tag 54, Folien 10 und 16): Nie ein Geheimnis in die Systemanweisung
+-- (OWASP LLM08) und nicht unbegrenzt viel Text (Kosten: jede Frage trägt das Wissen mit).
+--   * Ein Baustein, der wie ein Schlüssel oder ein Passwort aussieht, wird abgelehnt.
+--   * Alle aktiven Bausteine zusammen höchstens 30.000 Zeichen.
+-- Die Meldungen (wissen_geheimnis, wissen_zu_lang) zeigt die Verwaltung auf Deutsch.
+create or replace function public.chat_knowledge_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c_secret constant text :=
+    '(sb_secret_|sk-ant-|sk_(test|live)_|whsec_|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|(passwort|password|kennwort|api[_ -]?key|secret)\s*[:=])';
+  c_max constant integer := 30000;
+  v_total integer;
+begin
+  if new.title ~* c_secret or new.content ~* c_secret then
+    raise exception 'wissen_geheimnis' using errcode = '22023';
+  end if;
+  if new.active then
+    select coalesce(sum(char_length(k.content)), 0) into v_total
+      from public.chat_knowledge k
+     where k.active and k.id is distinct from new.id;
+    if v_total + char_length(new.content) > c_max then
+      raise exception 'wissen_zu_lang' using errcode = '22001';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.chat_knowledge_guard() from public, anon, authenticated;
+
+drop trigger if exists chat_knowledge_guard on public.chat_knowledge;
+create trigger chat_knowledge_guard before insert or update on public.chat_knowledge
+  for each row execute function public.chat_knowledge_guard();
+
+-- ---------------------------------------------------------------------
 -- 5. Rechte (grant): erst alles entziehen, dann ausdrücklich vergeben.
 --    Ohne grant gibt es "permission denied" (nicht "0 Zeilen").
 -- ---------------------------------------------------------------------
@@ -1752,7 +2139,8 @@ revoke all on public.categories, public.regions, public.products, public.bundle_
               public.images, public.product_images, public.profiles, public.orders,
               public.order_items, public.discounts, public.reviews,
               public.staff_permissions, public.audit_log, public.events,
-              public.chat_messages, public.chat_usage
+              public.chat_messages, public.chat_usage, public.chat_token_usage,
+              public.chat_knowledge
   from anon, authenticated;
 
 -- Besucher: nur Katalog lesen (welche Zeilen, regelt RLS)
@@ -1792,8 +2180,15 @@ grant update (checkout_session_id) on public.orders to service_role;
 -- Edge Function "chat" (service_role, nie der Browser): Wissen lesen (Produkte stehen oben schon,
 -- dort bewusst nur mit Spaltenliste abfragen), Kategorien und Regionen lesen, Fragen eintragen.
 -- Sonst: permission denied for table categories / chat_messages.
--- chat_usage schreibt nur die Funktion chat_budget_take (security definer), kein grant nötig.
+-- chat_usage schreibt nur die Funktion chat_budget_take, chat_token_usage nur chat_usage_add
+-- (beide security definer), kein grant nötig. Die Wissensbausteine liest die Funktion mit
+-- service_role (sie sind NICHT öffentlich lesbar: Anweisungen von Galo gehören nicht ins Netz).
+-- Tag 54 (Folie 7, Least Privilege): Produkte, Kategorien und Regionen liest die Funktion künftig mit
+-- dem Publishable Key (anon, Regeln der Datenbank zeigen nur aktive Produkte). Die Rechte für
+-- categories und regions unten brauchen nur noch die alte Funktion; nach dem Deploy der neuen
+-- Funktion kann man sie entziehen: revoke select on public.categories, public.regions from service_role;
 grant select on public.categories, public.regions to service_role;
+grant select on public.chat_knowledge to service_role;
 grant insert on public.chat_messages to service_role;
 -- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
 -- admin_set_staff, das Protokoll schreiben nur Trigger.
@@ -1829,6 +2224,11 @@ grant update (status) on public.orders to authenticated;
 -- Für anon gibt es gar nichts (auch nicht lesen).
 grant select on public.events to authenticated;   -- Löschen nur über admin_clear_events() (mit Protokoll)
 
+-- Galos Wissen: lesen und pflegen nur der Admin (RLS prüft is_admin). Besucher, Kunden und
+-- Mitarbeiter haben gar nichts. chat_messages, chat_usage und chat_token_usage: kein grant,
+-- gelesen wird nur über admin_chat und admin_stats.
+grant select, insert, update, delete on public.chat_knowledge to authenticated;
+
 -- Bestellungen anlegen: bewusst KEIN Tabellenrecht (insert) für anon/authenticated.
 -- Das geht nur über die Funktion place_order (Abschnitt 4c), die Preise, Lager,
 -- Rabatt und Versand in einem Zug prüft. Storno nur über admin_cancel_order (4d).
@@ -1852,9 +2252,12 @@ alter table public.staff_permissions enable row level security;
 alter table public.audit_log      enable row level security;
 alter table public.events         enable row level security;
 -- Chat: RLS an und BEWUSST keine Regel für anon/authenticated = kein Zugriff über die API.
--- (service_role umgeht RLS; das Dashboard liest als Besitzer.)
+-- (service_role umgeht RLS; das Dashboard liest als Besitzer. Der Admin liest über admin_chat.)
 alter table public.chat_messages  enable row level security;
 alter table public.chat_usage     enable row level security;
+alter table public.chat_token_usage enable row level security;
+-- chat_knowledge: nur der Admin hat eine Regel (weiter unten), sonst niemand.
+alter table public.chat_knowledge enable row level security;
 
 -- Alte Regelnamen (vor den Mitarbeiterrechten) entfernen, damit keine doppelt gelten
 drop policy if exists products_admin on public.products;
@@ -1985,6 +2388,13 @@ create policy events_read on public.events for select to authenticated
   using ((select public.is_admin()));
 drop policy if exists events_delete on public.events;
 
+-- chat_knowledge (Galos Wissen): lesen, anlegen, ändern, löschen nur der Admin. Änderungen
+-- stehen im Änderungsprotokoll (Trigger audit_chat_knowledge). Die Edge Function liest mit
+-- service_role (umgeht RLS).
+drop policy if exists chat_knowledge_admin on public.chat_knowledge;
+create policy chat_knowledge_admin on public.chat_knowledge for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
 commit;
 
 -- ---------------------------------------------------------------------
@@ -2018,8 +2428,9 @@ select cron.schedule(
 );
 
 -- ---------------------------------------------------------------------
--- 9. Aufräum-Job Chatbot: Fragen und Tageszähler nach 30 Tagen löschen
---    (datenmodell.md 4.16/4.17). Läuft täglich um 03:20 Uhr (UTC) als postgres.
+-- 9. Aufräum-Job Chatbot: Fragen, Tageszähler und Token-Summen nach 30 Tagen löschen
+--    (datenmodell.md 4.16 bis 4.18). Läuft täglich um 03:20 Uhr (UTC) als postgres.
+--    (chat_knowledge, Galos Wissen, bleibt: Es enthält keine Besucherdaten.)
 --    Prüfen: select jobname, schedule, command from cron.job;
 -- ---------------------------------------------------------------------
 
@@ -2028,5 +2439,6 @@ select cron.schedule(
   'chat_cleanup',
   '20 3 * * *',
   $$delete from public.chat_messages where created_at < now() - interval '30 days';
-    delete from public.chat_usage where day < (now() at time zone 'Europe/Berlin')::date - 30$$
+    delete from public.chat_usage where day < (now() at time zone 'Europe/Berlin')::date - 30;
+    delete from public.chat_token_usage where day < (now() at time zone 'Europe/Berlin')::date - 30$$
 );

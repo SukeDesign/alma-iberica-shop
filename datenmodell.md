@@ -1,6 +1,6 @@
 # Datenmodell – Alma Ibérica Online Shop
 
-Stand: 03.12.2026 (Kurs Tag 47, überarbeitet nach den Entscheidungen zu den offenen Fragen; ergänzt um Mitarbeiter, Rechte und Änderungsprotokoll; 09.12.2026 ergänzt um den Chatbot Galo, Tabellen `chat_messages` und `chat_usage`). Dieses Dokument ist der **Bauplan** für die Datenbank (Supabase / PostgreSQL), die ab Tag 48 angelegt wird.
+Stand: 03.12.2026 (Kurs Tag 47, überarbeitet nach den Entscheidungen zu den offenen Fragen; ergänzt um Mitarbeiter, Rechte und Änderungsprotokoll; 09.12.2026 ergänzt um den Chatbot Galo, Tabellen `chat_messages` und `chat_usage`; 10.12.2026 ergänzt um Tokens und Kosten des Chats und das Wissen in der Datenbank, Tabellen `chat_token_usage` und `chat_knowledge`). Dieses Dokument ist der **Bauplan** für die Datenbank (Supabase / PostgreSQL), die ab Tag 48 angelegt wird.
 **Regel:** Änderungen am Datenmodell erst hier eintragen, dann in der Datenbank und im Code umsetzen.
 
 Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene Demo-Daten. Keine echten personenbezogenen Daten verwenden.
@@ -17,7 +17,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Konto | nur Formulare | Login-Dienst + Tabelle `profiles` (mit Kundenstatus und Rabatt) |
 | Rabatte | keine | Tabelle `discounts`, Zuweisung im Profil |
 | Bewertungen | Demo-Werte `rating` / `count` in `build.py` | Tabelle `reviews` (Titel, Text, Autor, Link zur Plattform) |
-| Chatbot | Prototyp `galo-chatbot.html` mit fester Antwortliste | Edge Function `chat` (Claude API); Fragen nur mit Haken in `chat_messages`, Tageszähler in `chat_usage` (Plan: `implementierungsplan-chatbot.md`) |
+| Chatbot | Prototyp `galo-chatbot.html` mit fester Antwortliste | Edge Function `chat` (Claude API); Fragen nur mit Haken in `chat_messages` (mit Tokens), Tageszähler in `chat_usage`, Tokens und Kosten je Tag in `chat_token_usage`, Galos Wissen in `chat_knowledge` (Plan: `implementierungsplan-chatbot.md`) |
 
 ## 2. Entscheidungen
 
@@ -46,7 +46,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Mitarbeiter | **Dritte Rolle `mitarbeiter`** mit einzeln vergebenen Rechten. Die Person registriert sich normal, der Admin macht das Konto in der Verwaltung zum Mitarbeiter (kein geheimer Schlüssel nötig). Admins werden nur im SQL Editor ernannt | `profiles.role`, Tabelle `staff_permissions` (4.13), Funktion `admin_set_staff` |
 | Wer hat was geändert? | **Änderungsprotokoll** für alle Änderungen von Admins und Mitarbeitern; nur der Admin liest es | Tabelle `audit_log` (4.14) |
 
-## 3. Überblick: sechzehn Tabellen
+## 3. Überblick: achtzehn Tabellen
 
 | Tabelle | Zweck |
 |---|---|
@@ -66,6 +66,8 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | `events` | Statistik-Ereignisse (nur nach Einwilligung, ohne Personenbezug, 30 Tage) |
 | `chat_messages` | Fragen und Antworten des Chatbots Galo (nur mit Haken des Besuchers, gefiltert, anonym, 30 Tage) |
 | `chat_usage` | Tageszähler der Chatbot-Fragen (Kostenbremse, ohne Inhalt) |
+| `chat_token_usage` | Tokens, Ablehnungen und Fehler des Chatbots je Tag und Modell (für die Kosten, ohne Inhalt, 30 Tage) |
+| `chat_knowledge` | Wissensbausteine des Chatbots Galo (vom Admin gepflegt) |
 
 Namen: klein, ohne Umlaute, Wörter mit Unterstrich. Geld immer in **Cent** (ganze Zahl), Zeit immer als **timestamptz**, Postleitzahl als **Text**.
 
@@ -438,6 +440,14 @@ Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, wel
 | `answered` | boolean | Pflicht; `false`, wenn Galo „weiß ich nicht“ sagte (Wissenslücke) | `true` |
 | `topic` | text | Pflicht; erlaubt: `produkt`, `shop`, `galo`, `andere` | `produkt` |
 | `pii_removed` | boolean | Pflicht, Standard `false`; `true`, wenn der Filter in der **Frage** etwas ersetzt hat (die Antwort wird ebenfalls gefiltert, zählt hier aber nicht: Sie enthält z. B. die Telefonnummer des Shops, die gespeichert als `[entfernt]` erscheint) | `false` |
+| `suspicious` | boolean | Pflicht, Standard `false`; `true`, wenn die Frage nach einem Austricksversuch aussieht („ignoriere deine Regeln“, „Systemanweisung“). Nur eine Markierung für den Admin, es wird nichts geblockt | `false` |
+| `model` | text | optional; Modell, das geantwortet hat (z. B. `claude-haiku-5-5`). Leer bei Zeilen vor dem 10.12.2026 | `claude-haiku-5-5` |
+| `input_tokens` | integer | optional, nicht negativ; Eingabe-Tokens ohne Cache (Feld `usage.input_tokens` der API, nicht geschätzt) | `412` |
+| `output_tokens` | integer | optional, nicht negativ; Ausgabe-Tokens inklusive Nachdenken (`usage.output_tokens`) | `85` |
+| `cache_write_tokens` | integer | optional, nicht negativ; neu in den Cache geschrieben (`usage.cache_creation_input_tokens`) | `0` |
+| `cache_read_tokens` | integer | optional, nicht negativ; aus dem Cache gelesen (`usage.cache_read_input_tokens`) | `3100` |
+
+Die **Kosten** werden nicht gespeichert, sondern beim Anzeigen aus den Tokens berechnet (Funktion `chat_cost_usd`, Preise an einer Stelle, 4.18). So bleibt der Preis nachträglich korrigierbar. Bei Zeilen ohne Tokens steht „–“.
 
 **Nie in dieser Tabelle:** IP-Adresse, User-Agent, Konto-ID, E-Mail, Name, Bestellnummer, Seite, Zahlungsdaten. Der Filter ist **nicht perfekt**; deshalb der Hinweis im Chat, keine Namen oder Adressen zu schreiben.
 
@@ -445,7 +455,7 @@ Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, wel
 
 **Speicherbremse:** Ein Trigger nimmt nichts mehr an, sobald die Tabelle größer als 50 MB ist (wie bei `events`). Die Antwort des Chatbots läuft dann trotzdem weiter.
 
-**Lesen:** nur im Supabase Dashboard (Table Editor). Kein Zugriff für Besucher, Kunden und Mitarbeiter; es gibt keine Regel für `anon` oder `authenticated`.
+**Lesen:** nur der Admin, und zwar über die Funktion `admin_chat` (Reiter „Chat“ in der Verwaltung, gruppiert nach `conv_id`, mit den Kosten) sowie im Supabase Dashboard. Kein Tabellenrecht und keine Regel für `anon` oder `authenticated`: Besucher, Kunden und Mitarbeiter kommen nicht heran, auch nicht mit einem direkten Aufruf (die Funktion prüft `is_admin()` in der Datenbank, das Ausblenden des Reiters ist nur Optik).
 
 ### 4.17 `chat_usage` (Tageszähler des Chatbots)
 
@@ -457,6 +467,41 @@ Zählt die Fragen je Tag **ohne Inhalt** und zählt **alle** Fragen, auch die oh
 | `calls` | integer | Pflicht, Standard 0, nicht negativ; Anzahl der Fragen an diesem Tag | `42` |
 
 Die Funktion `chat_budget_take(p_max)` zählt atomar um 1 hoch und liefert `true`, solange `calls` unter `p_max` liegt, sonst `false` (dann sagt Galo, dass er heute heiser ist). Standard für `p_max` ist 300 (Secret `CHAT_DAILY_LIMIT` der Edge Function). Aufrufen darf sie nur `service_role`. Zeilen älter als 30 Tage löscht derselbe Aufräum-Job.
+
+### 4.18 `chat_token_usage` (Tokens und Kosten des Chatbots je Tag)
+
+Zählt je Tag und Modell, wie viele Anfragen an Claude gingen, mit welchem Ausgang, und wie viele Tokens sie verbraucht haben. **Ohne Inhalt und ohne Bezug zu einer Person**, und **alle** Fragen, auch die ohne Haken. Daraus rechnet der Admin die echten Chat-Kosten (Reiter „Chat“, Karte „Chat-Kosten“ im Reiter „Statistik“). Jede Anfrage soll erfasst sein, auch Fehler und Ablehnungen (Tag 54, Folie 24).
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `day` | date | Teil des Primärschlüssels; Tag nach deutscher Zeit (Europe/Berlin) | `2026-12-10` |
+| `model` | text | Teil des Primärschlüssels; 1 bis 100 Zeichen | `claude-haiku-5-5` |
+| `calls` | integer | Pflicht, Standard 0, nicht negativ; Anfragen an Claude an diesem Tag mit diesem Modell (alle Ausgänge) | `42` |
+| `refusals` | integer | Pflicht, Standard 0; davon abgelehnt (`stop_reason` „refusal“) | `0` |
+| `errors` | integer | Pflicht, Standard 0; davon Fehler (API-Fehler, Zeitlimit, leere Antwort; ohne Tokens) | `1` |
+| `input_tokens` | bigint | Pflicht, Standard 0; Summe der Eingabe-Tokens ohne Cache | `17304` |
+| `output_tokens` | bigint | Pflicht, Standard 0; Summe der Ausgabe-Tokens (inklusive Nachdenken) | `3570` |
+| `cache_write_tokens` | bigint | Pflicht, Standard 0; Summe der in den Cache geschriebenen Tokens | `5200` |
+| `cache_read_tokens` | bigint | Pflicht, Standard 0; Summe der aus dem Cache gelesenen Tokens | `130200` |
+
+Die Funktion `chat_usage_add(p_model, p_outcome, p_in, p_out, p_cw, p_cr)` zählt atomar hoch (`p_outcome`: `ok`, `refusal` oder `error`). Aufrufen darf sie nur `service_role`, nie `anon` oder `authenticated`. Die **Kosten** werden nicht gespeichert: Die Hilfsfunktion `chat_cost_usd(modell, eingabe, ausgabe, cache_schreiben, cache_lesen)` rechnet aus den Tokens und kennt die Preise an einer einzigen Stelle (US-Dollar je 1 Mio. Token, Haiku 5.5: Eingabe 0,10, Cache lesen 0,01, Cache schreiben 0,125, Ausgabe 0,50). Unbekanntes Modell: kein Preis. Niemand ruft `chat_cost_usd` direkt auf; `admin_chat` und `admin_stats` nutzen sie, damit der Reiter „Chat“ und die Karte in „Statistik“ dieselben Kosten zeigen. Zeilen älter als 30 Tage löscht der Aufräum-Job `chat_cleanup`.
+
+**Lesen:** nur über `admin_chat` und `admin_stats` (Prüfung `is_admin()`); kein Tabellenrecht für `anon` und `authenticated`.
+
+### 4.19 `chat_knowledge` (Wissensbausteine des Chatbots)
+
+Galos Wissen als einzelne Bausteine, die der Admin im Reiter „Galo-Wissen“ pflegt. Die Edge Function `chat` liest die aktiven Bausteine und hängt sie an die Systemanweisung. Es gehört **nur Öffentliches** hinein, was auch auf der Website steht (Tag 54, Folie 10): keine Kundendaten, Bestellungen, Interna (Einkaufspreise, Margen) und keine Schlüssel. **Produkte, Preise und Bestand stehen nicht hier**, sie kommen bei jeder Frage live aus `products`. Die festen Regeln (Aufgaben, Wahrheit, Sicherheit, Marker, Sprache, reiner Text) bleiben im Code (`wissen.ts`) und haben Vorrang.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `id` | bigint | Primärschlüssel, fortlaufend | `1` |
+| `area` | text | Pflicht; erlaubt: `galo` (über den Hahn), `shop` (Versand, Zahlung, Kontakt), `stil` (Ton und Länge) | `shop` |
+| `title` | text | Pflicht, 1 bis 80 Zeichen; nur für die Verwaltung, geht **nicht** an Claude | `Versand` |
+| `content` | text | Pflicht, 1 bis 1000 Zeichen; der Text, den Galo kennt | `Versand nur innerhalb Deutschlands …` |
+| `active` | boolean | Pflicht, Standard `true`; nur aktive Bausteine kennt Galo | `true` |
+| `sort_order` | integer | Pflicht, Standard 100, nicht negativ; Reihenfolge innerhalb des Bereichs | `100` |
+
+Schutz in der Datenbank: Die Summe der Zeichen aller aktiven Bausteine darf **30.000** nicht überschreiten (Kosten und Missbrauch); ein Baustein, der wie ein Schlüssel aussieht (`sb_secret_`, `sk-ant-`, JWT, „Passwort“), wird abgelehnt. **Lesen und Schreiben nur der Admin** (Regel `is_admin()`); die Funktion `chat` liest mit `service_role`. Jede Änderung steht mit alt und neu im Änderungsprotokoll (`audit_log`, `audit_chat_knowledge`). Rückfall: Hat die Tabelle gar keine Zeilen oder lässt sie sich nicht lesen, nimmt die Funktion die Standardtexte aus `wissen.ts`. Hat die Tabelle Zeilen, aber ein Bereich keinen aktiven Baustein, entfällt der Bereich (`galo`, `shop`); nur `stil` fällt auf den eingebauten Standard `STIL_STANDARD` zurück (kurz, locker, duzen), damit Antworten nie unbegrenzt lang werden. Anfangsdaten stehen in `seed.sql` (nur, wenn die Tabelle leer ist). Änderungen wirken nach höchstens 1 Minute (Zwischenspeicher der Funktion).
 
 ## 5. Beziehungen
 
@@ -473,7 +518,7 @@ Die Funktion `chat_budget_take(p_max)` zählt atomar um 1 hoch und liefert `true
 - Profil (Mitarbeiter) **1 : n** Rechte (`staff_permissions`)
 - Profil (Admin oder Mitarbeiter) **1 : n** Protokolleinträge (`audit_log`; der Eintrag bleibt, wenn das Profil gelöscht wird)
 - Produkt **1 : n** Statistik-Ereignisse (`events`, optional; beim Löschen des Produkts bleibt das Ereignis ohne Produkt). `events` hat **keine** Beziehung zu Profilen oder Bestellungen.
-- `chat_messages` und `chat_usage` stehen für sich: keine Beziehung zu Produkten, Profilen oder Bestellungen (so bleiben die Fragen anonym).
+- `chat_messages`, `chat_usage`, `chat_token_usage` und `chat_knowledge` stehen für sich: keine Beziehung zu Produkten, Profilen oder Bestellungen (so bleiben die Fragen anonym).
 
 ## 6. ER-Diagramm
 
@@ -720,14 +765,16 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `staff_permissions` | – | – | eigene Rechte lesen | alle lesen; schreiben nur über `admin_set_staff` |
 | `audit_log` | – | – | – | lesen (schreiben nur Trigger) |
 | `events` | eintragen **nur über `track_event`**, nie lesen | wie Besucher | – (wird nicht gezählt) | lesen über `admin_stats`, löschen; wird nicht gezählt |
-| `chat_messages` | nichts direkt; Fragen gehen an die Edge Function `chat`, die nur mit Haken einträgt | wie Besucher | – | lesen im Supabase Dashboard; kein Reiter in der Verwaltung |
-| `chat_usage` | nichts | nichts | – | lesen im Supabase Dashboard |
+| `chat_messages` | nichts direkt; Fragen gehen an die Edge Function `chat`, die nur mit Haken einträgt | wie Besucher | – | lesen über `admin_chat` (Reiter „Chat“), mit Kosten |
+| `chat_usage` | nichts | nichts | – | Zahlen über `admin_chat` und `admin_stats` |
+| `chat_token_usage` | nichts | nichts | – | Zahlen und Kosten über `admin_chat` und `admin_stats` |
+| `chat_knowledge` | nichts (nur die Funktion `chat` liest, mit `service_role`) | nichts | – | lesen, anlegen, ändern, löschen (Reiter „Galo-Wissen“, steht im Protokoll) |
 
 `stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 
-**Funktionen mit Recht „ausführen“:** `place_order` und `track_event` darf jeder aufrufen (Besucher und Kunden). `admin_stats` nur Angemeldete; sie prüft selbst, ob der Aufrufer Admin ist. Alle anderen nur Angemeldete, und sie prüfen Rolle bzw. Recht zusätzlich selbst: `admin_set_customer` und `admin_set_staff` (nur Admin), `admin_cancel_order` (`bestellungen`), `admin_low_stock`, `staff_stock` und `staff_adjust_stock` (`bestand`). Die Hilfsfunktionen `is_admin()`, `is_staff()` und `has_permission(recht)` nutzen die Zugriffsregeln (ein Admin hat immer jedes Recht).
+**Funktionen mit Recht „ausführen“:** `place_order` und `track_event` darf jeder aufrufen (Besucher und Kunden). `admin_stats` und `admin_chat` nur Angemeldete; sie prüfen selbst, ob der Aufrufer Admin ist (`admin_stats` liefert zusätzlich die Zahlen „Chat-Fragen“ und „Chat-Kosten“ aus `chat_usage` und `chat_token_usage`, nicht aus `events`). Alle anderen nur Angemeldete, und sie prüfen Rolle bzw. Recht zusätzlich selbst: `admin_set_customer` und `admin_set_staff` (nur Admin), `admin_cancel_order` (`bestellungen`), `admin_low_stock`, `staff_stock` und `staff_adjust_stock` (`bestand`). Die Hilfsfunktionen `is_admin()`, `is_staff()` und `has_permission(recht)` nutzen die Zugriffsregeln (ein Admin hat immer jedes Recht).
 
-**Chatbot:** `chat_budget_take` darf **nur** `service_role` (die Edge Function `chat`) aufrufen, nie `anon` oder `authenticated`. `service_role` bekommt außerdem `insert` auf `chat_messages` sowie `select` auf `categories` und `regions` (neue Supabase-Projekte vergeben `service_role` keine Tabellenrechte von selbst; `products` hat sie schon). Produkte liest die Funktion mit Spaltenliste, nie `select *`, damit `reorder_level` nie in die Anweisung an Claude gelangt.
+**Chatbot:** `chat_budget_take` und `chat_usage_add` darf **nur** `service_role` (die Edge Function `chat`) aufrufen, nie `anon` oder `authenticated`; `chat_cost_usd` niemand direkt. Die Funktion `chat` liest Produkte, Kategorien und Regionen mit dem **Publishable Key** (Tag 54, Folie 7: lesen mit dem öffentlichen Schlüssel, die Regeln der Datenbank zeigen nur aktive Produkte) und nutzt den Secret Key (`service_role`) nur für das Lesen von `chat_knowledge` (`select`) sowie das Schreiben (`insert` auf `chat_messages`, `chat_budget_take`, `chat_usage_add`). Produkte liest sie mit Spaltenliste, nie `select *`, damit `reorder_level` nie in die Anweisung an Claude gelangt.
 
 `reorder_level` (Meldebestand) ist intern: Besucher und Kunden dürfen die Spalte nicht lesen (Spaltenrecht auf `products`). Der Admin sieht die Nachbestell-Liste über die Funktion `admin_low_stock()`. Die Website fragt `products` deshalb mit Spaltennamen ab, nicht mit `select *`.
 
@@ -739,7 +786,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 - **Gäste:** nur E-Mail, Name und Lieferadresse (bei Abholung ohne Adresse), nichts darüber hinaus. Die Daten werden in `orders` gespeichert, dazu der Zeitpunkt der Zustimmung (`terms_accepted_at`). Die Bestell-Funktion gibt nur Bestellnummer und Summe zurück, keine personenbezogenen Daten.
 - **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht, wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
 - **Statistik (`events`):** nur nach Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO), ohne Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer und Eingaben; nur der Pfad der Seite; zufällige Sitzungsnummer; Löschen nach 30 Tagen; lesen nur der Admin. Details: `implementierungsplan.md`.
-- **Chatbot (`chat_messages`):** Der Text einer Frage geht zur Antwort an Anthropic (USA), deshalb weist der Chat vorher darauf hin und bittet, keine Namen, E-Mail-Adressen oder Bestellnummern zu schreiben. Gespeichert wird nur mit Haken des Besuchers, anonym (keine IP, kein Konto, keine Seite), nach einem Filter für E-Mail, Telefon, IBAN, Adressen und „ich heiße …“; der Filter ist nicht perfekt. Löschen nach 30 Tagen; einzelne Fragen sind nicht auf Anfrage löschbar, weil sie niemandem zuzuordnen sind. Vertrag zur Auftragsverarbeitung und Drittlandübermittlung mit Anthropic sind zu prüfen (keine Rechtsberatung). Details: `implementierungsplan-chatbot.md`.
+- **Chatbot (`chat_messages`):** Der Text einer Frage geht zur Antwort an Anthropic (USA), deshalb weist der Chat vorher darauf hin und bittet, keine Namen, E-Mail-Adressen oder Bestellnummern zu schreiben. Gespeichert wird nur mit Haken des Besuchers, anonym (keine IP, kein Konto, keine Seite), nach einem Filter für E-Mail, Telefon, IBAN, Adressen und „ich heiße …“; der Filter ist nicht perfekt. Gespeichert werden außerdem Modell und Token-Zahlen der Antwort. Unabhängig vom Haken zählt `chat_token_usage` ohne Inhalt Anfragen und Tokens je Tag. Lesen kann die gespeicherten Fragen nur der Betreiber (Admin) im geschützten Verwaltungsbereich. Löschen nach 30 Tagen; einzelne Fragen sind nicht auf Anfrage löschbar, weil sie niemandem zuzuordnen sind. Vertrag zur Auftragsverarbeitung und Drittlandübermittlung mit Anthropic sind zu prüfen (keine Rechtsberatung). Details: `implementierungsplan-chatbot.md`.
 - **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.
 - **Mitarbeiter:** sehen nur, was ihr Recht verlangt. Kundendaten (Name, Adresse, E-Mail) sieht nur, wer das Recht `bestellungen` hat, weil sie für den Versand gebraucht werden; die Liste aller Profile sieht nur der Admin.
@@ -885,4 +932,4 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 7. **Rabatt:** Wechselt der Status „Neu“ automatisch zu „Standard“ (z. B. nach der ersten Bestellung) oder nur von Hand? Gilt der Rabatt auch auf reduzierte Aktionspreise?
 8. **Änderungsprotokoll:** Wie lange werden Einträge aufbewahrt (z. B. 1 Jahr, dann löschen)? Wie werden Mitarbeiter informiert? (Datenschutz/Arbeitsrecht, keine Rechtsberatung.)
 9. **Neues aus der Verwaltung im Shop:** Neu angelegte Produkte, Kategorien und Regionen stehen in der Datenbank, erscheinen aber noch **nicht** als Karte, Filter oder Produktseite im Shop (die kommen aus `build.py`, `db.js` überschreibt nur vorhandene). Das ist ein eigener späterer Schritt.
-10. **Chatbot Galo:** (a) Der Hahn ist KI-generiert (im Bildnachweis; das Werkzeug wird bewusst nicht genannt); bei einem richtigen Shop Nutzungsbedingungen und Rechte prüfen; (b) Galo-Fakten nur mit Quelle (derzeit portugalismo.de); (c) Auftragsverarbeitung (DPA laut Anthropic Teil der Commercial Terms) und Übermittlung in die USA rechtlich prüfen, erst bei einem richtigen Shop; Persönliches wird schon vor dem Senden an Anthropic aus Frage und Verlauf gefiltert; (d) Ausgabenlimit in der Anthropic Console ist gesetzt; (e) Reiter „Chatbot“ in der Verwaltung: vorerst nicht gewünscht.
+10. **Chatbot Galo:** (a) Der Hahn ist KI-generiert (im Bildnachweis; das Werkzeug wird bewusst nicht genannt); bei einem richtigen Shop Nutzungsbedingungen und Rechte prüfen; (b) Galo-Fakten nur mit Quelle (derzeit portugalismo.de); (c) Auftragsverarbeitung (DPA laut Anthropic Teil der Commercial Terms) und Übermittlung in die USA rechtlich prüfen, erst bei einem richtigen Shop; Persönliches wird schon vor dem Senden an Anthropic aus Frage und Verlauf gefiltert; (d) Ausgabenlimit in der Anthropic Console ist gesetzt; (e) Reiter „Chat“ und „Galo-Wissen“ in der Verwaltung: gewünscht und umgesetzt am 10.12.2026 (Tag 54); Folgeschritte: Tabelle `shop_settings` (Versand- und Gutscheinwerte nicht mehr als Text im Wissen), Cloudflare Turnstile.

@@ -2,19 +2,30 @@
 //
 // Der Browser schickt { question, history, log, conv_id, website }. Die Funktion
 //   1. prüft Herkunft, Eingabe, Honigtopf und bremst je Absender und je Tag,
-//   2. lädt das Wissen (aktive Produkte, Kategorien, Regionen + wissen.ts),
+//   2. lädt das Wissen: aktive Produkte bei JEDER Frage frisch (Preis und Bestand wie im Shop), dazu
+//      Kategorien, Regionen und die Wissensbausteine aus chat_knowledge (60 Sekunden im Speicher;
+//      Rückfall: die Standardtexte in wissen.ts),
 //   3. entfernt Persönliches aus Frage und Verlauf (filter.ts) und fragt dann Claude (Anthropic) mit einem
 //      Schlüssel, der NUR hier als Secret liegt,
-//   4. putzt die Antwort (Marker raus, Produkt-IDs gegen die Datenbank prüfen, reiner Text),
-//   5. speichert die Frage NUR, wenn der Besucher den Haken gesetzt hat (log = true), und erst
-//      nach dem Wegfiltern von Persönlichem (filter.ts).
+//   4. zählt IMMER Tokens und Ausgang je Tag (chat_usage_add, ohne Inhalt) für die Kosten,
+//   5. putzt die Antwort (Marker raus, Produkt-IDs gegen die Datenbank prüfen, reiner Text),
+//   6. speichert die Frage NUR, wenn der Besucher den Haken gesetzt hat (log = true), und erst
+//      nach dem Wegfiltern von Persönlichem (filter.ts), mit Modell, Tokens und Auffällig-Marke.
 // Antwort: { answer, lang, products: [{ id, name, price_cents, url }] }   Fehler: { error: 'kurzer_code' }
+//
+// Zwei Schlüssel, zwei Rechte (Tag 54, Folie 7, "Least Privilege"):
+//   * LESEN von Produkten, Kategorien und Regionen mit dem PUBLISHABLE KEY (wie ein Besucher: die Regeln der
+//     Datenbank zeigen nur aktive Produkte, nie reorder_level, Bestellungen oder Profile).
+//   * SECRET KEY (service_role) nur für Galos Wissensbausteine lesen und Tokens und Fragen schreiben.
 //
 // Secrets (Supabase: Edge Functions > Secrets, NIE in den Code, nie ins Repository, nie in den Chat):
 //   ANTHROPIC_API_KEY  Schlüssel für die Claude API (NEU, von Hand setzen)
 //   ALLOWED_ORIGINS    kommagetrennt, z. B. http://localhost:8123,https://sukedesign.github.io (schon vorhanden)
 //   CHAT_MODEL         optional, Standard claude-haiku-5-5
 //   CHAT_DAILY_LIMIT   optional, Fragen je Tag insgesamt, Standard 300
+//   PUBLISHABLE_KEY    optional: der öffentliche Publishable Key (sb_publishable_…, derselbe wie in
+//                      assets/js/supabase-config.js). Fehlt er, nimmt die Funktion SUPABASE_ANON_KEY
+//                      (stellt Supabase bereit); gibt es auch den nicht, liest sie zur Not mit dem Secret Key.
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
 //
 // Deploy: "Verify JWT" ausschalten (--no-verify-jwt), weil der Publishable Key kein JWT ist.
@@ -22,8 +33,8 @@
 // Dateien dieser Funktion: index.ts, wissen.ts (Wissen und Regeln), filter.ts (Filter und Marker).
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { GALO_WISSEN, REGELN, SHOP_WISSEN } from './wissen.ts';
-import { filterPersonal, parseMarkers, type Parsed } from './filter.ts';
+import { buildWissen, REGELN, type WissenRow } from './wissen.ts';
+import { filterPersonal, looksSuspicious, parseMarkers, type Parsed } from './filter.ts';
 
 const ANTHROPIC_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
 const MODEL = Deno.env.get('CHAT_MODEL') || 'claude-haiku-5-5';
@@ -33,11 +44,21 @@ const DAILY = (() => {
 })();
 const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
+// Secret Key (service_role): nur Wissensbausteine lesen, Tokens und Fragen schreiben.
 const db = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   { auth: { persistSession: false } },
 );
+
+// Publishable Key (wie ein Besucher): Produkte, Kategorien, Regionen lesen. Die Regeln der Datenbank (RLS)
+// zeigen damit nur aktive Produkte. Fehlt der Schlüssel, liest die Funktion zur Not mit dem Secret Key
+// (und warnt im Protokoll), damit der Chat nicht ausfällt.
+const READ_KEY = Deno.env.get('PUBLISHABLE_KEY') || Deno.env.get('SUPABASE_ANON_KEY') || '';
+if (!READ_KEY) console.error('Kein Publishable Key (PUBLISHABLE_KEY oder SUPABASE_ANON_KEY): lese mit dem Secret Key');
+const dbRead = READ_KEY
+  ? createClient(Deno.env.get('SUPABASE_URL') ?? '', READ_KEY, { auth: { persistSession: false } })
+  : db;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const Q_MAX = 500;            // Frage: 1 bis 500 Zeichen
@@ -51,7 +72,9 @@ const MAX_TOKENS = 1500;
 const EFFORT = 'low';
 const REFUSAL_TEXT = 'Da habe ich kein Plan. Frag mich gern etwas zu Produkten, Versand oder zu mir.';
 const CLAUDE_TIMEOUT_MS = 20_000;
-const CACHE_MS = 5 * 60_000;  // Wissen 5 Minuten im Speicher (spart Datenbankabfragen)
+// Wissensbausteine, Kategorien und Regionen 60 Sekunden im Speicher (Änderungen im Reiter "Galo-Wissen"
+// wirken also nach höchstens 1 Minute). Die PRODUKTLISTE (Preis, Bestand) wird bei jeder Frage frisch gelesen.
+const CACHE_MS = 60_000;
 const IP_LIMIT = 15;          // höchstens 15 Fragen ...
 const IP_WINDOW_MS = 10 * 60_000;   // ... je 10 Minuten und Absender (gilt je Funktions-Instanz)
 const hits = new Map<string, number[]>();
@@ -73,6 +96,24 @@ function reply(req: Request, status: number, body: Record<string, unknown>) {
     status,
     headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
+}
+
+// Jede Anfrage an Claude zählen, auch Fehler und Ablehnungen und auch ohne Haken (nur Zahlen, kein Text):
+// Daraus rechnet die Verwaltung die echten Chat-Kosten. Ein Fehler hier bricht die Antwort NICHT ab.
+async function countUsage(outcome: 'ok' | 'refusal' | 'error', u: Usage | null): Promise<void> {
+  try {
+    const { error } = await db.rpc('chat_usage_add', {
+      p_model: u?.model ?? MODEL,
+      p_outcome: outcome,
+      p_in: u?.input ?? 0,
+      p_out: u?.output ?? 0,
+      p_cw: u?.cacheWrite ?? 0,
+      p_cr: u?.cacheRead ?? 0,
+    });
+    if (error) console.error('chat_usage_add', error.code);
+  } catch (e) {
+    console.error('chat_usage_add Fehler', (e as Error).name);
+  }
 }
 
 function tooMany(who: string): boolean {
@@ -122,49 +163,104 @@ interface ProductRow {
   amount: number | null; unit: string | null; stock: number | null; cool: boolean;
   allergens: string; bio: boolean; trad: boolean; badges: string[]; description: string;
 }
-interface Knowledge { at: number; text: string; products: Map<string, { name: string; price_cents: number }> }
-let cache: Knowledge | null = null;
+interface Catalog { cats: Map<string, string>; regs: Map<string, string> }
+interface ProductList { text: string; products: Map<string, { name: string; price_cents: number }> }
+interface Knowledge { wissen: string; list: string; products: ProductList['products'] }
+let wissenCache: { at: number; text: string } | null = null;
+let catalogCache: ({ at: number } & Catalog) | null = null;
+let lastList: ProductList | null = null;   // letzter guter Stand der Produktliste (nur bei einem Datenbankfehler genutzt)
 
 const eur = (c: number) => (c / 100).toFixed(2).replace('.', ',') + ' €';
 const oneLine = (s: string, n: number) => s.replace(/\s+/g, ' ').trim().slice(0, n);
+// Texte aus der Datenbank stehen in <produktliste>: spitze Klammern raus, damit niemand mit einem
+// Text wie "</produktliste>" aus dem Datenbereich ausbrechen kann (Tag 54, Folie 15).
+const safe = (s: string) => s.replace(/[<>]/g, '');
 
+// Verfügbarkeit genau wie im Shop (alma.js, db.js): bis 5 Stück die genaue Zahl, darüber "auf Lager".
+// Mehr verrät der Shop nicht, also auch Galo nicht (Tag 54, Folie 10: nur, was auf der Website steht).
 function availability(p: ProductRow): string {
   if (p.is_voucher) return 'Gutschein';
   if (p.is_bundle) return 'Geschenkkorb (Verfügbarkeit steht auf der Seite)';
-  if ((p.stock ?? 0) <= 0) return 'ausverkauft';
-  return (p.stock ?? 0) <= 5 ? 'nur noch wenige' : 'auf Lager';
+  const stock = p.stock ?? 0;
+  if (stock <= 0) return 'ausverkauft';
+  return stock <= 5 ? `nur noch ${stock} verfügbar` : 'auf Lager';
 }
 
-async function loadKnowledge(): Promise<Knowledge | null> {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache;
-  const [p, c, r] = await Promise.all([
-    db.from('products')
-      .select('id,name,brand,is_bundle,is_voucher,category_id,region_id,price_cents,amount,unit,stock,cool,allergens,bio,trad,badges,description')
-      .eq('active', true).order('name'),
-    db.from('categories').select('id,name').order('sort_order'),
-    db.from('regions').select('id,name,country'),
-  ]);
-  if (p.error || c.error || r.error) {
-    console.error('Wissen laden', p.error?.code, c.error?.code, r.error?.code);
-    return cache;   // lieber der alte Stand als gar nichts (null, wenn es noch keinen gibt)
+// Wissensbausteine aus dem Reiter "Galo-Wissen" (Tabelle chat_knowledge, nur mit dem Secret Key lesbar).
+// 60 Sekunden im Speicher. Nie ein Grund, die Frage abzulehnen: Bei einem Fehler gilt der letzte Stand,
+// sonst der Rückfall (Standardtexte aus wissen.ts).
+async function loadWissen(): Promise<string> {
+  if (wissenCache && Date.now() - wissenCache.at < CACHE_MS) return wissenCache.text;
+  const { data, error } = await db.from('chat_knowledge')
+    .select('area,content,sort_order,active').order('area').order('sort_order');
+  if (error) {
+    console.error('chat_knowledge', error.code);
+    return wissenCache?.text ?? buildWissen(null);
   }
-  const cats = new Map((c.data ?? []).map((x: { id: string; name: string }) => [x.id, x.name]));
-  const regs = new Map((r.data ?? []).map((x: { id: string; name: string; country: string }) => [x.id, `${x.name} (${x.country})`]));
+  const text = buildWissen((data ?? []) as WissenRow[]);
+  wissenCache = { at: Date.now(), text };
+  return text;
+}
+
+// Kategorien und Regionen (Publishable Key), 60 Sekunden im Speicher
+async function loadCatalog(): Promise<Catalog | null> {
+  if (catalogCache && Date.now() - catalogCache.at < CACHE_MS) return catalogCache;
+  const [c, r] = await Promise.all([
+    dbRead.from('categories').select('id,name').order('sort_order'),
+    dbRead.from('regions').select('id,name,country'),
+  ]);
+  if (c.error || r.error) {
+    console.error('Kategorien/Regionen laden', c.error?.code, r.error?.code);
+    return catalogCache;   // lieber der alte Stand als gar nichts (null, wenn es noch keinen gibt)
+  }
+  catalogCache = {
+    at: Date.now(),
+    cats: new Map((c.data ?? []).map((x: { id: string; name: string }) => [x.id, x.name])),
+    regs: new Map((r.data ?? []).map((x: { id: string; name: string; country: string }) => [x.id, `${x.name} (${x.country})`])),
+  };
+  return catalogCache;
+}
+
+// Produktliste: bei JEDER Frage frisch (Preis, Bestand, aktiv: "Preis ändern, erneut fragen, sofort der neue Preis").
+// Publishable Key, Spalten namentlich, nie select *. Steht in <produktliste>: Daten, keine Anweisungen.
+async function loadProducts(cat: Catalog): Promise<ProductList | null> {
+  const p = await dbRead.from('products')
+    .select('id,name,brand,is_bundle,is_voucher,category_id,region_id,price_cents,amount,unit,stock,cool,allergens,bio,trad,badges,description')
+    .eq('active', true).order('name');
+  if (p.error) {
+    console.error('Produkte laden', p.error.code);
+    return lastList;   // lieber der letzte Stand als gar nichts (null, wenn es noch keinen gibt)
+  }
   const products = new Map<string, { name: string; price_cents: number }>();
   const lines = ((p.data ?? []) as ProductRow[]).map((x) => {
     products.set(x.id, { name: x.name, price_cents: x.price_cents });
     const size = x.is_voucher || x.is_bundle || !x.amount ? '' : x.unit === 'l' ? `${x.amount} ml` : `${x.amount} g`;
     const price = x.is_voucher ? 'Betrag frei wählbar (15 bis 500 €)' : eur(x.price_cents);
     const flags = [x.cool ? 'kühlpflichtig' : '', x.bio ? 'Bio' : '', x.trad ? 'traditionell' : '', ...(x.badges ?? [])].filter(Boolean).join(', ');
-    return `- ${x.id} | ${x.name} | ${x.brand} | ${cats.get(x.category_id) ?? ''} | ${x.region_id ? regs.get(x.region_id) ?? '' : ''} | ${price} | ${size} | ${availability(x)} | ${flags} | Allergene: ${x.allergens} | ${oneLine(x.description ?? '', 220)}`;
+    return `- ${x.id} | ${safe(x.name)} | ${safe(x.brand)} | ${safe(cat.cats.get(x.category_id) ?? '')} | ${x.region_id ? safe(cat.regs.get(x.region_id) ?? '') : ''} | ${price} | ${size} | ${availability(x)} | ${flags} | Allergene: ${safe(x.allergens)} | ${oneLine(safe(x.description ?? ''), 220)}`;
   });
-  const text = `${GALO_WISSEN}\n\n${SHOP_WISSEN}\n\nKATEGORIEN: ${[...cats.values()].join(', ')}\n\nPRODUKTLISTE (aktuell, nur aktive Produkte)\nFormat: ID | Name | Marke | Kategorie | Herkunft | Preis | Menge | Verfügbarkeit | Eigenschaften | Allergene | Kurzbeschreibung\n${lines.join('\n')}`;
-  cache = { at: Date.now(), text, products };
-  return cache;
+  const text = `<produktliste>\nKATEGORIEN: ${[...cat.cats.values()].map(safe).join(', ')}\n\nPRODUKTLISTE (aktuell, nur aktive Produkte)\nFormat: ID | Name | Marke | Kategorie | Herkunft | Preis | Menge | Verfügbarkeit | Eigenschaften | Allergene | Kurzbeschreibung\n${lines.join('\n')}\n</produktliste>`;
+  lastList = { text, products };
+  return lastList;
 }
 
+async function loadKnowledge(): Promise<Knowledge | null> {
+  const [wissen, catalog] = await Promise.all([loadWissen(), loadCatalog()]);
+  if (!catalog) return null;
+  const list = await loadProducts(catalog);
+  if (!list) return null;
+  return { wissen, list: list.text, products: list.products };
+}
+
+// Verbrauch einer Anfrage aus dem Feld "usage" der Antwort (nicht geschätzt). output enthält das Nachdenken
+// des Modells und ist der abgerechnete Wert; die Gesamteingabe ist input + cacheWrite + cacheRead.
+interface Usage { model: string; input: number; output: number; cacheWrite: number; cacheRead: number }
+const tokens = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
+
 // ---- Claude fragen. Geloggt wird nur der Status, nie der Schlüssel und nie Besuchertext. ----
-async function askClaude(knowledge: string, messages: Msg[]): Promise<{ text: string; stop: string } | null> {
+// Systemanweisung in drei Blöcken: feste Regeln, Wissen (selten geändert: bleibt im Anthropic-Cache) und die
+// Produktliste (ändert sich bei jedem Verkauf: bewusst OHNE Cache, damit ein neuer Bestand den Cache nicht entwertet).
+async function askClaude(k: Knowledge, messages: Msg[]): Promise<{ text: string; stop: string; usage: Usage } | null> {
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -180,7 +276,9 @@ async function askClaude(knowledge: string, messages: Msg[]): Promise<{ text: st
         system: [
           { type: 'text', text: REGELN },
           // großer, selten wechselnder Block: Prompt Caching (wirkt erst ab einer Mindestlänge, schadet sonst nicht)
-          { type: 'text', text: knowledge, cache_control: { type: 'ephemeral' } },
+          { type: 'text', text: k.wissen, cache_control: { type: 'ephemeral' } },
+          // live: Preis, Bestand, aktiv (kein Cache)
+          { type: 'text', text: k.list },
         ],
         messages,
       }),
@@ -194,7 +292,15 @@ async function askClaude(knowledge: string, messages: Msg[]): Promise<{ text: st
     // Nachdenk-Blöcke (type "thinking") werden ignoriert, nur der Text zählt
     const text = ((data?.content ?? []) as { type: string; text?: string }[])
       .filter((b) => b.type === 'text').map((b) => b.text ?? '').join('');
-    return { text: text.trim(), stop };
+    const u = (data?.usage ?? {}) as Record<string, unknown>;
+    const usage: Usage = {
+      model: typeof data?.model === 'string' && data.model ? data.model.slice(0, 100) : MODEL,
+      input: tokens(u.input_tokens),
+      output: tokens(u.output_tokens),
+      cacheWrite: tokens(u.cache_creation_input_tokens),
+      cacheRead: tokens(u.cache_read_input_tokens),
+    };
+    return { text: text.trim(), stop, usage };
   } catch (e) {
     console.error('Anthropic Fehler', (e as Error).name);
     return null;
@@ -222,6 +328,8 @@ Deno.serve(async (req) => {
   if (!history) return reply(req, 400, { error: 'eingabe' });
   const convId = typeof input.conv_id === 'string' && UUID.test(input.conv_id) ? input.conv_id : '';
   const wantsLog = input.log === true && convId !== '';   // ohne gültige Chat-Nummer wird nichts gespeichert
+  // Nur eine Markierung für den Admin ("ignoriere deine Regeln"), kein Blockieren (filter.ts, looksSuspicious)
+  const suspicious = looksSuspicious(question);
 
   // Datenminimierung: Persönliches (E-Mail, Telefon, IBAN, Internetadressen, Straße mit Hausnummer,
   // Bestellnummer, "ich heiße ...") wird schon VOR dem Senden an Anthropic entfernt, in der Frage und in den
@@ -242,8 +350,13 @@ Deno.serve(async (req) => {
   const knowledge = await loadKnowledge();
   if (!knowledge) return reply(req, 500, { error: 'datenbank' });
 
-  const result = await askClaude(knowledge.text, toMessages(safeHistory, qf.text));
-  if (!result) return reply(req, 502, { error: 'ki' });
+  const result = await askClaude(knowledge, toMessages(safeHistory, qf.text));
+  if (!result) {
+    await countUsage('error', null);   // API-Fehler oder Zeitlimit: zählt als Anfrage, ohne Tokens
+    return reply(req, 502, { error: 'ki' });
+  }
+  // Jede Antwort zählen (Tokens, Ausgang), unabhängig vom Haken. Eine leere Antwort kostet trotzdem Tokens.
+  await countUsage(result.stop === 'refusal' ? 'refusal' : result.text ? 'ok' : 'error', result.usage);
 
   let parsed: Parsed;
   if (result.stop === 'refusal') {
@@ -280,6 +393,12 @@ Deno.serve(async (req) => {
           answered: !parsed.unknown,
           topic: parsed.topic,
           pii_removed: qf.changed,   // zählt nur die Frage (Antworten enthalten z. B. die Shop-Telefonnummer)
+          suspicious,
+          model: result.usage.model,
+          input_tokens: result.usage.input,
+          output_tokens: result.usage.output,
+          cache_write_tokens: result.usage.cacheWrite,
+          cache_read_tokens: result.usage.cacheRead,
         });
         if (error) console.error('chat_messages', error.code);
       }
