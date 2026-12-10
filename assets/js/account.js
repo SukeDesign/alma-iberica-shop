@@ -575,7 +575,7 @@
         clear(pane);
         if (!r.data.length) { pane.appendChild(h('p', { text: 'Noch keine Bestellungen.' })); return; }
         var stati = Object.keys(ORDER_STATUS).map(function (k) { return [k, ORDER_STATUS[k]]; });
-        var ordersTbl = table('Bestellungen', ['Nr.', 'Datum', 'Kunde / Gast', 'Lieferart', 'Summe', 'Details', 'Status', 'Aktion'], r.data.map(function (o) {
+        var ordersTbl = table('Bestellungen', ['Nr.', 'Datum', 'Kunde', 'Lieferart', 'Summe', 'Details', 'Status', 'Aktion'], r.data.map(function (o) {
           var st = select('Status der Bestellung ' + o.id, stati, o.status);
           var d = btn('Details');
           d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
@@ -597,20 +597,13 @@
               });
             });
           });
-          var who = o.first_name + ' ' + o.last_name + ' (' + o.email + ')';
-          // Gast = ohne Konto (customer_id leer): Name in Azulejo-Blau, dazu Text für alle, die Farben nicht sehen
-          var cust = o.customer_id ? who : h('span', { class: 'guest-customer' }, [who]);
-          return ['#' + onr(o.id), date(o.created_at), cust, DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
+          var name = o.first_name + ' ' + o.last_name; // nur der Name, keine E-Mail-Adresse in der Tabelle
+          return ['#' + onr(o.id), date(o.created_at), name, DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
         }));
-        // Stornierte Bestellungen: Nr., Datum, Kunde, Lieferart und Summe durchgestrichen (siehe CSS)
+        // Stornierte Bestellungen: hellgrauer Hintergrund, grauer Text (siehe CSS)
         ordersTbl.querySelectorAll('tbody tr').forEach(function (tr, i) {
           if (r.data[i].status === 'storniert') { tr.classList.add('order-cancelled'); }
         });
-        // Spaltenkopf: „Gast“ im selben Azulejo-Blau wie die Gast-Zeilen
-        var th = ordersTbl.querySelectorAll('thead th')[2];
-        th.textContent = '';
-        th.appendChild(document.createTextNode('Kunde / '));
-        th.appendChild(h('span', { class: 'guest-customer', text: 'Gast' }));
         pane.appendChild(ordersTbl);
       });
   }
