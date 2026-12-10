@@ -36,7 +36,7 @@ index.html shop.html product.html cart.html checkout.html   ← Pflichtseiten
 search.html gifts.html account.html           ← weitere Seiten
 agb/datenschutz/widerruf/impressum/versand/faq/kontakt/accessibility.html (Platzhalter)
 assets/css/alma.css · assets/js/alma.js · assets/js/products.js (generiert)
-assets/css/galo.css · assets/js/galo.js · src/partials/galo.html   ← Chatbot Galo (nur index.html und shop.html)
+assets/css/galo.css · assets/js/galo.js · src/partials/galo.html   ← Chatbot Galo (nur index.html, shop.html und product.html)
 assets/img/*.webp (Platzhalter-Bilder)
 src/partials/ (head, header, footer)  src/pages/ (Seiteninhalte)
 build.py (Generator)   tools/make_images.py (Platzhalterbilder)
@@ -64,7 +64,7 @@ Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/`
 | Quick-View / Einwilligungs-Banner | `.modal`, `.cookie-bar` (Buttons `.cookie-actions`: Ablehnen/Annehmen gleich groß) |
 | Statistik (Verwaltung) | `.stat-card`, `.funnel-row` |
 | Chat und Galo-Wissen (Verwaltung, nur Admin) | `.chat-conv` (aufklappbares Gespräch), `.chat-msg` mit `.chat-q`/`.chat-a`, `.chat-cost` (Kostenzeile), `.kw-off` (ausgeschalteter Baustein) |
-| Chatbot Galo (nur Start und Shop) | `.galo-chat` mit `.galo-bubble`, `.galo-mascot` (Hahn-Knopf), `.galo-log`, `.galo-composer`, `.galo-products` |
+| Chatbot Galo (nur Start, Shop und Produktseite) | `.galo-chat` mit `.galo-bubble`, `.galo-mascot` (Hahn-Knopf), `.galo-log`, `.galo-composer`, `.galo-products` |
 | Toast | `.toast` in `#toastRegion` (aria-live) |
 | Skeleton | `.skeleton` |
 | Tabelle → Karten (mobil) | `.table .table-stack` |

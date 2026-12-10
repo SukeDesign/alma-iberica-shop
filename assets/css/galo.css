@@ -1,5 +1,5 @@
 /* =========================================================================
-   Chatbot Galo – Widget (nur index.html und shop.html, siehe build.py GALO_PAGES)
+   Chatbot Galo – Widget (nur index.html, shop.html und product.html, siehe build.py GALO_PAGES)
    Alles steht unter .galo-chat: kein globales html/body, kein Eingriff in das Shop-Layout.
    Aus dem Prototyp galo-chatbot.html übernommen und für den Shop angepasst:
    - echter Button statt div[role=button], Tap-Ziele mindestens 44 px, Fokusring wie im Shop
@@ -33,6 +33,12 @@
 
 /* Platz im Fuß, damit der Knopf „Nach oben“ nicht unter dem Chat-Knopf liegt */
 .has-galo .footer-ai { padding-bottom: 6.5rem !important; }
+
+/* Produktseite: mobil liegt unten die feste Kaufleiste (.sticky-buy, nur unter 992 px, ca. 5 rem hoch).
+   Der Hahn sitzt darüber, damit er den „In den Warenkorb“-Knopf nicht verdeckt. */
+@media (max-width: 991.98px) {
+  .has-sticky-buy .galo-chat { bottom: calc(5rem + max(8px, env(safe-area-inset-bottom))); }
+}
 
 /* ================= Hahn als Knopf ================= */
 .galo-chat .galo-mascot {

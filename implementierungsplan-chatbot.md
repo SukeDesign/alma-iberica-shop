@@ -12,7 +12,7 @@ Der Plan lebt: Jede Änderung am Chatbot wird zuerst hier eingetragen, dann in `
 
 **Ziel:** Besucher bekommen schnell eine Antwort auf einfache Fragen, ohne das Kontaktformular zu nutzen.
 
-**Galo de Barcelos** (der Hahn aus dem Prototyp) sitzt als kleines Widget auf der Startseite und im Shop. Er kann drei Dinge:
+**Galo de Barcelos** (der Hahn aus dem Prototyp) sitzt als kleines Widget auf der Startseite, im Shop und auf der Produktseite. Er kann drei Dinge:
 
 1. **Über sich selbst erzählen** (Herkunft, Legende, Farben, Bedeutung): kurz und mit Humor.
 2. **Produkte beraten:** nur Produkte, die es in der Datenbank gibt und die aktiv sind, mit Link und Preis.

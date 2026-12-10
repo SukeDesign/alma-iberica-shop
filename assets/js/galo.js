@@ -1,5 +1,5 @@
 /* =========================================================================
-   Chatbot Galo – Widget (nur index.html und shop.html, siehe build.py GALO_PAGES)
+   Chatbot Galo – Widget (nur index.html, shop.html und product.html, siehe build.py GALO_PAGES)
    Plan: implementierungsplan-chatbot.md · Funktion: supabase/functions/chat · Daten: datenmodell.md 4.16/4.17
 
    Regeln:
