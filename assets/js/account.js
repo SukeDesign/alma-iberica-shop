@@ -956,12 +956,16 @@
       var names = {};
       (res[1].data || []).forEach(function (p) { names[p.id] = personName(p); });
       clear(pane);
-      pane.appendChild(h('p', { text: 'Die letzten 100 Änderungen von Admins und Mitarbeitern. Kundendaten (Name, Adresse, E-Mail) werden hier nie gespeichert. Verkäufe stehen in den Bestellungen.' }));
-      pane.appendChild(h('p', { class: 'fw-semibold', text: 'Statistikdaten gelöscht: ' + wipes.length + ' ×' +
-        (wipes.length ? ' (zuletzt am ' + date(wipes[0].at) + ')' : '') }));
+      // Hinweis links, Karte „Statistikdaten gelöscht“ rechts daneben
+      var wipeCard = h('div', { class: 'buy-box buy-box-grey' }, [
+        h('p', { class: 'fw-semibold mb-1', text: 'Statistikdaten gelöscht: ' + wipes.length + ' ×' })]);
       if (wipes.length) {
-        pane.appendChild(h('ul', { class: 'small' }, wipes.map(function (w) { return h('li', { text: date(w.at) }); })));
+        wipeCard.appendChild(h('ul', { class: 'small mb-0 ps-3' }, wipes.map(function (w) { return h('li', { text: date(w.at) }); })));
       }
+      pane.appendChild(h('div', { class: 'row g-3 align-items-start mb-4' }, [
+        h('div', { class: 'col-md' }, [h('p', { class: 'mb-0', text: 'Die letzten 100 Änderungen von Admins und Mitarbeitern.' })]),
+        h('div', { class: 'col-md-5 col-lg-4' }, [wipeCard])
+      ]));
       if (!res[0].data.length) { pane.appendChild(h('p', { text: 'Noch keine Einträge.' })); return; }
       pane.appendChild(table('Änderungsprotokoll', ['Zeit', 'Wer', 'Was', 'Datensatz', 'Änderung'], res[0].data.map(function (e) {
         return [date(e.at), e.actor_id ? (names[e.actor_id] || 'Konto ' + e.actor_id.slice(0, 8)) : '(gelöschtes Konto)',
