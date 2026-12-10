@@ -391,19 +391,44 @@
     clear(pane); pane.appendChild(h('p', { class: 'text-danger', text: err && err.code === '42501' ? 'Dafür fehlt die Berechtigung.' : 'Konnte nicht geladen werden.' }));
   }
 
+  /* Verwaltung und Analysen: Die zwei Karten oben sind ein Umschalter (aktiv = grau), darunter steht die Reiterleiste des aktiven
+     Bereichs; der Inhalt der Reiter liegt gemeinsam darunter. Bootstrap schaltet nur innerhalb einer Leiste um, darum schalten
+     wir den aktiven Reiter des anderen Bereichs hier selbst aus und merken ihn (lastTab). */
+  var lastTab = {};
+  function tabOff(b) {
+    b.classList.remove('active'); b.setAttribute('aria-selected', 'false');
+    var pane = $(b.getAttribute('data-bs-target')); if (pane) { pane.classList.remove('active', 'show'); }
+  }
+  function groupTabs(name) { return $$('#nav-' + name + ' .nav-link').filter(function (b) { return !b.closest('li').hidden; }); }
+
+  function showGroup(name) {
+    var other = name === 'adm' ? 'ana' : 'adm';
+    $$('#nav-' + other + ' .nav-link.active').forEach(function (b) { lastTab[other] = b.id; tabOff(b); });
+    $$('.acc-switch-btn').forEach(function (b) {
+      var on = b.getAttribute('data-group') === name;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.closest('.acc-switch').classList.toggle('is-active', on);
+    });
+    $('#nav-adm').hidden = name !== 'adm'; $('#nav-ana').hidden = name !== 'ana';
+    var target = lastTab[name] && $('#' + lastTab[name]) || groupTabs(name)[0];
+    if (target && window.bootstrap && window.bootstrap.Tab) { window.bootstrap.Tab.getOrCreateInstance(target).show(); }
+  }
+  admin.addEventListener('click', function (e) {
+    var b = e.target.closest('.acc-switch-btn'); if (b) { showGroup(b.getAttribute('data-group')); }
+  });
+
   // Reiter nach Rolle/Recht ein- und ausblenden, den ersten sichtbaren öffnen
   function setupTabs() {
-    var first = null;
-    $$('#acc-admin [data-need]').forEach(function (li) {
-      li.hidden = !can(li.getAttribute('data-need'));
-      if (!li.hidden && !first) { first = $('button', li); }
-    });
-    if (!first) {
+    lastTab = {};
+    $$('#acc-admin .nav-link').forEach(tabOff);
+    $$('#acc-admin .nav-item[data-need]').forEach(function (li) { li.hidden = !can(li.getAttribute('data-need')); });
+    $('#acc-analysis').hidden = !can('admin');   // Karte „Analysen“ nur für den Admin
+    var start = groupTabs('adm').length ? 'adm' : (groupTabs('ana').length ? 'ana' : null);
+    if (!start) {
       clear($('#acc-admin .tab-content'));
       $('#acc-admin .tab-content').appendChild(h('p', { text: 'Dir wurden noch keine Rechte gegeben. Bitte wende dich an einen Admin.' }));
       return;
     }
-    if (window.bootstrap && window.bootstrap.Tab) { window.bootstrap.Tab.getOrCreateInstance(first).show(); }
+    showGroup(start);
   }
 
   var LOADERS = {
@@ -587,7 +612,7 @@
       var regs = [['', '— keine (z. B. bei Sets) —']].concat((res[2].data || []).map(function (g) { return [g.id, g.name + ' (' + g.country + ')']; }));
       var form = productForm(cats, regs);
       pane.appendChild(form.el);
-      pane.appendChild(h('p', { class: 'mt-4', text: 'Inaktive Produkte verschwinden aus Shop und Suche. Sets haben keinen eigenen Bestand. Neue Produkte starten mit Bestand 0 und erscheinen sofort im Shop, sobald sie aktiv sind und ein Bild haben (Zutaten und Nährwerte der Produktseite kommen weiterhin aus build.py).' }));
+      pane.appendChild(h('p', { class: 'mt-4', text: 'Inaktive Produkte verschwinden aus Shop und Suche. Neue Produkte starten mit leerem Bestand und erscheinen sofort im Shop, sobald sie aktiv sind und ein Bild haben.' }));
       pane.appendChild(table('Produkte', ['Produkt', 'Preis', 'Aktiv', 'Bestand', 'Aktion'], res[0].data.map(function (p) {
         var act = checkbox(p.name + ' aktiv', p.active);
         var save = btn('Speichern');
@@ -953,15 +978,14 @@
       var names = {};
       (res[1].data || []).forEach(function (p) { names[p.id] = personName(p); });
       clear(pane);
-      // Hinweis links, Karte „Statistikdaten gelöscht“ rechts daneben
+      // Hinweis links, Karte rechts daneben: nur das letzte Löschen der Statistikdaten, mit Datum (ohne Uhrzeit)
       var wipeCard = h('div', { class: 'buy-box buy-box-grey' }, [
-        h('p', { class: 'fw-semibold mb-1', text: 'Statistikdaten gelöscht: ' + wipes.length + ' ×' })]);
-      if (wipes.length) {
-        wipeCard.appendChild(h('ul', { class: 'small mb-0 ps-3' }, wipes.map(function (w) { return h('li', { text: date(w.at) }); })));
-      }
+        h('p', { class: 'mb-0', text: wipes.length
+          ? 'Letztes Mal Statistikdaten gelöscht am ' + new Date(wipes[0].at).toLocaleDateString('de-DE', { dateStyle: 'short' })
+          : 'Statistikdaten wurden noch nie gelöscht.' })]);
       pane.appendChild(h('div', { class: 'row g-3 align-items-start mb-4' }, [
         h('div', { class: 'col-md' }, [h('p', { class: 'mb-0', text: 'Die letzten 100 Änderungen von Admins und Mitarbeitern.' })]),
-        h('div', { class: 'col-md-5 col-lg-4' }, [wipeCard])
+        h('div', { class: 'col-md-7 col-lg-6' }, [wipeCard])
       ]));
       if (!res[0].data.length) { pane.appendChild(h('p', { text: 'Noch keine Einträge.' })); return; }
       pane.appendChild(table('Änderungsprotokoll', ['Zeit', 'Wer', 'Was', 'Datensatz', 'Änderung'], res[0].data.map(function (e) {

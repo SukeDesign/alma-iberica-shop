@@ -604,15 +604,31 @@ img { max-width: 100%; height: auto; }
   .kw-table td:nth-child(3) { min-width: 0; }
 }
 
-/* Verwaltung: Reiter auf dem Smartphone als 2-Spalten-Raster aus gleich großen Schaltflächen.
-   Der aktive Reiter ist gefüllt (nicht nur über Farbe: zusätzlich fett + Haken). Ab 768 px normale Reiterleiste. */
+/* Verwaltung und Analysen: zwei Karten als Umschalter (aktiv = grauer Grund + aria-pressed), darunter die Reiter des aktiven Bereichs.
+   Verwaltung nimmt den Rest, Analysen hat feste Breite; fehlt Analysen, füllt Verwaltung die Zeile. */
+.acc-cards { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: stretch; }
+.acc-cards > [hidden] { display: none; }
+.acc-switch { position: relative; flex: 0 1 22rem; min-width: 0; padding: 1.25rem; background: var(--c-white); border: 1px solid var(--line); border-radius: var(--ai-radius-card); cursor: pointer; transition: background-color .15s, border-color .15s; }
+.acc-switch:first-child { flex: 1 1 32rem; }
+.acc-switch:hover { background: var(--surface); }
+.acc-switch.is-active { background: var(--surface); }
+.acc-switch-btn { all: unset; cursor: pointer; }
+.acc-switch-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }   /* ganze Karte klickbar */
+.acc-switch-btn:focus-visible::after { outline: 3px solid var(--c-azulejo); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .acc-switch { transition: none; } }
+/* Reiter als Schaltflächen: aktiv gefüllt (nicht nur über Farbe: zusätzlich fett + Haken). Auf dem Smartphone 2-Spalten-Raster. */
+#acc-admin .nav-tabs[hidden] { display: none; }
+#acc-admin .nav-tabs { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 0; }
+#acc-admin .nav-tabs .nav-item[hidden] { display: none; }
+#acc-admin .nav-tabs .nav-link { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .4rem .9rem; text-align: center; color: var(--c-vinho); background: var(--c-white); border: 1px solid var(--c-vinho); border-radius: .5rem; font-weight: 600; margin: 0; }
+#acc-admin .nav-tabs .nav-link:hover:not(.active) { background: var(--c-vinho-tint); }
+#acc-admin .nav-tabs .nav-link.active { color: var(--c-white); background: var(--c-vinho); border-color: var(--c-vinho); }
+#acc-admin .nav-tabs .nav-link.active::before { content: "\2713"; font-weight: 700; }
+#acc-admin .nav-tabs .nav-link:focus-visible { outline: 3px solid var(--c-azulejo); outline-offset: 2px; }
 @media (max-width: 767.98px) {
-  #acc-admin .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; border-bottom: 0; margin-bottom: 1rem; }
-  #acc-admin .nav-tabs .nav-item[hidden] { display: none; }
-  #acc-admin .nav-tabs .nav-link { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem .75rem; text-align: center; color: var(--c-vinho); background: var(--c-white); border: 1px solid var(--c-vinho); border-radius: .5rem; font-weight: 600; margin: 0; }
-  #acc-admin .nav-tabs .nav-link.active { color: var(--c-white); background: var(--c-vinho); border-color: var(--c-vinho); }
-  #acc-admin .nav-tabs .nav-link.active::before { content: "\2713"; font-weight: 700; }
-  #acc-admin .nav-tabs .nav-link:focus-visible { outline: 3px solid var(--c-azulejo); outline-offset: 2px; }
+  #acc-admin .nav-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  #acc-admin .nav-tabs .nav-link { width: 100%; min-height: 48px; padding: .5rem .75rem; }
+  .acc-switch, .acc-switch:first-child { flex-basis: 100%; }
 }
 
 /* Smartphones bis 440 px: Produktkarten einspaltig */
