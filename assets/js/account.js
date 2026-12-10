@@ -1629,10 +1629,11 @@
     client.rpc('admin_contact_list').then(function (r) {
       if (r.error) { return setupFail(pane, r.error, 'die Funktion admin_contact_list'); }
       clear(pane);
-      pane.appendChild(h('p', { class: 'small', text: 'Anfragen aus dem Kontaktformular, neueste zuerst, höchstens 200 aus den letzten 90 Tagen (danach werden sie gelöscht). Sie enthalten Namen und E-Mail-Adressen echter Personen: bitte nicht weitergeben. Der Knopf „Antwort vorschlagen“ schickt nur die Nachricht (ohne Name, E-Mail-Adresse, Telefon, Bestellnummer und Ähnliches) zur Erstellung an Anthropic in den USA. Der Filter erkennt Namen im Freitext nicht sicher; Claude schreibt „Guten Tag [Name]“, den Namen trägst du selbst ein. Der Entwurf ist nur ein Vorschlag, gesendet wird nichts.' }));
+      // Kurzer Hinweis über die volle Breite; Details stehen im Datenmodell (4.20) und in der Datenschutzseite
+      pane.appendChild(h('p', { class: 'small mb-0', text: 'Neueste zuerst, höchstens 200 aus den letzten 90 Tagen, danach werden sie gelöscht. Namen und E-Mail-Adressen echter Personen: nicht weitergeben. „Antwort vorschlagen“ schickt nur den Nachrichtentext an Anthropic (USA), ohne Name und E-Mail. Den Namen trägst du selbst ein. Gesendet wird nichts.' }));
       var list = r.data || [];
       if (!list.length) { pane.appendChild(h('p', { text: 'Noch keine Anfragen. Schicke über die Seite „Kontakt“ eine Testanfrage mit erfundenen Daten (z. B. max@example.test).' })); return; }
-      pane.appendChild(h('p', { class: 'small', text: list.length + (list.length === 1 ? ' Anfrage' : ' Anfragen') }));
+      pane.appendChild(h('h3', { class: 'h5 mt-4 mb-3', text: list.length + (list.length === 1 ? ' Anfrage' : ' Anfragen') }));
       list.forEach(function (m, i) { pane.appendChild(contactCard(m, i)); });
     });
   }
