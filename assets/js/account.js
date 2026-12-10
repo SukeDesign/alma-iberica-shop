@@ -1452,7 +1452,7 @@
         var count = h('div', { class: 'form-text', id: p + '-n' });
         var upd = function () { count.textContent = content.value.length + ' von 1000 Zeichen'; };
         content.addEventListener('input', upd); upd();
-        var act = checkbox('Aktiv', k.active, p + '-a');
+        var act = checkbox('Aktiv' + nr, k.active); // ohne sichtbares Wort: die Spaltenüberschrift sagt „Aktiv“, Screenreader lesen das aria-label
         var sort = h('input', { class: 'form-control', id: p + '-s', type: 'number', min: '0', max: '10000', step: '1', 'aria-label': 'Reihenfolge' + nr });
         sort.value = String(k.sort_order);
         var save = btn('Speichern', 'btn-primary');
@@ -1481,7 +1481,7 @@
           title,
           h('div', {}, [content, count]),
           sort,
-          h('div', { class: 'form-check' }, [act, h('label', { class: 'form-check-label', for: p + '-a', text: 'Aktiv' })]),
+          act,
           h('div', { class: 'd-flex flex-wrap gap-2' }, [save, del])
         ];
       });
