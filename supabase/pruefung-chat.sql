@@ -2,8 +2,8 @@
 -- Alma Ibérica - Prüfung der Chat-Rechte und der Kosten (Tag 54, "Gegenprobe")
 -- NUR "select": Diese Datei ändert nichts. Im SQL Editor ausführen (nach schema.sql und seed.sql).
 -- Jede Abfrage einzeln markieren und ausführen. "soll" sagt, was herauskommen muss.
--- Hintergrund: Nicht die Seite verstecken, sondern die Daten schützen. Die Reiter "Chat" und
--- "Galo-Wissen" sind nur ausgeblendet; geschützt ist alles durch Rechte und Regeln der Datenbank.
+-- Hintergrund: Nicht die Seite verstecken, sondern die Daten schützen. Der Reiter "Chat" (mit der
+-- Tabelle "Galo-Wissen") ist nur ausgeblendet; geschützt ist alles durch Rechte und Regeln der Datenbank.
 -- =====================================================================
 
 -- 1. Wer darf welche Funktion ausführen?

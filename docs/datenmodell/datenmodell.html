@@ -411,7 +411,7 @@ table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospac
 </article>
 <article class="tcard g-bestellung" id="t-chat_knowledge" style="--i:17">
   <header><h3>Galo-Wissen <code>chat_knowledge</code></h3><span class="tag">Verwaltung</span></header>
-  <p>Galos Wissen als einzelne Bausteine, die der Admin im Reiter „Galo-Wissen“ pflegt; die Funktion <code>chat</code> hängt die aktiven Bausteine an die Systemanweisung (Wirkung nach höchstens 1 Minute). Hinein gehört nur, was auch auf der Website steht: keine Kundendaten, Interna oder Schlüssel (ein Trigger lehnt Schlüssel-Muster ab; alle aktiven Bausteine zusammen höchstens 30.000 Zeichen). <strong>Produkte, Preise und Bestand stehen nicht hier</strong>, sie liest Galo bei jeder Frage frisch aus <code>products</code>. Die festen Regeln bleiben im Code. Lesen und Schreiben nur der Admin (Regel <code>is_admin()</code>); jede Änderung steht im Änderungsprotokoll.</p>
+  <p>Galos Wissen als einzelne Bausteine, die der Admin in der Tabelle „Galo-Wissen“ (Reiter „Chat“) pflegt; die Funktion <code>chat</code> hängt die aktiven Bausteine an die Systemanweisung (Wirkung nach höchstens 1 Minute). Hinein gehört nur, was auch auf der Website steht: keine Kundendaten, Interna oder Schlüssel (ein Trigger lehnt Schlüssel-Muster ab; alle aktiven Bausteine zusammen höchstens 30.000 Zeichen). <strong>Produkte, Preise und Bestand stehen nicht hier</strong>, sie liest Galo bei jeder Frage frisch aus <code>products</code>. Die festen Regeln bleiben im Code. Lesen und Schreiben nur der Admin (Regel <code>is_admin()</code>); jede Änderung steht im Änderungsprotokoll.</p>
   <p class="bez"><strong>Beziehungen:</strong> keine.</p>
 
   <details><summary><span>Alle Spalten (6)</span></summary>
@@ -458,7 +458,7 @@ table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospac
       <tr><th scope="row"><code>chat_messages</code></th><td>nichts direkt; Fragen gehen an die Funktion <code>chat</code>, die nur mit Haken einträgt</td><td>wie Besucher</td><td>–</td><td>lesen nur über <code>admin_chat</code> (Reiter „Chat“)</td></tr>
       <tr><th scope="row"><code>chat_usage</code></th><td>nichts</td><td>nichts</td><td>–</td><td>lesen nur über <code>admin_chat</code> und <code>admin_stats</code></td></tr>
       <tr><th scope="row"><code>chat_token_usage</code></th><td>nichts</td><td>nichts</td><td>–</td><td>lesen nur über <code>admin_chat</code> und <code>admin_stats</code> (Kosten)</td></tr>
-      <tr><th scope="row"><code>chat_knowledge</code></th><td>nichts</td><td>nichts (die Regel lässt nur den Admin durch)</td><td>–</td><td>lesen, anlegen, ändern, löschen (Reiter „Galo-Wissen“); jede Änderung im Protokoll</td></tr>
+      <tr><th scope="row"><code>chat_knowledge</code></th><td>nichts</td><td>nichts (die Regel lässt nur den Admin durch)</td><td>–</td><td>lesen, anlegen, ändern, löschen (Tabelle „Galo-Wissen“ im Reiter „Chat“); jede Änderung im Protokoll</td></tr>
     </tbody></table></div>
 </section>
 

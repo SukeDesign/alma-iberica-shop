@@ -1,7 +1,7 @@
 // Wissen und Verhaltensregeln des Chatbots Galo (Systemanweisung für Claude).
 //
-// SEIT TAG 54 (10.12.2026) liegt Galos WISSEN in der Datenbank (Tabelle chat_knowledge, Reiter
-// "Galo-Wissen" in der Verwaltung). "Trainieren" heißt: Fehlt ihm etwas (Reiter "Chat", Filter
+// SEIT TAG 54 (10.12.2026) liegt Galos WISSEN in der Datenbank (Tabelle chat_knowledge, in der Verwaltung
+// die Tabelle "Galo-Wissen" im Reiter "Chat"). "Trainieren" heißt: Fehlt ihm etwas (Reiter "Chat", Filter
 // "Galo wusste es nicht"), trägt die Admin es dort als Baustein ein; das wirkt nach höchstens 1 Minute.
 // Das Claude-Modell selbst ändert sich nie.
 //

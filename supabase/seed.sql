@@ -108,7 +108,7 @@ on conflict (bundle_id, product_id) do nothing;
 
 -- Galos Wissen (Tabelle chat_knowledge, datenmodell.md 4.19): die Anfangsbausteine, übernommen aus
 -- supabase/functions/chat/wissen.ts (GALO_WISSEN, SHOP_WISSEN und der Stil). Sie werden NUR
--- angelegt, wenn die Tabelle noch leer ist; danach pflegt der Admin sie im Reiter "Galo-Wissen"
+-- angelegt, wenn die Tabelle noch leer ist; danach pflegt der Admin sie in der Tabelle "Galo-Wissen" im Reiter "Chat"
 -- (nichts geht beim erneuten Ausführen verloren oder doppelt an).
 -- Versand- und Gutscheinwerte müssen gleich bleiben wie build.py (BRAND) und place_order.
 -- Kontaktdaten sind die erfundenen Demo-Daten des Shops. Produkte, Preise und Bestand gehören

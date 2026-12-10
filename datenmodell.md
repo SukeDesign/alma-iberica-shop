@@ -490,7 +490,7 @@ Die Funktion `chat_usage_add(p_model, p_outcome, p_in, p_out, p_cw, p_cr)` zähl
 
 ### 4.19 `chat_knowledge` (Wissensbausteine des Chatbots)
 
-Galos Wissen als einzelne Bausteine, die der Admin im Reiter „Galo-Wissen“ pflegt. Die Edge Function `chat` liest die aktiven Bausteine und hängt sie an die Systemanweisung. Es gehört **nur Öffentliches** hinein, was auch auf der Website steht (Tag 54, Folie 10): keine Kundendaten, Bestellungen, Interna (Einkaufspreise, Margen) und keine Schlüssel. **Produkte, Preise und Bestand stehen nicht hier**, sie kommen bei jeder Frage live aus `products`. Die festen Regeln (Aufgaben, Wahrheit, Sicherheit, Marker, Sprache, reiner Text) bleiben im Code (`wissen.ts`) und haben Vorrang.
+Galos Wissen als einzelne Bausteine, die der Admin in der Tabelle „Galo-Wissen“ (Reiter „Chat“) pflegt. Die Edge Function `chat` liest die aktiven Bausteine und hängt sie an die Systemanweisung. Es gehört **nur Öffentliches** hinein, was auch auf der Website steht (Tag 54, Folie 10): keine Kundendaten, Bestellungen, Interna (Einkaufspreise, Margen) und keine Schlüssel. **Produkte, Preise und Bestand stehen nicht hier**, sie kommen bei jeder Frage live aus `products`. Die festen Regeln (Aufgaben, Wahrheit, Sicherheit, Marker, Sprache, reiner Text) bleiben im Code (`wissen.ts`) und haben Vorrang.
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
@@ -768,7 +768,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `chat_messages` | nichts direkt; Fragen gehen an die Edge Function `chat`, die nur mit Haken einträgt | wie Besucher | – | lesen über `admin_chat` (Reiter „Chat“), mit Kosten |
 | `chat_usage` | nichts | nichts | – | Zahlen über `admin_chat` und `admin_stats` |
 | `chat_token_usage` | nichts | nichts | – | Zahlen und Kosten über `admin_chat` und `admin_stats` |
-| `chat_knowledge` | nichts (nur die Funktion `chat` liest, mit `service_role`) | nichts | – | lesen, anlegen, ändern, löschen (Reiter „Galo-Wissen“, steht im Protokoll) |
+| `chat_knowledge` | nichts (nur die Funktion `chat` liest, mit `service_role`) | nichts | – | lesen, anlegen, ändern, löschen (Tabelle „Galo-Wissen“ im Reiter „Chat“, steht im Protokoll) |
 
 `stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 
@@ -932,4 +932,4 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 7. **Rabatt:** Wechselt der Status „Neu“ automatisch zu „Standard“ (z. B. nach der ersten Bestellung) oder nur von Hand? Gilt der Rabatt auch auf reduzierte Aktionspreise?
 8. **Änderungsprotokoll:** Wie lange werden Einträge aufbewahrt (z. B. 1 Jahr, dann löschen)? Wie werden Mitarbeiter informiert? (Datenschutz/Arbeitsrecht, keine Rechtsberatung.)
 9. **Neues aus der Verwaltung im Shop:** Neu angelegte Produkte, Kategorien und Regionen stehen in der Datenbank, erscheinen aber noch **nicht** als Karte, Filter oder Produktseite im Shop (die kommen aus `build.py`, `db.js` überschreibt nur vorhandene). Das ist ein eigener späterer Schritt.
-10. **Chatbot Galo:** (a) Der Hahn ist KI-generiert (im Bildnachweis; das Werkzeug wird bewusst nicht genannt); bei einem richtigen Shop Nutzungsbedingungen und Rechte prüfen; (b) Galo-Fakten nur mit Quelle (derzeit portugalismo.de); (c) Auftragsverarbeitung (DPA laut Anthropic Teil der Commercial Terms) und Übermittlung in die USA rechtlich prüfen, erst bei einem richtigen Shop; Persönliches wird schon vor dem Senden an Anthropic aus Frage und Verlauf gefiltert; (d) Ausgabenlimit in der Anthropic Console ist gesetzt; (e) Reiter „Chat“ und „Galo-Wissen“ in der Verwaltung: gewünscht und umgesetzt am 10.12.2026 (Tag 54); Folgeschritte: Tabelle `shop_settings` (Versand- und Gutscheinwerte nicht mehr als Text im Wissen), Cloudflare Turnstile.
+10. **Chatbot Galo:** (a) Der Hahn ist KI-generiert (im Bildnachweis; das Werkzeug wird bewusst nicht genannt); bei einem richtigen Shop Nutzungsbedingungen und Rechte prüfen; (b) Galo-Fakten nur mit Quelle (derzeit portugalismo.de); (c) Auftragsverarbeitung (DPA laut Anthropic Teil der Commercial Terms) und Übermittlung in die USA rechtlich prüfen, erst bei einem richtigen Shop; Persönliches wird schon vor dem Senden an Anthropic aus Frage und Verlauf gefiltert; (d) Ausgabenlimit in der Anthropic Console ist gesetzt; (e) Reiter „Chat“ mit der Tabelle „Galo-Wissen“ in der Verwaltung: gewünscht und umgesetzt am 10.12.2026 (Tag 54); Folgeschritte: Tabelle `shop_settings` (Versand- und Gutscheinwerte nicht mehr als Text im Wissen), Cloudflare Turnstile.

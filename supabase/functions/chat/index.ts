@@ -72,8 +72,8 @@ const MAX_TOKENS = 1500;
 const EFFORT = 'low';
 const REFUSAL_TEXT = 'Da habe ich kein Plan. Frag mich gern etwas zu Produkten, Versand oder zu mir.';
 const CLAUDE_TIMEOUT_MS = 20_000;
-// Wissensbausteine, Kategorien und Regionen 60 Sekunden im Speicher (Änderungen im Reiter "Galo-Wissen"
-// wirken also nach höchstens 1 Minute). Die PRODUKTLISTE (Preis, Bestand) wird bei jeder Frage frisch gelesen.
+// Wissensbausteine, Kategorien und Regionen 60 Sekunden im Speicher (Änderungen in der Tabelle "Galo-Wissen"
+// im Reiter "Chat" wirken also nach höchstens 1 Minute). Die PRODUKTLISTE (Preis, Bestand) wird bei jeder Frage frisch gelesen.
 const CACHE_MS = 60_000;
 const IP_LIMIT = 15;          // höchstens 15 Fragen ...
 const IP_WINDOW_MS = 10 * 60_000;   // ... je 10 Minuten und Absender (gilt je Funktions-Instanz)
@@ -186,7 +186,7 @@ function availability(p: ProductRow): string {
   return stock <= 5 ? `nur noch ${stock} verfügbar` : 'auf Lager';
 }
 
-// Wissensbausteine aus dem Reiter "Galo-Wissen" (Tabelle chat_knowledge, nur mit dem Secret Key lesbar).
+// Wissensbausteine aus der Tabelle chat_knowledge (in der Verwaltung: Tabelle "Galo-Wissen" im Reiter "Chat"; nur mit dem Secret Key lesbar).
 // 60 Sekunden im Speicher. Nie ein Grund, die Frage abzulehnen: Bei einem Fehler gilt der letzte Stand,
 // sonst der Rückfall (Standardtexte aus wissen.ts).
 async function loadWissen(): Promise<string> {

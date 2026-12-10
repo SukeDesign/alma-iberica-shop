@@ -370,8 +370,8 @@ create table if not exists public.chat_token_usage (
   primary key (day, model)
 );
 
--- chat_knowledge (datenmodell.md 4.19): Galos Wissen als Bausteine, vom Admin im Reiter
--- "Galo-Wissen" gepflegt. Nur Öffentliches (was auch auf der Website steht), keine Kundendaten,
+-- chat_knowledge (datenmodell.md 4.19): Galos Wissen als Bausteine, vom Admin in der Tabelle
+-- "Galo-Wissen" im Reiter "Chat" gepflegt. Nur Öffentliches (was auch auf der Website steht), keine Kundendaten,
 -- Bestellungen, Interna und Schlüssel (Schutz: chat_knowledge_guard). Produkte, Preise und
 -- Bestand stehen NICHT hier, sie kommen bei jeder Frage live aus products.
 create table if not exists public.chat_knowledge (
@@ -2442,3 +2442,7 @@ select cron.schedule(
     delete from public.chat_usage where day < (now() at time zone 'Europe/Berlin')::date - 30;
     delete from public.chat_token_usage where day < (now() at time zone 'Europe/Berlin')::date - 30$$
 );
+
+-- Supabase soll die neuen Funktionen und Tabellen sofort kennen (sonst meldet die Verwaltung
+-- kurz "Funktion nicht gefunden"). Schadet nie.
+notify pgrst, 'reload schema';
