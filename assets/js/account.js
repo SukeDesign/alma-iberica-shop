@@ -45,6 +45,25 @@
     return true;
   }
 
+  // Sicherheitsabfrage als Dialog (statt window.confirm): Der Fokus liegt zuerst auf "Abbrechen"; onOk läuft erst nach "ok"
+  function confirmBox(title, text, okText, onOk) {
+    var el = document.getElementById('confirm-modal');
+    if (!el || !window.bootstrap || !window.bootstrap.Modal) { if (window.confirm(text)) { onOk(); } return; }
+    var okBtn = document.getElementById('confirm-modal-ok'), cancel = document.getElementById('confirm-modal-cancel');
+    document.getElementById('confirm-modal-title').textContent = title;
+    document.getElementById('confirm-modal-text').textContent = text;
+    document.getElementById('confirm-modal-ok-text').textContent = okText;
+    var back = document.activeElement, modal = window.bootstrap.Modal.getOrCreateInstance(el);
+    function ok() { modal.hide(); onOk(); }
+    okBtn.addEventListener('click', ok);
+    el.addEventListener('shown.bs.modal', function () { cancel.focus(); }, { once: true });
+    el.addEventListener('hidden.bs.modal', function () {
+      okBtn.removeEventListener('click', ok);
+      if (back && document.body.contains(back) && back.focus) { back.focus(); }
+    }, { once: true });
+    modal.show();
+  }
+
   function say(text, kind) {
     statusBox.textContent = '';
     if (!text) { return; }
@@ -1027,24 +1046,25 @@
       var d = r.data || {}, n = d.sessions || 0;
       clear(pane);
 
-      // Kopf: Zeitraum, Aktualisieren, Löschen
+      // Kopf: Zeitraum, Löschen (neu laden: beim Öffnen des Reiters und beim Ändern des Zeitraums)
       var sel = select('Zeitraum', [[7, 'Letzte 7 Tage'], [30, 'Letzte 30 Tage']], statsDays);
       sel.addEventListener('change', function () { statsDays = parseInt(sel.value, 10) || 30; adminStats(); });
-      var reload = btn('Aktualisieren', 'btn-azulejo');
-      reload.insertBefore(h('i', { class: 'bi bi-arrow-clockwise me-2', 'aria-hidden': 'true' }), reload.firstChild);
-      reload.addEventListener('click', adminStats);
-      var wipe = btn('Alle Statistikdaten löschen', 'btn-primary');
+      var wipe = btn('Alle Statistikdaten löschen', 'btn-black');
+      wipe.insertBefore(h('i', { class: 'bi bi-trash3 me-2', 'aria-hidden': 'true' }), wipe.firstChild);
       wipe.addEventListener('click', function () {
-        if (!window.confirm('Wirklich ALLE Statistik-Ereignisse löschen? Das kann nicht rückgängig gemacht werden. (Bestellungen bleiben unberührt.)')) { return; }
-        busy(wipe, true);
-        client.rpc('admin_clear_events').then(function (x) {
-          busy(wipe, false);
-          if (x.error) { return failBox(pane, x.error); }
-          adminStats();
-        });
+        confirmBox('Bist du dir wirklich, wirklich sicher?',
+          'Alle Statistikdaten werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden. Bestellungen bleiben unberührt. Das Löschen steht danach im Protokoll.',
+          'Ja, endgültig löschen', function () {
+            busy(wipe, true);
+            client.rpc('admin_clear_events').then(function (x) {
+              busy(wipe, false);
+              if (x.error) { return failBox(pane, x.error); }
+              adminStats();
+            });
+          });
       });
       pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-4' }, [
-        h('div', { class: 'stat-select' }, [sel]), reload, wipe,
+        h('div', { class: 'stat-select' }, [sel]), wipe,
         h('a', { class: 'btn btn-outline-dark ms-lg-auto', href: 'docs/datenmodell/datenmodell.html', target: '_blank', rel: 'noopener' }, [
           h('i', { class: 'bi bi-diagram-3 me-2', 'aria-hidden': 'true' }),
           document.createTextNode('Datenmodell ansehen'),
