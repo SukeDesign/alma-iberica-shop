@@ -252,7 +252,7 @@
   }
 
   var STATUS = { neu: 'Neukunde', standard: 'Standard', premium: 'Premium', vip: 'VIP' };
-  var ROLE = { kunde: 'Kunde', mitarbeiter: 'Mitarbeiter', admin: 'Administrator' };
+  var SINCE = { kunde: 'Kunde', mitarbeiter: 'Mitarbeiter', admin: 'Admin' };
   var PERMS = [['produkte', 'Produkte'], ['bestand', 'Bestand'], ['bestellungen', 'Bestellungen'], ['bewertungen', 'Bewertungen']];
   var PERM_NAME = {}; PERMS.forEach(function (x) { PERM_NAME[x[0]] = x[1]; });
 
@@ -263,24 +263,21 @@
     var sm = String(p.street || '').match(/^(.+?)\s+(\d[\w\s\-–\/]*)$/);
     $('#p-street').value = sm ? sm[1] : p.street; $('#p-house-no').value = sm ? sm[2].trim() : '';
     $('#p-zip').value = p.postal_code; $('#p-city').value = p.city;
-    var dl = $('#user-facts'); clear(dl);
-    function row(k, v) { dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: v })); }
-    row('Rolle', ROLE[p.role] || p.role);
+    // Kopfzeile: E-Mail bleibt stehen, alles andere wird neu angehängt (Text nur per textContent)
+    var meta = $('#user-meta');
+    Array.prototype.slice.call(meta.children).forEach(function (li) { if (li.id !== 'user-mail') { meta.removeChild(li); } });
+    function item(t) { var li = h('li', { text: t }); meta.appendChild(li); return li; }
+    item(SINCE[p.role] + ' seit ' + day(p.created_at));
     // Admin und Mitarbeiter sind keine Kunden: kein Kundenstatus, kein Rabatt
-    if (p.role === 'admin' || p.role === 'mitarbeiter') {
-      if (p.role === 'mitarbeiter') {
-        row('Rechte', perms.length ? perms.map(function (x) { return PERM_NAME[x] || x; }).join(', ') : 'noch keine');
-      }
-      row('Konto seit', day(p.created_at));
-      dl.appendChild(h('dd', { class: 'mt-2 small', text: 'Verwaltungskonto – Kundenstatus und Rabatt gelten nur für Kundenkonten.' }));
-      return;
+    if (p.role === 'mitarbeiter') {
+      item('Rechte: ' + (perms.length ? perms.map(function (x) { return PERM_NAME[x] || x; }).join(', ') : 'noch keine'));
     }
-    row('Kundenstatus', STATUS[p.customer_status] || p.customer_status);
-    var dd = h('dd', { text: p.discount_id ? 'wird geladen …' : 'kein Rabatt' }); dl.appendChild(h('dt', { text: 'Rabatt' })); dl.appendChild(dd);
-    row('Kunde seit', day(p.created_at));
+    if (p.role === 'admin' || p.role === 'mitarbeiter') { return; }
+    item('Status: ' + (STATUS[p.customer_status] || p.customer_status));
+    var disc = item(p.discount_id ? 'Rabatt wird geladen …' : 'Kein Rabatt');
     if (p.discount_id) {
       client.from('discounts').select('name,percent').eq('id', p.discount_id).maybeSingle().then(function (r) {
-        dd.textContent = r.data ? r.data.name + ' (' + r.data.percent + ' %)' : 'kein Rabatt';
+        disc.textContent = r.data ? 'Rabatt: ' + r.data.name + ' (' + r.data.percent + ' %)' : 'Kein Rabatt';
       });
     }
   }

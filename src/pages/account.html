@@ -23,12 +23,13 @@
 
     <!-- 2) Angemeldet: Mein Konto -->
     <div id="acc-user" hidden>
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div><h2 class="h3 mb-1" id="user-greeting">Hallo!</h2><p class="mb-0" id="user-mail"></p></div>
+      <!-- Kopfzeile: Begrüßung, E-Mail und „… seit [Datum]“ in einer Zeile (Status, Rabatt und Rechte hängen als weitere Einträge dran, JS: renderProfile) -->
+      <div class="acc-bar">
+        <div class="acc-id"><h2 class="h3 mb-0" id="user-greeting">Hallo!</h2><ul class="acc-meta" id="user-meta"><li id="user-mail"></li></ul></div>
         <button class="btn btn-outline-dark" type="button" id="btn-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Abmelden</button>
       </div>
-      <div class="row g-4">
-        <div class="col-lg-7"><section class="buy-box" aria-labelledby="prof-title"><h2 class="h4 acc-head" id="prof-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-prof" aria-expanded="false" aria-controls="acc-prof">Meine Daten<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+      <div class="row g-4 align-items-start">
+        <div class="col-md-6"><section class="buy-box" aria-labelledby="prof-title"><h2 class="h4 acc-head" id="prof-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-prof" aria-expanded="false" aria-controls="acc-prof">Meine Daten<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
           <div class="collapse acc-body" id="acc-prof"><form id="form-profile">
             <div class="row g-3">
               <div class="col-sm-6"><label class="form-label" for="p-first">Vorname</label><input class="form-control" id="p-first" autocomplete="given-name" maxlength="100"></div>
@@ -40,19 +41,17 @@
             </div>
             <button class="btn btn-primary mt-3" type="submit">Speichern</button>
           </form></div></section></div>
-        <div class="col-lg-5"><section class="buy-box buy-box-grey" aria-labelledby="stat-title"><h2 class="h4 acc-head" id="stat-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-stat" aria-expanded="false" aria-controls="acc-stat">Mein Status<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
-          <div class="collapse acc-body" id="acc-stat"><dl class="mb-0" id="user-facts"></dl></div></section></div>
+        <div class="col-md-6"><section class="buy-box" aria-labelledby="pw-title"><h2 class="h4 acc-head" id="pw-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-pw" aria-expanded="false" aria-controls="acc-pw">Passwort ändern<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+          <div class="collapse acc-body" id="acc-pw"><form id="form-password" autocomplete="off">
+            <input type="email" id="pw-user" autocomplete="username" class="visually-hidden" tabindex="-1" aria-hidden="true" readonly>
+            <div class="row g-3">
+              <div class="col-12"><label class="form-label" for="pw-old">Aktuelles Passwort <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-old" autocomplete="current-password" required></div>
+              <div class="col-sm-6"><label class="form-label" for="pw-new">Neues Passwort (mind. 8 Zeichen) <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new" autocomplete="new-password" minlength="8" required></div>
+              <div class="col-sm-6"><label class="form-label" for="pw-new2">Neues Passwort wiederholen <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new2" autocomplete="new-password" minlength="8" required></div>
+            </div>
+            <button class="btn btn-primary mt-3" type="submit">Passwort ändern</button>
+          </form></div></section></div>
       </div>
-      <section class="buy-box mt-4" aria-labelledby="pw-title"><h2 class="h4 acc-head" id="pw-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-pw" aria-expanded="false" aria-controls="acc-pw">Passwort ändern<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
-        <div class="collapse acc-body" id="acc-pw"><form id="form-password" autocomplete="off">
-          <input type="email" id="pw-user" autocomplete="username" class="visually-hidden" tabindex="-1" aria-hidden="true" readonly>
-          <div class="row g-3 align-items-end">
-            <div class="col-md-6 col-lg-3"><label class="form-label" for="pw-old">Aktuelles Passwort <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-old" autocomplete="current-password" required></div>
-            <div class="col-md-6 col-lg-3"><label class="form-label" for="pw-new">Neues Passwort (mind. 8 Zeichen) <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new" autocomplete="new-password" minlength="8" required></div>
-            <div class="col-md-6 col-lg-3"><label class="form-label" for="pw-new2">Neues Passwort wiederholen <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new2" autocomplete="new-password" minlength="8" required></div>
-            <div class="col-md-6 col-lg-3"><button class="btn btn-primary w-100" type="submit">Passwort ändern</button></div>
-          </div>
-        </form></div></section>
       <section class="mt-4" aria-labelledby="ord-title"><h2 class="h3 mb-3" id="ord-title">Meine Bestellungen</h2><div id="user-orders"></div></section>
     </div>
 
