@@ -1025,7 +1025,7 @@
     'Warenkorb-Quote': 'bi-cart-plus', 'Bestellquote': 'bi-bag-check', 'Abbruch im Warenkorb': 'bi-cart-x',
     'Bestellungen': 'bi-basket2', 'Umsatz': 'bi-currency-euro stat-ico-circle', 'Meine Lieblinge': 'bi-heart', 'Suchen': 'bi-search',
     'Chat-Fragen': 'bi-chat-dots', 'Chat-Kosten': 'bi-currency-dollar stat-ico-circle',
-    'Zwischenstand': 'bi-trophy', 'Aufteilung': 'bi-pie-chart', 'Datenmenge': 'bi-hourglass-split',
+    'Zwischenstand': 'bi-trophy', 'Aufteilung': 'bi-pie-chart', 'Datenmenge': 'bi-hourglass',
     'Gespräche': 'bi-chat-left-text', 'Galo wusste es nicht': 'bi-question-circle', 'Auffällige Fragen': 'bi-exclamation-triangle',
     'Kosten heute': 'bi-calendar-day', 'Ø Kosten je Frage': 'bi-calculator', 'Fehler und Ablehnungen': 'bi-x-octagon'
   };
@@ -1147,13 +1147,13 @@
           var done = Math.round(Math.min(1, Math.min(a, b) / AB_TARGET) * 100);
           var cStand = statCard('Zwischenstand',
             w === null ? 'Noch offen' : w === 'gleich' ? 'Gleichstand' : 'Variante ' + w + ' vorn',
-            w === null ? 'Beide Varianten brauchen mindestens ' + AB_MIN + ' Besuche.'
+            w === null ? 'Beide Varianten brauchen mindestens ' + AB_MIN + ' Besuche. Ziel: ' + num(AB_TARGET) + ' Besuche je Variante.'
               : enough ? 'Stichprobe erreicht; ausgewertet wird erst am Ende der Laufzeit.'
-              : 'Noch kein Ergebnis, die geplante Besucherzahl fehlt.');
+              : 'Noch kein Ergebnis, die geplante Besucherzahl fehlt. Ziel: ' + num(AB_TARGET) + ' Besuche je Variante.');
           var cSplit = statCard('Aufteilung', num(a) + ' : ' + num(b),
             off ? 'Warnung: weicht deutlich von 50 : 50 ab. Fehler suchen, nicht auswerten.' : 'Besuche in A und B, unauffällig.');
           if (off) { cSplit.firstChild.classList.add('border-danger'); }
-          var cData = statCard('Datenmenge', done + ' %', 'Ziel: ' + num(AB_TARGET) + ' Besuche je Variante. Vorher kein Zwischenergebnis ausrufen.');
+          var cData = statCard('Datenmenge', done + ' %', '');
           var bar = h('span', { class: 'funnel-fill', 'aria-hidden': 'true' }); bar.style.width = done + '%';
           var track = h('span', { class: 'funnel-track my-2', 'aria-hidden': 'true' }, [bar]);
           var dv = cData.querySelector('.stat-val'); dv.parentNode.insertBefore(track, dv.nextSibling);

@@ -559,6 +559,7 @@ img { max-width: 100%; height: auto; }
 .funnel-fill { display: block; height: 100%; background: var(--c-vinho); border-radius: 7px; }
 .funnel-num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 @media (max-width: 575.98px) { .funnel-row { grid-template-columns: 1fr auto; } .funnel-track { grid-column: 1 / -1; order: 3; } }
+.stat-card .funnel-track { background: var(--surface); border: 1px solid var(--line); }   /* Balken auf weißer Karte sichtbar: hellgrauer Grund */
 .stat-card .stat-ico-circle { box-sizing: content-box; width: 1.25rem; height: 1.25rem; padding: .1rem; border: 2px solid currentColor; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .85rem; }
 
 /* Tab "Chat" (Verwaltung, nur Admin, mit der Tabelle "Galo-Wissen" darunter): Gespräche als aufklappbare Liste, Kostenzeile je Frage.
