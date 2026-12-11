@@ -568,7 +568,7 @@ Seit 19.06.2026 muss bei online geschlossenen Verträgen eine Funktion „Vertra
 
 **Aufbewahrung:** Der Widerruf gehört zur Bestellung (Nachweis). Keine automatische Löschung; die Frist legt die Steuerberatung zusammen mit der Aufbewahrung der Bestelldaten fest (offen, siehe `docs/rechtstexte-plan.md`).
 
-**Lesen:** vorerst im Supabase Dashboard (Table Editor). Ein Reiter in der Verwaltung ist nicht gebaut. Der Shop erhält zusätzlich die E-Mail.
+**Lesen:** im Supabase Dashboard (Table Editor) und in der Verwaltung im Reiter „Bestellungen“ (Recht `bestellungen`, Admin immer): Bei einer Bestellung mit Widerruf steht neben dem Namen die Marke „Widerruf eingegangen“ (bzw. „Widerruf bearbeitet“); unter „Details“ stehen Zeitpunkt, Umfang, Artikel und ob die Bestätigung gesendet wurde. Gelesen wird nur über die Funktion `staff_withdrawal_list()` (prüft `has_permission('bestellungen')`, höchstens 500, **ohne E-Mail-Adresse**), den Status auf `bearbeitet` setzt `staff_withdrawal_done(p_id)` (gleiche Prüfung). Kein Tabellenrecht für `authenticated`. Der Shop erhält zusätzlich die E-Mail. Der Status der Bestellung ändert sich durch einen Widerruf **nicht** (Storno bucht den Bestand zurück, das geschieht erst, wenn die Ware zurück ist).
 
 ## 5. Beziehungen
 
@@ -839,7 +839,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `chat_token_usage` | nichts | nichts | – | Zahlen und Kosten über `admin_chat` und `admin_stats` |
 | `chat_knowledge` | nichts (nur die Funktion `chat` liest, mit `service_role`) | nichts | – | lesen, anlegen, ändern, löschen (Tabelle „Galo-Wissen“ im Reiter „Chat“, steht im Protokoll) |
 | `contact_messages` | nichts direkt; die Edge Function `send_contact` trägt ein (nur `insert`, `service_role`) | wie Besucher | – | lesen über `admin_contact_list` (Reiter „Anfragen“) und im Supabase Dashboard; `draft_reply` liest nur `id`, `message` |
-| `withdrawals` | nichts direkt; die Edge Function `withdraw` trägt ein (`service_role`: `insert`, `update (mail_sent, shop_notified)`, `select (id, created_at, order_id)`) | wie Besucher | – | lesen im Supabase Dashboard (kein Reiter in der Verwaltung) |
+| `withdrawals` | nichts direkt; die Edge Function `withdraw` trägt ein (`service_role`: `insert`, `update (mail_sent, shop_notified)`, `select (id, created_at, order_id)`) | wie Besucher | – | lesen im Supabase Dashboard und im Reiter „Bestellungen“ über `staff_withdrawal_list` (Recht `bestellungen`); „bearbeitet“ setzen über `staff_withdrawal_done` |
 
 `stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 

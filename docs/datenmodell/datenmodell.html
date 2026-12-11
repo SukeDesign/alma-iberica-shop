@@ -427,7 +427,7 @@ table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospac
 </article>
 <article class="tcard g-bestellung" id="t-withdrawals" style="--i:19">
   <header><h3>Widerrufe <code>withdrawals</code></h3><span class="tag">Verwaltung</span></header>
-  <p>Jeder Widerruf über die Widerrufsfunktion („Vertrag widerrufen“, § 356a BGB) wird hier als Beleg über den Eingang gespeichert (<code>created_at</code> = Zeitpunkt des Eingangs). Eintragen darf nur die Edge Function <code>withdraw</code>; sie prüft, ob Bestellnummer und E-Mail zusammenpassen, speichert zuerst und sendet danach die Bestätigung mit Datum und Uhrzeit an die Person und eine Nachricht an den Shop. Kein Widerrufsgrund, keine IP-Adresse. Lesen vorerst im Supabase Dashboard; Aufbewahrung wie die Bestelldaten (Frist offen).</p>
+  <p>Jeder Widerruf über die Widerrufsfunktion („Vertrag widerrufen“, § 356a BGB) wird hier als Beleg über den Eingang gespeichert (<code>created_at</code> = Zeitpunkt des Eingangs). Eintragen darf nur die Edge Function <code>withdraw</code>; sie prüft, ob Bestellnummer und E-Mail zusammenpassen, speichert zuerst und sendet danach die Bestätigung mit Datum und Uhrzeit an die Person und eine Nachricht an den Shop. Kein Widerrufsgrund, keine IP-Adresse. Lesen im Supabase Dashboard und in der Verwaltung (Reiter „Bestellungen“, Marke „Widerruf eingegangen“); Aufbewahrung wie die Bestelldaten (Frist offen).</p>
   <p class="bez"><strong>Beziehungen:</strong> Bestellung 1 : n Widerrufe (<code>order_id</code>).</p>
 
   <details><summary><span>Alle Spalten (10)</span></summary>
@@ -477,7 +477,7 @@ table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospac
       <tr><th scope="row"><code>chat_token_usage</code></th><td>nichts</td><td>nichts</td><td>–</td><td>lesen nur über <code>admin_chat</code> und <code>admin_stats</code> (Kosten)</td></tr>
       <tr><th scope="row"><code>chat_knowledge</code></th><td>nichts</td><td>nichts (die Regel lässt nur den Admin durch)</td><td>–</td><td>lesen, anlegen, ändern, löschen (Tabelle „Galo-Wissen“ im Reiter „Chat“); jede Änderung im Protokoll</td></tr>
       <tr><th scope="row"><code>contact_messages</code></th><td>nichts direkt; die Funktion <code>send_contact</code> trägt ein</td><td>wie Besucher</td><td>–</td><td>vorerst nur im Supabase Dashboard</td></tr>
-      <tr><th scope="row"><code>withdrawals</code></th><td>nichts direkt; die Funktion <code>withdraw</code> trägt ein</td><td>wie Besucher</td><td>–</td><td>vorerst nur im Supabase Dashboard</td></tr>
+      <tr><th scope="row"><code>withdrawals</code></th><td>nichts direkt; die Funktion <code>withdraw</code> trägt ein</td><td>wie Besucher</td><td>–</td><td>Supabase Dashboard und Reiter „Bestellungen“ über <code>staff_withdrawal_list</code> (Recht <code>bestellungen</code>)</td></tr>
     </tbody></table></div>
 </section>
 

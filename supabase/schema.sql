@@ -2272,6 +2272,63 @@ $$;
 revoke all on function public.admin_contact_list() from public, anon;
 grant execute on function public.admin_contact_list() to authenticated;
 
+-- Widerrufe in der Verwaltung (Reiter "Bestellungen", Recht "bestellungen", Admin immer): die letzten 500
+-- Widerrufe, neueste zuerst, OHNE E-Mail-Adresse (die steht bei der Bestellung). Die Tabelle bleibt für den
+-- Browser gesperrt; die Prüfung steht HIER in der Datenbank. Datenmodell 4.21.
+create or replace function public.staff_withdrawal_list()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.has_permission('bestellungen') then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'id',         w.id,
+             'created_at', w.created_at,
+             'order_id',   w.order_id,
+             'name',       w.name,
+             'scope',      w.scope,
+             'items_note', w.items_note,
+             'status',     w.status,
+             'mail_sent',  w.mail_sent) order by w.created_at desc, w.id desc)
+      from (
+        select * from public.withdrawals
+         order by created_at desc, id desc
+         limit 500
+      ) w
+  ), '[]'::jsonb);
+end;
+$$;
+
+revoke all on function public.staff_withdrawal_list() from public, anon;
+grant execute on function public.staff_withdrawal_list() to authenticated;
+
+-- Einen Widerruf als "bearbeitet" markieren (gleiche Prüfung). Ändert nur den Status, sonst nichts.
+create or replace function public.staff_withdrawal_done(p_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.has_permission('bestellungen') then
+    raise exception 'not_allowed' using errcode = '42501';
+  end if;
+  update public.withdrawals set status = 'bearbeitet' where id = p_id;
+  if not found then
+    raise exception 'nicht_gefunden' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+revoke all on function public.staff_withdrawal_done(bigint) from public, anon;
+grant execute on function public.staff_withdrawal_done(bigint) to authenticated;
+
 -- Wissensbausteine schützen (Tag 54, Folien 10 und 16): Nie ein Geheimnis in die Systemanweisung
 -- (OWASP LLM08) und nicht unbegrenzt viel Text (Kosten: jede Frage trägt das Wissen mit).
 --   * Ein Baustein, der wie ein Schlüssel oder ein Passwort aussieht, wird abgelehnt.

@@ -329,7 +329,8 @@
     return p ? p.name : id;
   }
 
-  function showOrder(o, opener, withCustomer) {
+  // wds (nur Verwaltung): Widerrufe zu dieser Bestellung aus staff_withdrawal_list; onChange lädt die Liste neu
+  function showOrder(o, opener, withCustomer, wds, onChange) {
     var modalEl = $('#order-modal'), body = $('#order-modal-body');
     $('#order-modal-title').textContent = 'Bestellung #' + onr(o.id);
     clear(body);
@@ -359,6 +360,35 @@
         if (o.delivery_mode === 'versand') { row('Adresse', o.street + ', ' + o.postal_code + ' ' + o.city); }
       }
       body.appendChild(dl);
+
+      // Widerruf(e) zu dieser Bestellung (nur Verwaltung). Der Bestellstatus ändert sich dadurch nicht.
+      (wds || []).forEach(function (w) {
+        var wbox = h('section', { class: 'border rounded p-3 mb-3', 'aria-label': 'Widerruf vom ' + date(w.created_at) });
+        wbox.appendChild(h('h3', { class: 'h6', text: 'Widerruf ' + (w.status === 'bearbeitet' ? '(bearbeitet)' : '(eingegangen)') }));
+        var wd = h('dl', { class: 'row mb-2' });
+        function wrow(k, v) { wd.appendChild(h('dt', { class: 'col-sm-4', text: k })); wd.appendChild(h('dd', { class: 'col-sm-8 mb-1', text: v })); }
+        wrow('Eingang', date(w.created_at) + ' Uhr');
+        wrow('Name', w.name);
+        wrow('Umfang', w.scope === 'ganz' ? 'Gesamte Bestellung' : 'Nur: ' + (w.items_note || ''));
+        wrow('Bestätigung per E-Mail', w.mail_sent ? 'gesendet' : 'nicht gesendet');
+        wbox.appendChild(wd);
+        wbox.appendChild(h('p', { class: 'small mb-2', text: 'Prüfen Sie Berechtigung und Frist. Der Status der Bestellung bleibt unverändert; storniert wird erst, wenn die Ware zurück ist.' }));
+        if (w.status !== 'bearbeitet') {
+          var wb = btn('Als bearbeitet markieren');
+          wb.addEventListener('click', function () {
+            busy(wb, true);
+            client.rpc('staff_withdrawal_done', { p_id: w.id }).then(function (x) {
+              busy(wb, false);
+              if (x.error) { say(nice(x.error), 'danger'); return; }
+              say('Widerruf zu Bestellung #' + onr(o.id) + ' ist als bearbeitet markiert.', 'success');
+              window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+              if (onChange) { onChange(); }
+            });
+          });
+          wbox.appendChild(wb);
+        }
+        body.appendChild(wbox);
+      });
 
       var items = res[0].data || [];
       if (!items.length) { body.appendChild(h('p', { text: 'Zu dieser Bestellung sind keine Positionen gespeichert.' })); }
@@ -569,8 +599,15 @@
   /* Bestellungen: Status ändern, Storno über die Funktion (Recht "bestellungen") */
   function adminOrders() {
     var pane = $('#pane-ord');
-    client.from('orders').select(ORDER_COLS)
-      .order('created_at', { ascending: false }).limit(100).then(function (r) {
+    // Widerrufe gleich mitladen (Fehler, z. B. Funktion noch nicht eingespielt, blockieren die Liste nicht)
+    Promise.all([
+      client.from('orders').select(ORDER_COLS).order('created_at', { ascending: false }).limit(100),
+      client.rpc('staff_withdrawal_list')
+    ]).then(function (res) {
+        var r = res[0], wmap = {};
+        if (!res[1].error && Array.isArray(res[1].data)) {
+          res[1].data.forEach(function (w) { (wmap[w.order_id] = wmap[w.order_id] || []).push(w); });
+        }
         if (r.error) { return failBox(pane, r.error); }
         clear(pane);
         if (!r.data.length) { pane.appendChild(h('p', { text: 'Noch keine Bestellungen.' })); return; }
@@ -579,7 +616,7 @@
           var st = select('Status der Bestellung ' + o.id, stati, o.status);
           var d = btn('Details');
           d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
-          d.addEventListener('click', function () { showOrder(o, d, true); });
+          d.addEventListener('click', function () { showOrder(o, d, true, wmap[o.id], adminOrders); });
           var b = btn('Speichern');
           b.addEventListener('click', function () {
             busy(b, true);
@@ -598,7 +635,13 @@
             });
           });
           var name = o.first_name + ' ' + o.last_name; // nur der Name, keine E-Mail-Adresse in der Tabelle
-          return ['#' + onr(o.id), date(o.created_at), name, DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
+          // Marke bei Widerruf: offen = "Widerruf eingegangen", sonst "Widerruf bearbeitet"
+          var ws = wmap[o.id] || [], nameCell = name;
+          if (ws.length) {
+            var open = ws.some(function (w) { return w.status !== 'bearbeitet'; });
+            nameCell = h('span', {}, [name, h('br'), h('span', { class: 'badge ' + (open ? 'badge-tint' : 'text-bg-light border'), text: open ? 'Widerruf eingegangen' : 'Widerruf bearbeitet' })]);
+          }
+          return ['#' + onr(o.id), date(o.created_at), nameCell, DELIVERY[o.delivery_mode], eur(o.total_cents), d, st, b];
         }));
         // Stornierte Bestellungen: hellgrauer Hintergrund, grauer Text (siehe CSS)
         ordersTbl.querySelectorAll('tbody tr').forEach(function (tr, i) {
