@@ -619,7 +619,7 @@
     if (pp.id !== 'bacalhau-graudo') {  // Demo: Kernfelder austauschen. Im echten Shop rendert der Server die Seite.
       var set = function (sel, v) { var x = $(sel); if (x) { x.textContent = v; } };
       set('[data-pdp-name]', pp.name); set('[data-pdp-brand]', pp.brand); set('[data-pdp-price]', eur(pp.price)); set('[data-pdp-price-sticky]', eur(pp.price));
-      set('[data-pdp-base]', pp.base); set('[data-pdp-crumb]', pp.name); set('[data-pdp-desc]', pp.desc); document.title = pp.name + ' | Alma Ibérica Online Shop';
+      set('[data-pdp-base]', pp.base); set('[data-pdp-desc]', pp.desc); document.title = pp.name + ' | Alma Ibérica Online Shop';
       var pim = $('[data-pdp-img]'); pim.src = 'assets/img/' + pp.img + '.webp' + IMG_V; pim.alt = pp.name; $('[data-ai-badge]').hidden = !pp.ai;
       $$('[data-add]', document).forEach(function (b) { if (b.hasAttribute('data-pdp-add')) { b.dataset.add = pp.id; b.disabled = pp.stock === 0; } });
       $$('[data-pdp] [data-wish], .sticky-buy [data-wish]').forEach(function (b) { b.dataset.wish = pp.id; });

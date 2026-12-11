@@ -201,19 +201,14 @@ def ld_business():
 
 def ld_for(f):
     pid = PRODUCTS[0]; b = BRAND["base_url"]; m = PAGES[f]
-    crumbs = lambda items: {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":abs_(u)} for i,(n,u) in enumerate(items)]}
     page = lambda t: {"@context":"https://schema.org","@type":t,"@id":abs_(f)+"#webpage","url":abs_(f),"name":m["title"],"description":m["description"],"inLanguage":"de-DE","isPartOf":{"@id":b+"/#website"},"about":{"@id":b+"/#store"}}
     out = []
     if f == "index.html": out.append(page("WebPage"))
     if f == "shop.html":
-        out.append(crumbs([("Start","index.html"),("Shop","shop.html")])); out.append(page("CollectionPage"))
+        out.append(page("CollectionPage"))
         out.append({"@context":"https://schema.org","@type":"ItemList","name":"Produkte bei Alma Ibérica","itemListElement":[{"@type":"ListItem","position":i+1,"name":p["name"],"url":abs_("product.html") if i == 0 else abs_("shop.html")} for i,p in enumerate(PRODUCTS[:12])]})
-    if f == "gifts.html": out.append(crumbs([("Start","index.html"),("Geschenkkörbe","gifts.html")]))
-    if f == "gutschein.html": out.append(crumbs([("Start","index.html"),("Geschenke","gifts.html"),("Wertgutschein","gutschein.html")]))
-    if f == "contact.html": out.append(crumbs([("Start","index.html"),("Kontakt","contact.html")])); out.append(page("ContactPage"))
-    if f == "shipping.html": out.append(crumbs([("Start","index.html"),("Versand","shipping.html")]))
+    if f == "contact.html": out.append(page("ContactPage"))
     if f == "product.html":
-        out.append(crumbs([("Start","index.html"),("Fisch","shop.html?kat=bacalhau"),(pid["name"],"product.html")]))
         ship = {"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":BRAND["ship_cost"],"currency":"EUR"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"DE"},
                 "deliveryTime":{"@type":"ShippingDeliveryTime","handlingTime":{"@type":"QuantitativeValue","minValue":0,"maxValue":1,"unitCode":"DAY"},"transitTime":{"@type":"QuantitativeValue","minValue":2,"maxValue":4,"unitCode":"DAY"}}}
         ret = {"@type":"MerchantReturnPolicy","applicableCountry":"DE","returnPolicyCategory":"https://schema.org/MerchantReturnFiniteReturnWindow","merchantReturnDays":14,"returnMethod":"https://schema.org/ReturnByMail"}
@@ -223,7 +218,6 @@ def ld_for(f):
             "offers":{"@type":"Offer","priceCurrency":"EUR","price":f"{pid['price']:.2f}","availability":"https://schema.org/InStock" if pid["stock"] > 0 else "https://schema.org/OutOfStock",
                 "itemCondition":"https://schema.org/NewCondition","url":abs_("product.html"),"seller":{"@id":b+"/#store"},"shippingDetails":ship,"hasMerchantReturnPolicy":ret}})
     if f == "faq.html":
-        out.append(crumbs([("Start","index.html"),("FAQ","faq.html")]))
         out.append({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in FAQ]})
     return "".join(f'<script type="application/ld+json">{json.dumps(o, ensure_ascii=False)}</script>' for o in out)
 
@@ -341,7 +335,6 @@ def credits_body():
 
 def static_body(f):
     title, short = STATIC[f]
-    bc = f'<nav aria-label="Brotkrümelnavigation" class="mb-3"><ol class="breadcrumb mb-0"><li class="breadcrumb-item"><a href="index.html">Start</a></li><li class="breadcrumb-item active" aria-current="page">{short}</li></ol></nav>'
     notes = {
      "terms.html": "[PLATZHALTER – AGB hier einfügen: Vertragspartner, Vertragsschluss, Preise & Zahlung, Lieferung, Eigentumsvorbehalt, Gewährleistung, Streitbeilegung (OS/VSBG). Vom Anwalt oder Rechtstexter-Dienst erstellen lassen.]",
      "privacy.html": "[PLATZHALTER – Datenschutzerklärung (DSGVO/TDDDG): Verantwortlicher, Zwecke & Rechtsgrundlagen, Cookies, Zahlungsdienstleister, Hosting, CDN, Betroffenenrechte.]",
@@ -568,7 +561,7 @@ def static_body(f):
         inner = credits_body()
     else:
         inner = f'<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes.get(f, "[PLATZHALTER]")}</p>'
-    return f'<main id="main"><div class="container ai-section">{bc}<h1 class="mb-4">{title}</h1><div class="ai-wide">{inner}</div></div></main>'
+    return f'<main id="main"><div class="container ai-section"><h1 class="mb-4">{title}</h1><div class="ai-wide">{inner}</div></div></main>'
 
 def write_seo_files():
     """robots.txt, sitemap.xml und llms.txt (für Suchmaschinen und KI-Assistenten)."""

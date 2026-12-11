@@ -68,7 +68,7 @@ Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/`
 | Toast | `.toast` in `#toastRegion` (aria-live) |
 | Skeleton | `.skeleton` |
 | Tabelle → Karten (mobil) | `.table .table-stack` |
-| Breadcrumb / Pagination | `.breadcrumb`, `.pagination` |
+| Pagination | `.pagination` |
 
 ## 4. Checklisten
 
