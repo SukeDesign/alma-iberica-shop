@@ -6,7 +6,7 @@
    - Der Schlüssel zu Claude (Anthropic) liegt NIE hier, sondern nur als Secret der Edge Function.
      Der Browser nutzt nur den öffentlichen Publishable Key (window.AI_SUPABASE, supabase-config.js).
    - Antworten kommen NUR per textContent in die Seite, nie als HTML (innerHTML wird hier nicht benutzt).
-   - Vor der ersten Frage steht der Hinweis (Text geht an Anthropic, USA) mit dem Haken „Fragen anonym 30 Tage
+   - Vor der ersten Frage steht der Hinweis (Text geht an Anthropic, USA) mit dem Haken „Fragen ohne Namen 30 Tage
      speichern“. Der Haken ist aus, bis der Besucher ihn setzt. Ohne Haken schickt der Browser log = false
      und keine Chat-Nummer; die Funktion speichert dann nichts.
    - Browser-Speicher: localStorage ai_chat = {log, v} (nur die Entscheidung); sessionStorage ai_chat_log
@@ -29,7 +29,7 @@
       logEl = $('galoLog'), form = $('galoForm'), input = $('galoQ'), svg = $('galo-svg');
   if (!bubble || !toggle || !closeBtn || !privBtn || !intro || !save || !introOk || !clearBtn || !logEl || !form || !input || !svg) { return; }
 
-  var PREF_KEY = 'ai_chat', LOG_KEY = 'ai_chat_log', CID_KEY = 'ai_chat_cid', PREF_V = 1;   // PREF_V erhöhen, wenn sich der Hinweistext ändert
+  var PREF_KEY = 'ai_chat', LOG_KEY = 'ai_chat_log', CID_KEY = 'ai_chat_cid', PREF_V = 2;   // PREF_V erhöhen, wenn sich der Hinweistext ändert
   var MAX_HISTORY = 8, MAX_STORED = 40, TIMEOUT_MS = 30000, LIVELY_MS = 5000;
   var VIEW_CLOSED = '30 138 300 300', VIEW_OPEN = '0 148 420 700';   // zu: nur der Kopf, auf: ganzer Hahn
   var LANGS = ['de', 'en', 'pt', 'es'];

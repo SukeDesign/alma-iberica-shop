@@ -730,13 +730,6 @@
     });
   }
 
-  /* ---------- Newsletter ---------- */
-  $$('[data-newsletter]').forEach(function (f) { f.addEventListener('submit', function (e) {
-    e.preventDefault(); var i = $('input[type=email]', f);
-    if (!i.checkValidity() || !i.value) { i.setAttribute('aria-invalid', 'true'); i.focus(); toast('Bitte geben Sie eine gültige E-Mail-Adresse ein.', 'bi-exclamation-circle-fill'); return; }
-    i.removeAttribute('aria-invalid'); f.reset(); toast('Danke! Bitte bestätigen Sie Ihre Anmeldung per E-Mail (Double-Opt-in).');
-  }); });
-
   /* ---------- Wertgutschein (gutschein.html): Betrag frei, Vorderseite/Innenseite, Für/Von/Nachricht ----------
      Mindestbetrag und Höchstbetrag müssen zu place_order (schema.sql) passen: 15 bis 500 €, ganze Euro. */
   var vForm = $('[data-voucher-form]');
@@ -968,7 +961,7 @@
   /* ---------- Sonstiges ---------- */
   $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });
   $$('form').forEach(function (f) {
-    var own = f.hasAttribute('data-checkout') || f.hasAttribute('data-search') || f.hasAttribute('data-newsletter') || f.hasAttribute('data-filter-form');
+    var own = f.hasAttribute('data-checkout') || f.hasAttribute('data-search') || f.hasAttribute('data-filter-form');
     if (!own) { f.addEventListener('submit', function (e) { e.preventDefault(); toast('Prototyp: Formular wurde nicht gesendet.', 'bi-info-circle-fill'); }); }
   });
   render(); syncWish();

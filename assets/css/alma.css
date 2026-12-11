@@ -418,11 +418,9 @@ img { max-width: 100%; height: auto; }
   .gift-parallax { align-items: flex-end; background: linear-gradient(0deg, rgba(22, 24, 29, .9) 0%, rgba(22, 24, 29, .6) 45%, rgba(22, 24, 29, 0) 75%), url("../img/geschenkkorb-gross.webp?v=2") center / cover no-repeat, var(--c-ink); }
 }
 
-/* ---------- Teaser / Newsletter / Footer ---------- */
+/* ---------- Teaser / Footer ---------- */
 .teaser-img { border-radius: var(--ai-radius-card); aspect-ratio: 4 / 3; object-fit: cover; width: 100%; }
 .teaser-img-korb { object-position: center 58%; }  /* Hochformat-Foto im 4:3-Ausschnitt: Korb im Bild halten */
-.newsletter { background: var(--c-vinho); color: var(--c-white); }
-.newsletter h2, .newsletter label { color: var(--c-white); }
 .footer-ai { background: var(--c-ink); color: var(--c-white); }
 .footer-ai .footer-copy { color: #D3D8DE; } /* einzige Zeile in Grau */
 .footer-ai h2 { font-family: var(--ai-font-body); font-size: .875rem; letter-spacing: .08em; text-transform: uppercase; color: var(--c-white); }
