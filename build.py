@@ -465,7 +465,8 @@ def static_body(f):
 <p>Bezahlt wird auf der Seite von Stripe (Stripe Payments Europe, Irland). Dorthin leiten wir Sie weiter, sobald Sie „Zahlungspflichtig bestellen“ wählen. Dort wählen Sie Karte, Google Pay oder PayPal.</p>
 <p><strong>Ihre Kartendaten und Zugangsdaten sehen und speichern wir nie.</strong></p>
 <p>An Stripe geben wir: Bestellsumme, Artikelnamen (bei Gutscheinen mit dem Namen der beschenkten Person), unsere Bestellnummer und Ihre E-Mail-Adresse. Wir erhalten: ob, womit und wann bezahlt wurde. Grundlage: Vertrag (Art. 6 Abs. 1 lit. b DSGVO).</p>
-<p class="mb-0">PayPal und Google Pay verarbeiten Ihre Daten zusätzlich nach ihren eigenen Datenschutzregeln. Diese Demo läuft im Testmodus: Es wird kein echtes Geld abgebucht.</p>
+<p>PayPal und Google Pay verarbeiten Ihre Daten zusätzlich nach ihren eigenen Datenschutzregeln.</p>
+<p class="mb-0"><strong>Diese Demo läuft im Testmodus: Es wird kein echtes Geld abgebucht.</strong></p>
 </section></div>
 
 <div class="col-md-6"><section class="buy-box buy-box-grey h-100" aria-labelledby="kontaktformular-daten">
