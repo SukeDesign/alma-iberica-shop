@@ -151,6 +151,8 @@
     if (/admin_nur_sql/.test(m)) { return 'Admins können nur im SQL Editor geändert werden.'; }
     if (/bestand_negativ/.test(m)) { return 'So viel ist nicht auf Lager: Der Bestand darf nicht unter 0 fallen.'; }
     if (/^menge$/.test(m)) { return 'Bitte eine ganze Zahl ungleich 0 eingeben (höchstens 100000).'; }
+    if (/offene_bestellung/.test(m)) { return 'Dein Konto kann gerade nicht gelöscht werden: Du hast noch eine offene Bestellung (noch nicht versendet). Bitte warte, bis sie versendet ist, oder schreibe uns über das Kontaktformular.'; }
+    if (/nur_kundenkonto/.test(m)) { return 'Verwaltungskonten löscht der Admin, nicht du selbst.'; }
     if (/nicht_gefunden|Kein Kundenkonto/.test(m)) { return 'Der Datensatz wurde nicht gefunden. Bitte lade die Seite neu.'; }
     if (/wissen_zu_lang/.test(m)) { return 'Galos Wissen ist zu lang: Alle aktiven Bausteine zusammen dürfen höchstens 30.000 Zeichen haben. Bitte kürze oder deaktiviere einen Baustein.'; }
     if (/wissen_geheimnis/.test(m)) { return 'Dieser Text sieht aus wie ein Schlüssel oder ein Passwort. So etwas gehört nie in Galos Wissen und wird nicht gespeichert.'; }
@@ -255,6 +257,7 @@
         markStaff(staff);
         // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" ausblenden; Meine Lieblinge bleibt für alle sichtbar
         $('#ord-title').closest('section').hidden = staff;
+        $('#btn-delete-account').hidden = staff;   // Verwaltungskonten löscht der Admin (siehe delete_my_account)
         $('#wishlist').hidden = false;
         if (!staff) { renderProfile(p, []); loadOrders(); return; }
         // eigene Rechte lesen (der Admin hat ohnehin alle)
@@ -315,6 +318,29 @@
       say('Deine Daten sind gespeichert.', 'success');
       $('#user-greeting').textContent = 'Hallo' + ($('#p-first').value.trim() ? ', ' + $('#p-first').value.trim() : '') + '!';
     });
+  });
+
+  /* ---------- Konto löschen (Art. 17 DSGVO; Funktion delete_my_account, datenmodell.md 4.7) ----------
+     Löscht Anmeldung und Profil. Bestellungen bleiben zur Aufbewahrung (ohne Verbindung zum Konto).
+     Das ist kein Widerruf (der steht im Fuß, withdrawal.html). Den Knopf zeigt renderProfile nur Kunden. */
+  $('#btn-delete-account').addEventListener('click', function () {
+    var b = this;
+    confirmBox('Konto endgültig löschen?',
+      'Dein Konto mit Anmeldung, Name, Adresse, Kundenstatus und Rabatt wird gelöscht. Das kann nicht rückgängig gemacht werden. ' +
+      'Deine bisherigen Bestellungen bleiben aus steuerlichen Gründen gespeichert, gehören dann aber zu keinem Konto mehr. ' +
+      'Möchtest du eine Bestellung widerrufen, ist das etwas anderes: Das geht über „Vertrag widerrufen“ im Fuß der Seite.',
+      'Ja, Konto löschen', function () {
+        busy(b, true); say('Konto wird gelöscht …');
+        client.rpc('delete_my_account').then(function (r) {
+          busy(b, false);
+          if (r.error) { say(nice(r.error), 'danger'); return; }
+          // Die Anmeldung gibt es nicht mehr: nur noch die lokale Sitzung im Browser entfernen
+          client.auth.signOut({ scope: 'local' }).then(function () {
+            window.scrollTo(0, 0);
+            say('Dein Konto wurde gelöscht. Du bist abgemeldet.', 'success');
+          });
+        });
+      });
   });
 
   var ORDER_STATUS = { eingegangen: 'Eingegangen', versendet: 'Versendet', storniert: 'Storniert' };
