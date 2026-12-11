@@ -811,6 +811,52 @@ revoke all on function public.my_status_progress() from public, anon;
 grant execute on function public.my_status_progress() to authenticated;
 
 -- ---------------------------------------------------------------------
+-- 4b4. Eigenes Konto löschen: delete_my_account (datenmodell.md 4.7, Art. 17 DSGVO)
+--      Kein Parameter, nur auth.uid(): Man kann nur das eigene Konto löschen.
+--      Löscht die Zeile in auth.users; profiles folgt per "on delete cascade",
+--      orders.customer_id wird geleert (set null), die Bestellungen bleiben zur
+--      Aufbewahrung. Nur Rolle 'kunde' (Admin und Mitarbeiter nicht: sonst gäbe es
+--      keinen Admin mehr und audit_log/staff_permissions würden auf das gelöschte Konto
+--      zeigen). Nicht, solange eine Bestellung offen ist (eingegangen und offen/bezahlt).
+--      Fehler (nur Code): nicht_angemeldet (42501), nur_kundenkonto, offene_bestellung.
+-- ---------------------------------------------------------------------
+
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid  uuid := auth.uid();
+  v_role text;
+begin
+  if v_uid is null then
+    raise exception 'nicht_angemeldet' using errcode = '42501';
+  end if;
+
+  select pr.role into v_role from public.profiles pr where pr.id = v_uid;
+  if v_role is distinct from 'kunde' then
+    raise exception 'nur_kundenkonto';
+  end if;
+
+  if exists (
+    select 1 from public.orders o
+     where o.customer_id = v_uid
+       and o.status = 'eingegangen'
+       and o.payment_status in ('offen', 'bezahlt')
+  ) then
+    raise exception 'offene_bestellung';
+  end if;
+
+  delete from auth.users where id = v_uid;
+end;
+$$;
+
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------------------------------------------------------------------
 -- 4c. Bestellung aufgeben (auch als Gast): place_order
 --     Einziger Weg, eine Bestellung anzulegen. Besucher haben kein Schreibrecht
 --     auf Tabellen, nur das Recht, diese Funktion aufzurufen (grant execute unten).

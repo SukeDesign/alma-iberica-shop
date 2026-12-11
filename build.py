@@ -374,6 +374,7 @@ def static_body(f):
 <h2 class="h3" id="wd-h" tabindex="-1">Vertrag widerrufen</h2>
 <p>Sie haben online bei uns bestellt und möchten den Vertrag widerrufen? Füllen Sie die Felder aus. Einen Grund müssen Sie nicht nennen. Sie können die ganze Bestellung oder nur einzelne Artikel widerrufen. Abgeschickt wird Ihre Erklärung erst im zweiten Schritt mit „Widerruf bestätigen“.</p>
 <p class="small">Sie können den Widerruf auch per E-Mail an <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a> erklären.</p>
+<p class="small">Sie möchten nur Ihr Kundenkonto löschen? Das ist kein Widerruf und ändert nichts an Ihren Bestellungen. Das geht angemeldet unter <a href="account.html">Mein Konto</a> (Meine Daten, „Konto löschen“).</p>
 <form id="withdrawForm" class="ai-wide" novalidate>
 <div data-wd-step="1">
 <p class="small" id="wd-req">Felder mit <span class="req" aria-hidden="true">*</span> sind Pflichtfelder.</p>
@@ -480,7 +481,7 @@ def static_body(f):
 <h2 class="h5" id="dp-konto"><i class="bi bi-bag-check" aria-hidden="true"></i> Konto und Bestellung</h2>
 <p>Wir speichern Name, E-Mail-Adresse, Anschrift, Artikel und Beträge in unserer Datenbank bei Supabase (EU, Frankfurt). Das brauchen wir für Vertrag und Lieferung (Art. 6 Abs. 1 lit. b DSGVO).</p>
 <p>Bestelldaten bewahren wir zehn Jahre auf, weil Steuer- und Handelsrecht das verlangt (Art. 6 Abs. 1 lit. c DSGVO). Das gilt auch für Bestellungen ohne Konto.</p>
-<p>Ein Konto bleibt, bis Sie die Löschung verlangen. Beim Anmelden kann unser Anmeldedienst (Supabase) technische Angaben wie Zeitpunkt und IP-Adresse protokollieren.</p>
+<p>Ein Konto bleibt, bis Sie es löschen: Unter „Mein Konto“ (Meine Daten) gibt es den Knopf „Konto löschen“. Dann entfallen Anmeldung, Name, Anschrift, Kundenstatus und Rabatt. Bestellungen bleiben wegen der Aufbewahrungspflicht gespeichert, gehören dann aber zu keinem Konto mehr. Solange eine Bestellung noch nicht versendet ist, geht das Löschen nicht. Daten bei unseren Dienstleistern (zum Beispiel Zahlung und E-Mail) löschen Sie dort oder auf Anfrage bei uns. Beim Anmelden kann unser Anmeldedienst (Supabase) technische Angaben wie Zeitpunkt und IP-Adresse protokollieren.</p>
 <p class="mb-0">Änderungen unseres Teams (zum Beispiel der Bestellstatus) halten wir in einem internen Protokoll fest: wer, wann, was. Eine IP-Adresse steht dort nicht.</p>
 </section></div>
 
