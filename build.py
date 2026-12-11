@@ -441,126 +441,150 @@ def static_body(f):
 <h2 class="h4 mt-4" id="ai-images">KI-generierte Bilder</h2>
 <p>Ein Teil der Bilder auf dieser Website (Produkt-, Teaser- und Hintergrundbilder sowie die Zeichnung des Chat-Maskottchens Galo) wurde mit Hilfe von künstlicher Intelligenz (KI) erzeugt. Diese Bilder zeigen keine echten Aufnahmen und können vom tatsächlichen Produkt abweichen. Maßgeblich sind die Produktangaben im Text und die Angaben auf der Verpackung.</p>'''
     elif f == "privacy.html":
-        # Aufbau: kurze Karten (abwechselnd mit und ohne Hintergrund). Fett nur, was immer stimmt.
+        # Aufbau: Hero, Sprungleiste, Gruppen mit Karten (je Karte: Daten, Grund, Dauer, Empfänger = Art. 13 DSGVO). Nur 2 Schriftgrößen (alma.css, Abschnitt Datenschutz).
         # Der Abschnitt "Statistik" muss zur Technik passen (implementierungsplan.md, assets/js/track.js, supabase/schema.sql).
         # Banner, Datenschutzseite und Technik müssen dasselbe sagen. Anker: #kontaktformular-daten, #zahlung, #widerruf,
         # #chatbot, #statistik (werden von Banner, Kontaktformular und Chat verlinkt).
+        def fact(icon, label, text):
+            return f'<div><dt><i class="bi bi-{icon}" aria-hidden="true"></i> {label}</dt><dd>{text}</dd></div>'
+        def card(cid, icon, title, lead, rows, extra="", col="col-md-6"):
+            facts = "".join(fact(*r) for r in rows)
+            return f'''<div class="{col}"><section class="dp-card" id="{cid}" aria-labelledby="{cid}-t">
+<div class="dp-head"><span class="dp-ico"><i class="bi bi-{icon}" aria-hidden="true"></i></span><h3 id="{cid}-t">{title}</h3></div>
+<p class="dp-lead">{lead}</p>
+<dl class="dp-facts">{facts}</dl>{extra}
+</section></div>'''
+        def group(gid, icon, title):
+            return f'<h2 class="dp-group" id="{gid}"><i class="bi bi-{icon}" aria-hidden="true"></i> {title}</h2>'
+        ph = lambda t: f'<mark class="dp-ph">[PLATZHALTER – {t}]</mark>'
+        rights = [("eye", "Auskunft", "Art. 15"), ("pencil", "Berichtigung", "Art. 16"), ("trash3", "Löschung", "Art. 17"),
+                  ("pause-circle", "Einschränkung", "Art. 18"), ("download", "Datenübertragung", "Art. 20"),
+                  ("slash-circle", "Widerspruch", "Art. 21"), ("toggle-off", "Einwilligung widerrufen", "Art. 7"),
+                  ("flag", "Beschwerde", "Art. 77")]
+        rights_html = "".join(f'<li class="dp-right"><span class="dp-ico"><i class="bi bi-{i}" aria-hidden="true"></i></span><span><strong>{n}</strong><br>{a} DSGVO</span></li>' for i, n, a in rights)
+        partners = [("database", "Supabase", "Datenbank, Anmeldung, Funktionen · Frankfurt (EU)"),
+                    ("credit-card", "Stripe", "Zahlung · Irland (EU), Verarbeitung auch in den USA"),
+                    ("envelope", "Resend", "E-Mail-Versand · USA"),
+                    ("robot", "Anthropic", "KI für den Chat · USA"),
+                    ("github", "GitHub Pages", "Auslieferung dieser Demo-Seite · USA"),
+                    ("truck", "Versandunternehmen", "Zustellung mit Name und Anschrift · " + ph("eintragen"))]
+        partners_html = "".join(f'<li><i class="bi bi-{i}" aria-hidden="true"></i><span><strong>{n}</strong><br>{t}</span></li>' for i, n, t in partners)
+        nav = [("dp-wer", "shield-check", "Verantwortlicher"), ("dp-konto", "bag-check", "Bestellung"), ("zahlung", "credit-card", "Zahlung"),
+               ("kontaktformular-daten", "envelope", "Kontakt"), ("widerruf", "arrow-return-left", "Widerruf"), ("chatbot", "chat-dots", "Chat"),
+               ("statistik", "bar-chart-line", "Statistik"), ("dp-partner", "diagram-3", "Weitergabe"), ("dp-rechte", "person-check", "Ihre Rechte")]
+        nav_html = "".join(f'<li><a href="#{h}"><i class="bi bi-{i}" aria-hidden="true"></i> {t}</a></li>' for h, i, t in nav)
+        mail = f'<a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a>'
+        cards_wer = "".join([
+            card("dp-wer", "person-badge", "Wer ist verantwortlich?", "Wir sind Ihr Ansprechpartner für alle Fragen zu Ihren Daten.", [
+                ("shop", "Anbieter", f'{BRAND["brand"]}<br>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}'),
+                ("envelope-at", "Kontakt", f'{mail}<br>Telefon: {BRAND["phone"]}'),
+                ("person-lines-fill", "Datenschutzbeauftragte", ph("Name und Kontakt eintragen, falls benannt; sonst diese Zeile streichen")),
+            ]),
+            card("dp-pflicht", "question-circle", "Pflicht oder freiwillig?", "Für eine Bestellung brauchen wir Ihre Angaben. Alles andere ist freiwillig.", [
+                ("check2-circle", "Nötig", "Name, Anschrift, E-Mail und Zahlung für eine Bestellung; Bestellnummer und E-Mail für einen Widerruf. Ohne diese Angaben kommt kein Vertrag zustande. Teils schreibt das Gesetz sie vor (zum Beispiel das Steuerrecht)."),
+                ("toggles", "Freiwillig", "Konto, Kontaktformular, Chat und Statistik. Wer sie nicht nutzt, kann trotzdem bestellen."),
+            ]),
+            card("dp-auto", "cpu", "Automatische Entscheidungen", "Wir entscheiden nichts allein per Computer, was Sie rechtlich oder ähnlich stark betrifft.", [
+                ("stars", "Kundenstatus", "Mit Konto steigt Ihr Status (Standard, Premium, VIP) automatisch mit Zahl und Warenwert Ihrer bezahlten Bestellungen. Er hat keine rechtliche Wirkung. Eine Rabattstufe legt der Shop selbst fest."),
+                ("bullseye", "Grund", "Vertrag (Art. 6 Abs. 1 lit. b DSGVO)"),
+                ("clock-history", "Dauer", "Solange Ihr Konto besteht"),
+            ]),
+        ])
+        cards_tun = "".join([
+            card("dp-besuch", "globe2", "Seitenaufruf und IP-Adresse", "Beim Aufruf sieht der Anbieter, der die Seite ausliefert, Ihre IP-Adresse. Das ist technisch nötig.", [
+                ("card-list", "Daten", "IP-Adresse, aufgerufene Seite, Zeitpunkt (Server-Protokoll)"),
+                ("bullseye", "Grund", "Eine funktionierende, sichere Seite (Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse)"),
+                ("clock-history", "Dauer", ph("Speicherdauer der Server-Protokolle beim Anbieter eintragen")),
+                ("shield-lock", "Unsere Tabellen", "Dort speichern wir keine IP-Adresse. Unsere Funktionen prüfen sie nur kurz im Arbeitsspeicher, um Missbrauch zu bremsen."),
+                ("send", "Empfänger", "GitHub Pages (USA) liefert diese Demo aus. Schriften und Bilder laden wir nie von fremden Servern."),
+            ]),
+            card("dp-browser", "window", "Was in Ihrem Browser bleibt", "Einiges bleibt nur bei Ihnen. Es geht nicht an uns.", [
+                ("card-list", "Daten", "Warenkorb, Meine Lieblinge, zuletzt angesehen, Ihre Datenschutz-Wahl, Anmeldung (mit Konto). Nur in diesem Tab: offene Zahlung und Chat-Verlauf."),
+                ("bullseye", "Grund", "Damit die Funktionen laufen, die Sie benutzen (§ 25 Abs. 2 Nr. 2 TDDDG)"),
+                ("clock-history", "Dauer", "Bis Sie sich abmelden, den Tab schließen oder den Browser-Speicher löschen"),
+                ("send", "Empfänger", "Niemand"),
+            ]),
+            card("dp-konto", "bag-check", "Konto und Bestellung", "Wir speichern, was wir für Vertrag und Lieferung brauchen.", [
+                ("card-list", "Daten", "Name, E-Mail, Anschrift, Artikel, Beträge. Ihr Passwort liegt nur verschlüsselt beim Anmeldedienst."),
+                ("bullseye", "Grund", "Vertrag und Lieferung (Art. 6 Abs. 1 lit. b DSGVO), Aufbewahrung nach Steuer- und Handelsrecht (lit. c)"),
+                ("clock-history", "Dauer", "Bestelldaten 10 Jahre, auch ohne Konto. Ein Konto bleibt, bis Sie die Löschung verlangen."),
+                ("send", "Empfänger", "Supabase (Datenbank, Anmeldung; Frankfurt). Das Versandunternehmen erhält Name und Anschrift."),
+                ("journal-text", "Protokolle", "Beim Anmelden kann Supabase Zeit und IP-Adresse protokollieren. Änderungen unseres Teams (zum Beispiel Bestellstatus) halten wir intern fest: wer, wann, was, ohne IP-Adresse."),
+            ]),
+            card("zahlung", "credit-card", "Zahlung", "Bezahlt wird bei Stripe. Ihre Kartendaten sehen und speichern wir nie.", [
+                ("card-list", "Daten", "An Stripe: Summe, Artikelnamen (bei Gutscheinen der Name der beschenkten Person), Bestellnummer, E-Mail. Zurück: ob, womit und wann bezahlt wurde."),
+                ("bullseye", "Grund", "Vertrag (Art. 6 Abs. 1 lit. b DSGVO)"),
+                ("clock-history", "Dauer", "Bei uns wie Bestelldaten (10 Jahre). Bei Stripe nach deren Regeln."),
+                ("send", "Empfänger", "Stripe Payments Europe (Irland), Verarbeitung auch in den USA. PayPal und Google Pay verarbeiten zusätzlich nach eigenen Datenschutzregeln."),
+            ], extra='<p class="dp-note"><i class="bi bi-info-circle" aria-hidden="true"></i> Diese Demo läuft im Testmodus: Es wird kein echtes Geld abgebucht.</p>'),
+            card("kontaktformular-daten", "envelope", "Kontaktformular", "Wir nutzen Ihre Nachricht nur, um Ihnen zu antworten.", [
+                ("card-list", "Daten", "Name, E-Mail, Nachricht"),
+                ("bullseye", "Grund", "Ihre Anfrage beantworten (Art. 6 Abs. 1 lit. f DSGVO, bei Vertragsfragen lit. b)"),
+                ("clock-history", "Dauer", "Datenbank 90 Tage, Postfach 6 Monate. Auf Wunsch auch früher."),
+                ("send", "Empfänger", "Resend (E-Mail, USA), Supabase (Datenbank, Frankfurt)"),
+                ("robot", "KI-Entwurf", "Ein Mitarbeiter kann sich einen Antwortentwurf von der KI Claude (Anthropic, USA) vorschlagen lassen. Es geht nur Ihr Nachrichtentext hin, nicht Name oder E-Mail (steht Ihr Name im Text, kann er trotz Filter mitgehen). Der Entwurf wird nicht gespeichert, ein Mensch liest und antwortet."),
+            ]),
+            card("widerruf", "arrow-return-left", "Widerruf", "Einen Grund für den Widerruf fragen wir nicht ab.", [
+                ("card-list", "Daten", "Name, Bestellnummer, E-Mail der Bestellung, bei Teilwiderruf die Artikel, dazu Datum und Uhrzeit als Nachweis"),
+                ("bullseye", "Grund", "Vertrag und gesetzliche Pflicht (Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB)"),
+                ("clock-history", "Dauer", "Wie Bestelldaten: 10 Jahre"),
+                ("send", "Empfänger", "Supabase (Datenbank, Frankfurt). Die Bestätigung per E-Mail geht über Resend (USA)."),
+            ]),
+            card("chatbot", "chat-dots", "Chat mit Galo (KI-Assistent)", "Galo ist ein KI-Assistent und keine Person. Er kann sich irren. Den Chat gibt es auf Startseite, Shop und Produktseite.", [
+                ("chat-left-text", "Ihre Frage", "Ihre Frage und die letzten 8 Nachrichten gehen an unsere Funktion bei Supabase (Frankfurt). Dort entfernt ein Filter E-Mail-Adressen, Telefonnummern, IBAN, Internetadressen, Straßen mit Hausnummer, Bestellnummern und Namen nach „ich heiße …“. Danach geht der Text an die KI Claude von Anthropic (USA). Ihre IP-Adresse geben wir nicht weiter."),
+                ("exclamation-triangle", "Bitte beachten", "Der Filter ist nicht perfekt. Schreiben Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern in den Chat."),
+                ("check2-square", "Speichern nur mit Haken", "Ohne Ihren Haken speichern wir keine Frage. Der Haken ist anfangs aus. Mit Haken speichern wir 30 Tage: Frage, Antwort, Zeitpunkt, Sprache, Thema, eine zufällige Chat-Nummer, KI-Modell und Verbrauch. Nicht dabei: Name, E-Mail, Konto, besuchte Seite, Zahlungsdaten. Das ist pseudonymisiert, nicht anonym. Sehen kann es nur der Administrator."),
+                ("bullseye", "Grund", "Ihre Frage beantworten: berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO). Speichern: Ihre Einwilligung (lit. a), per Haken jederzeit widerrufbar."),
+                ("trash3", "Löschen", "Die Chat-Nummer kennt nur Ihr Browser-Tab. Darum können wir einzelne Fragen nicht Ihnen zuordnen und nicht einzeln löschen. Spätestens nach 30 Tagen sind sie weg. Den Verlauf im Tab löschen Sie im Chat unter „Datenschutz &amp; Speichern“."),
+                ("123", "Zählen", "Ohne Inhalt zählen wir pro Tag, wie viele Fragen gestellt wurden und wie viel KI-Verbrauch (Kosten) anfällt. 30 Tage."),
+                ("person-check", "Ihr Kundenstatus", "Fragen Sie angemeldet danach, liest Ihr Browser Ihren Stand direkt aus der Datenbank. Das geht weder an die KI noch in den gespeicherten Verlauf."),
+            ], col="col-12"),
+            card("statistik", "bar-chart-line", "Statistik (nur mit Ihrer Einwilligung)", "Ohne Ihr „Annehmen“ im Banner wird nichts gezählt. Der Shop funktioniert immer gleich.", [
+                ("card-list", "Daten", "Ereignis (zum Beispiel Seite angesehen), Seitenpfad, Produkt, Zeitpunkt, zufällige Sitzungsnummer. Nicht: Name, E-Mail, Suchbegriff, Zahlungsdaten."),
+                ("bullseye", "Grund", "Ihre Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Widerruf jederzeit mit Wirkung für die Zukunft."),
+                ("clock-history", "Dauer", "30 Tage, dann gelöscht"),
+                ("send", "Empfänger", "Supabase (Frankfurt). Sehen kann es nur der Administrator. Keine Weitergabe an Werbe- oder Analysedienste."),
+                ("shuffle", "A/B-Test", "Zeitweise testen wir zwei Fassungen einer Stelle im Shop. Ihr Browser würfelt „A“ oder „B“ und merkt es nur in diesem Tab. Zum gezählten Ereignis speichern wir die Testnummer und „A“ oder „B“."),
+            ], extra='<p class="mt-4 mb-0"><button type="button" class="btn btn-primary" data-cookie-settings><i class="bi bi-sliders" aria-hidden="true"></i> Datenschutz-Einstellungen öffnen</button></p>', col="col-12"),
+        ])
         inner = f'''
-<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> Kurzfassung für diesen Demo-Shop (Stand 11.12.2026), keine Rechtsberatung. Bitte nur erfundene Angaben eingeben. Angaben in [eckigen Klammern] sind noch zu ergänzen.</p>
+<div class="dp">
 
-<section class="buy-box buy-box-grey mb-4" aria-labelledby="dp-kurz">
-<h2 class="h5" id="dp-kurz"><i class="bi bi-shield-check" aria-hidden="true"></i> Das Wichtigste in Kürze</h2>
-<ul class="mb-0">
-<li>Wir sammeln nur Daten, die wir für Bestellung, Konto und Antworten brauchen.</li>
-<li><strong>Ihre Kartendaten sehen und speichern wir nie.</strong></li>
-<li><strong>Die Statistik zählt nur, wenn Sie „Annehmen“ wählen.</strong></li>
-<li><strong>Der Chat speichert Ihre Fragen nur mit Ihrem Haken.</strong></li>
-<li>Einen Grund für einen Widerruf fragen wir nicht ab.</li>
+<section class="dp-hero" aria-labelledby="dp-kurz">
+<i class="bi bi-shield-lock-fill dp-hero-bg" aria-hidden="true"></i>
+<h2 id="dp-kurz">Ihre Daten, kurz erklärt</h2>
+<p>Wir sammeln nur, was wir für Bestellung, Konto und Antworten brauchen. Hier steht jeweils: <strong>welche Daten, warum, wie lange und bei wem.</strong></p>
+<ul class="dp-promises">
+<li><i class="bi bi-credit-card-2-front" aria-hidden="true"></i><strong>Keine Kartendaten</strong><br>Die sehen und speichern wir nie.</li>
+<li><i class="bi bi-bar-chart-line" aria-hidden="true"></i><strong>Statistik mit „Annehmen“</strong><br>Ohne Ihr Ja wird nichts gezählt.</li>
+<li><i class="bi bi-chat-dots" aria-hidden="true"></i><strong>Chat mit Haken</strong><br>Fragen speichern wir nur, wenn Sie es wollen.</li>
+<li><i class="bi bi-arrow-return-left" aria-hidden="true"></i><strong>Widerruf ohne Grund</strong><br>Einen Grund fragen wir nicht ab.</li>
 </ul>
 </section>
 
-<div class="row g-4">
+<p class="dp-meta"><i class="bi bi-info-circle" aria-hidden="true"></i> Stand 11.12.2026. Kurzfassung für diesen Demo-Shop, keine Rechtsberatung. Bitte nur erfundene Angaben eingeben. Angaben in [eckigen Klammern] sind noch zu ergänzen.</p>
 
-<div class="col-md-6"><section class="buy-box h-100" aria-labelledby="dp-wer">
-<h2 class="h5" id="dp-wer"><i class="bi bi-person-badge" aria-hidden="true"></i> Wer ist verantwortlich?</h2>
-<p>{BRAND["brand"]}<br>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}<br>E-Mail: <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a><br>Telefon: {BRAND["phone"]}</p>
-<p class="mb-0">Hier erreichen Sie uns auch bei allen Fragen zu Ihren Daten.</p>
-</section></div>
+<nav aria-label="Auf dieser Seite"><ul class="dp-nav">{nav_html}</ul></nav>
 
-<div class="col-md-6"><section class="buy-box buy-box-grey h-100" aria-labelledby="dp-besuch">
-<h2 class="h5" id="dp-besuch"><i class="bi bi-globe2" aria-hidden="true"></i> Wenn Sie die Seite aufrufen</h2>
-<p>Damit die Seite bei Ihnen ankommt, sieht der Anbieter, der sie ausliefert, technisch Ihre IP-Adresse und welche Seite Sie aufrufen. Das steht kurz in technischen Protokollen. Grundlage: unser Interesse an einer funktionierenden und sicheren Seite (Art. 6 Abs. 1 lit. f DSGVO).</p>
-<p class="mb-0">Diese Demo-Seite liefert GitHub Pages (GitHub, USA) aus. Schriften und Bilder laden wir <strong>nie</strong> von fremden Servern.</p>
-</section></div>
+{group("dp-g1", "signpost-split", "Wer wir sind und was Pflicht ist")}
+<div class="row g-4">{cards_wer}</div>
 
-<div class="col-md-6"><section class="buy-box h-100" aria-labelledby="dp-browser">
-<h2 class="h5" id="dp-browser"><i class="bi bi-window" aria-hidden="true"></i> Was in Ihrem Browser bleibt</h2>
-<ul class="mb-2">
-<li>Warenkorb, Meine Lieblinge, zuletzt angesehen und Ihre Datenschutz-Wahl: nur bei Ihnen, nicht bei uns.</li>
-<li>Anmeldung (nur mit Konto): bis Sie sich abmelden.</li>
-<li>Offene Zahlung und Chat-Verlauf: nur in diesem Tab, weg beim Schließen.</li>
-</ul>
-<p class="mb-0">Wir brauchen das, damit die Funktionen laufen, die Sie benutzen. Löschen können Sie es jederzeit in den Einstellungen Ihres Browsers.</p>
-</section></div>
+{group("dp-g2", "stack", "Was wir mit Ihren Daten tun")}
+<div class="row g-4">{cards_tun}</div>
 
-<div class="col-md-6"><section class="buy-box buy-box-grey h-100" aria-labelledby="dp-konto">
-<h2 class="h5" id="dp-konto"><i class="bi bi-bag-check" aria-hidden="true"></i> Konto und Bestellung</h2>
-<p>Wir speichern Name, E-Mail-Adresse, Anschrift, Artikel und Beträge in unserer Datenbank bei Supabase (EU, Frankfurt). Das brauchen wir für Vertrag und Lieferung (Art. 6 Abs. 1 lit. b DSGVO).</p>
-<p>Bestelldaten bewahren wir zehn Jahre auf, weil Steuer- und Handelsrecht das verlangt (Art. 6 Abs. 1 lit. c DSGVO). Das gilt auch für Bestellungen ohne Konto.</p>
-<p>Ein Konto bleibt, bis Sie die Löschung verlangen. Beim Anmelden kann unser Anmeldedienst (Supabase) technische Angaben wie Zeitpunkt und IP-Adresse protokollieren.</p>
-<p class="mb-0">Änderungen unseres Teams (zum Beispiel der Bestellstatus) halten wir in einem internen Protokoll fest: wer, wann, was. Eine IP-Adresse steht dort nicht.</p>
-</section></div>
-
-<div class="col-md-6"><section class="buy-box h-100" aria-labelledby="zahlung">
-<h2 class="h5" id="zahlung"><i class="bi bi-credit-card" aria-hidden="true"></i> Zahlung</h2>
-<p>Bezahlt wird auf der Seite von Stripe (Stripe Payments Europe, Irland). Dorthin leiten wir Sie weiter, sobald Sie „Zahlungspflichtig bestellen“ wählen. Dort wählen Sie Karte, Google Pay oder PayPal.</p>
-<p><strong>Ihre Kartendaten und Zugangsdaten sehen und speichern wir nie.</strong></p>
-<p>An Stripe geben wir: Bestellsumme, Artikelnamen (bei Gutscheinen mit dem Namen der beschenkten Person), unsere Bestellnummer und Ihre E-Mail-Adresse. Wir erhalten: ob, womit und wann bezahlt wurde. Grundlage: Vertrag (Art. 6 Abs. 1 lit. b DSGVO).</p>
-<p>PayPal und Google Pay verarbeiten Ihre Daten zusätzlich nach ihren eigenen Datenschutzregeln.</p>
-<p class="mb-0"><strong>Diese Demo läuft im Testmodus: Es wird kein echtes Geld abgebucht.</strong></p>
-</section></div>
-
-<div class="col-md-6"><section class="buy-box buy-box-grey h-100" aria-labelledby="kontaktformular-daten">
-<h2 class="h5" id="kontaktformular-daten"><i class="bi bi-envelope" aria-hidden="true"></i> Kontaktformular</h2>
-<p>Für die Antwort brauchen wir Name, E-Mail und Nachricht (Art. 6 Abs. 1 lit. f DSGVO, bei Vertragsfragen lit. b). Die Nachricht geht als E-Mail über Resend (USA) an unser Postfach. Zusätzlich liegt sie in unserer Datenbank bei Supabase (EU, Frankfurt), damit nichts verloren geht.</p>
-<p>Löschfristen: Datenbank nach 90 Tagen, Postfach nach 6 Monaten. Auf Wunsch auch früher.</p>
-<p class="mb-0">Ein Mitarbeiter kann sich von einer KI (Claude, Anthropic, USA) einen Antwortentwurf vorschlagen lassen. Dabei geht nur Ihr Nachrichtentext hin, nicht Ihr Name oder Ihre E-Mail-Adresse (steht Ihr Name im Text, kann er trotz Filter mitgehen). Der Entwurf wird nicht gespeichert, ein Mensch liest und antwortet.</p>
-</section></div>
-
-<div class="col-md-6"><section class="buy-box h-100" aria-labelledby="widerruf">
-<h2 class="h5" id="widerruf"><i class="bi bi-arrow-return-left" aria-hidden="true"></i> Widerruf</h2>
-<p>Wenn Sie einen Vertrag widerrufen, brauchen wir Ihren Namen, die Bestellnummer, die E-Mail-Adresse der Bestellung und bei einem Teilwiderruf die Artikel. Wir speichern das mit Datum und Uhrzeit als Nachweis in der Datenbank bei Supabase (EU, Frankfurt) und senden Ihnen eine Bestätigung per E-Mail (Resend, USA).</p>
-<p><strong>Einen Grund für den Widerruf fragen wir nicht ab.</strong></p>
-<p class="mb-0">Grundlage: Vertrag und gesetzliche Pflicht (Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB). Aufbewahrung wie Bestelldaten, zehn Jahre.</p>
-</section></div>
-
-<div class="col-md-6"><section class="buy-box buy-box-grey h-100" aria-labelledby="dp-ip">
-<h2 class="h5" id="dp-ip"><i class="bi bi-hdd-network" aria-hidden="true"></i> Ihre IP-Adresse</h2>
-<p>Wir speichern sie nicht in unseren Tabellen (Bestellungen, Kontakt, Widerruf, Chat, Statistik).</p>
-<p>Technisch fällt sie trotzdem an: Hoster und Supabase schreiben Protokolle, in denen sie stehen kann (auch beim Anmelden). Unsere Funktionen prüfen sie außerdem kurz im Arbeitsspeicher, um Missbrauch zu bremsen (zu viele Anfragen in kurzer Zeit). Dort wird sie nicht gespeichert.</p>
-<p class="mb-0">Grundlage: Sicherheit und Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
-</section></div>
-
-<div class="col-12"><section class="buy-box h-100" aria-labelledby="chatbot">
-<h2 class="h5" id="chatbot"><i class="bi bi-chat-dots" aria-hidden="true"></i> Chat mit Galo (KI-Assistent)</h2>
-<p><strong>Galo ist ein KI-Assistent und keine Person.</strong> Er antwortet mit unserem Shop-Wissen (Produkte, Versand, Galo selbst) und kann sich irren. Den Chat gibt es auf der Startseite, im Shop und auf der Produktseite.</p>
-<div class="row g-4">
-<div class="col-lg-4"><h3 class="h6 dp-sub">Ihre Frage</h3>
-<p>Ihre Frage und die letzten 8 Nachrichten gehen an unsere Funktion bei Supabase (EU, Frankfurt). Dort entfernt ein Programm E-Mail-Adressen, Telefonnummern, IBAN, Internetadressen, Straßen mit Hausnummer, Bestellnummern und Namen nach „ich heiße …“. Der Text geht dann mit unserem Shop-Wissen an die KI Claude von Anthropic (USA). Ihre IP-Adresse geben wir nicht weiter.</p>
-<p class="mb-0">Der Filter ist nicht perfekt. Bitte schreiben Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern in den Chat. Grundlage: unser Interesse, Ihre Frage zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).</p></div>
-<div class="col-lg-4"><h3 class="h6 dp-sub">Speichern nur mit Haken</h3>
-<p><strong>Ohne Ihren Haken speichern wir keine Frage.</strong> Der Haken ist anfangs aus.</p>
-<p>Mit Haken speichern wir 30 Tage: Frage, Antwort, Zeitpunkt, Sprache, Thema, eine zufällige Chat-Nummer sowie KI-Modell und Verbrauch. Name, E-Mail, Konto, besuchte Seite und Zahlungsdaten gehören nicht dazu. Das ist pseudonymisiert, nicht anonym. Sehen kann es nur der Administrator.</p>
-<p class="mb-0">Grundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können den Haken jederzeit wieder entfernen.</p></div>
-<div class="col-lg-4"><h3 class="h6 dp-sub">Löschen und Zählen</h3>
-<p>Die Chat-Nummer kennt nur Ihr Browser-Tab. Ohne sie können wir Ihre Fragen nicht Ihnen zuordnen und deshalb nicht einzeln löschen; spätestens nach 30 Tagen sind sie weg. Den Verlauf in Ihrem Tab löschen Sie im Chat unter „Datenschutz &amp; Speichern“.</p>
-<p>Ohne Inhalt zählen wir pro Tag, wie viele Fragen gestellt und wie viel KI-Verbrauch anfällt (Kosten, 30 Tage).</p>
-<p class="mb-0">Fragen Sie angemeldet nach Ihrem Kundenstatus, liest Ihr Browser Ihren eigenen Stand direkt aus der Datenbank. Das geht weder an die KI noch in den gespeicherten Verlauf.</p></div>
-</div>
-</section></div>
-
-<div class="col-md-6"><section class="buy-box buy-box-grey h-100" aria-labelledby="statistik">
-<h2 class="h5" id="statistik"><i class="bi bi-bar-chart" aria-hidden="true"></i> Statistik (nur mit Ihrer Einwilligung)</h2>
-<p><strong>Ohne Ihr „Annehmen“ im Banner wird nichts gezählt.</strong> Der Shop funktioniert in jedem Fall gleich.</p>
-<p>Mit „Annehmen“ zählen wir, welche Seiten und Produkte angesehen und in den Warenkorb gelegt werden. Gespeichert werden Ereignis, Seitenpfad, Produkt, Zeitpunkt und eine zufällige Sitzungsnummer, nicht Name, E-Mail, Suchbegriff oder Zahlungsdaten. Die Daten liegen bei Supabase (EU, Frankfurt), sehen kann sie nur der Administrator, nach 30 Tagen werden sie gelöscht. Wir geben sie nicht an Werbe- oder Analysedienste weiter.</p>
-<p>A/B-Tests: Zeitweise testen wir zwei Fassungen einer Stelle im Shop. Ihr Browser würfelt dafür „A“ oder „B“ und merkt es sich nur in diesem Tab. Zum gezählten Ereignis speichern wir die Testnummer und „A“ oder „B“.</p>
-<p>Grundlage: Ihre Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Widerruf jederzeit mit Wirkung für die Zukunft: unten auf jeder Seite unter „Datenschutz-Einstellungen“.</p>
-<p class="mb-0"><button type="button" class="btn btn-primary" data-cookie-settings><i class="bi bi-sliders" aria-hidden="true"></i> Datenschutz-Einstellungen öffnen</button></p>
-</section></div>
-
-<div class="col-md-6"><section class="buy-box h-100" aria-labelledby="dp-partner">
-<h2 class="h5" id="dp-partner"><i class="bi bi-diagram-3" aria-hidden="true"></i> Wer noch Daten bekommt</h2>
-<p>Diese Anbieter verarbeiten Daten in unserem Auftrag: Supabase (Datenbank, Anmeldung, Funktionen; Frankfurt), Stripe (Zahlung), Resend (E-Mail), Anthropic (Chat-KI) und der Anbieter, der die Seite ausliefert.</p>
-<p>Stripe, Resend und Anthropic sitzen in den USA oder verarbeiten dort. Für solche Übermittlungen verlangt die EU besondere Schutzmaßnahmen, zum Beispiel Standardvertragsklauseln.</p>
-<p>Für die Zustellung geben wir Name und Anschrift an das Versandunternehmen weiter. [PLATZHALTER – Versanddienstleister eintragen]</p>
+{group("dp-partner", "diagram-3", "Wer Daten bekommt")}
+<section class="dp-card" aria-labelledby="dp-partner">
+<ul class="dp-partners">{partners_html}</ul>
+<p class="mt-4">Bei Anbietern in den USA verlangt die EU besondere Schutzmaßnahmen, zum Beispiel einen Angemessenheitsbeschluss oder Standardvertragsklauseln. {ph("je Anbieter die genutzte Garantie eintragen; eine Kopie erhalten Sie auf Anfrage")} {ph("Auftragsverarbeitungsverträge nach Art. 28 DSGVO prüfen")}</p>
 <p class="mb-0">Links zu WhatsApp und Google Maps verbinden Sie erst mit dem Anbieter, wenn Sie darauf klicken.</p>
-</section></div>
+</section>
 
-<div class="col-12"><section class="buy-box buy-box-grey" aria-labelledby="dp-rechte">
-<h2 class="h5" id="dp-rechte"><i class="bi bi-person-check" aria-hidden="true"></i> Ihre Rechte</h2>
-<p>Sie können von uns verlangen: Auskunft über Ihre Daten, Berichtigung, Löschung, Einschränkung der Verarbeitung und Ihre Daten in einem gängigen Format (Art. 15 bis 20 DSGVO). Sie können der Verarbeitung widersprechen (Art. 21) und eine Einwilligung jederzeit widerrufen. Schreiben Sie uns dazu eine E-Mail an <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a>.</p>
-<p class="mb-0">Beschweren können Sie sich bei der Datenschutzbehörde (Art. 77 DSGVO). Für uns in Essen ist das die Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (LDI NRW), <a href="https://www.ldi.nrw.de" target="_blank" rel="noopener noreferrer">www.ldi.nrw.de<span class="visually-hidden"> (öffnet in neuem Tab)</span></a>.</p>
-</section></div>
+{group("dp-rechte", "person-check", "Ihre Rechte")}
+<section class="dp-card" aria-labelledby="dp-rechte">
+<ul class="dp-rights">{rights_html}</ul>
+<p class="mt-4">Schreiben Sie uns eine E-Mail an {mail}. Wir antworten spätestens nach einem Monat. Wo wir uns auf unser berechtigtes Interesse stützen (Art. 6 Abs. 1 lit. f), können Sie aus Gründen Ihrer besonderen Situation widersprechen.</p>
+<p class="mb-0"><i class="bi bi-flag" aria-hidden="true"></i> <strong>Beschweren</strong> können Sie sich bei der Datenschutzbehörde. Für uns in Essen ist das die Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (LDI NRW), <a href="https://www.ldi.nrw.de" target="_blank" rel="noopener noreferrer">www.ldi.nrw.de<span class="visually-hidden"> (öffnet in neuem Tab)</span></a>.</p>
+</section>
 
 </div>
 '''
