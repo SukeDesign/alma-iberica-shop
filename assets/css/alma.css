@@ -80,6 +80,7 @@ h1, .h1 { font-size: clamp(1.9rem, 1.2rem + 3vw, 3.25rem); }
 h2, .h2 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); }
 p, li { max-width: 65ch; }
 .legal-text { max-width: 75ch; } /* Datenschutzseite: angenehme Zeilenlänge, Hinweisbox darüber bleibt breit */
+.dp-sub { font-family: var(--ai-font-body); font-weight: 700; font-size: 1rem; }  /* Zwischenüberschriften in den Datenschutz-Karten: normale Schrift, fett */
 .ai-wide p, .ai-wide li, .table p, .card p, .footer-ai p, .footer-ai li { max-width: none; }
 a { color: var(--c-vinho); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { color: var(--c-ink); text-decoration-color: var(--c-azulejo); text-decoration-thickness: 3px; }

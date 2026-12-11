@@ -494,14 +494,14 @@ def static_body(f):
 <h2 class="h5" id="chatbot"><i class="bi bi-chat-dots" aria-hidden="true"></i> Chat mit Galo (KI-Assistent)</h2>
 <p><strong>Galo ist ein KI-Assistent und keine Person.</strong> Er antwortet mit unserem Shop-Wissen (Produkte, Versand, Galo selbst) und kann sich irren. Den Chat gibt es auf der Startseite, im Shop und auf der Produktseite.</p>
 <div class="row g-4">
-<div class="col-lg-4"><h3 class="h6">Ihre Frage</h3>
+<div class="col-lg-4"><h3 class="h6 dp-sub">Ihre Frage</h3>
 <p>Ihre Frage und die letzten 8 Nachrichten gehen an unsere Funktion bei Supabase (EU, Frankfurt). Dort entfernt ein Programm E-Mail-Adressen, Telefonnummern, IBAN, Internetadressen, Straßen mit Hausnummer, Bestellnummern und Namen nach „ich heiße …“. Der Text geht dann mit unserem Shop-Wissen an die KI Claude von Anthropic (USA). Ihre IP-Adresse geben wir nicht weiter.</p>
 <p class="mb-0">Der Filter ist nicht perfekt. Bitte schreiben Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern in den Chat. Grundlage: unser Interesse, Ihre Frage zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).</p></div>
-<div class="col-lg-4"><h3 class="h6">Speichern nur mit Haken</h3>
+<div class="col-lg-4"><h3 class="h6 dp-sub">Speichern nur mit Haken</h3>
 <p><strong>Ohne Ihren Haken speichern wir keine Frage.</strong> Der Haken ist anfangs aus.</p>
 <p>Mit Haken speichern wir 30 Tage: Frage, Antwort, Zeitpunkt, Sprache, Thema, eine zufällige Chat-Nummer sowie KI-Modell und Verbrauch. Name, E-Mail, Konto, besuchte Seite und Zahlungsdaten gehören nicht dazu. Das ist pseudonymisiert, nicht anonym. Sehen kann es nur der Administrator.</p>
 <p class="mb-0">Grundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können den Haken jederzeit wieder entfernen.</p></div>
-<div class="col-lg-4"><h3 class="h6">Löschen und Zählen</h3>
+<div class="col-lg-4"><h3 class="h6 dp-sub">Löschen und Zählen</h3>
 <p>Die Chat-Nummer kennt nur Ihr Browser-Tab. Ohne sie können wir Ihre Fragen nicht Ihnen zuordnen und deshalb nicht einzeln löschen; spätestens nach 30 Tagen sind sie weg. Den Verlauf in Ihrem Tab löschen Sie im Chat unter „Datenschutz &amp; Speichern“.</p>
 <p>Ohne Inhalt zählen wir pro Tag, wie viele Fragen gestellt und wie viel KI-Verbrauch anfällt (Kosten, 30 Tage).</p>
 <p class="mb-0">Fragen Sie angemeldet nach Ihrem Kundenstatus, liest Ihr Browser Ihren eigenen Stand direkt aus der Datenbank. Das geht weder an die KI noch in den gespeicherten Verlauf.</p></div>
