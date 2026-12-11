@@ -456,7 +456,8 @@ def static_body(f):
 <h2 class="h5" id="dp-konto"><i class="bi bi-bag-check" aria-hidden="true"></i> Konto und Bestellung</h2>
 <p>Wir speichern Name, E-Mail-Adresse, Anschrift, Artikel und Beträge in unserer Datenbank bei Supabase (EU, Frankfurt). Das brauchen wir für Vertrag und Lieferung (Art. 6 Abs. 1 lit. b DSGVO).</p>
 <p>Bestelldaten bewahren wir zehn Jahre auf, weil Steuer- und Handelsrecht das verlangt (Art. 6 Abs. 1 lit. c DSGVO). Das gilt auch für Bestellungen ohne Konto.</p>
-<p class="mb-0">Ein Konto bleibt, bis Sie die Löschung verlangen. Beim Anmelden kann unser Anmeldedienst (Supabase) technische Angaben wie Zeitpunkt und IP-Adresse protokollieren.</p>
+<p>Ein Konto bleibt, bis Sie die Löschung verlangen. Beim Anmelden kann unser Anmeldedienst (Supabase) technische Angaben wie Zeitpunkt und IP-Adresse protokollieren.</p>
+<p class="mb-0">Änderungen unseres Teams (zum Beispiel der Bestellstatus) halten wir in einem internen Protokoll fest: wer, wann, was. Eine IP-Adresse steht dort nicht.</p>
 </section></div>
 
 <div class="col-md-6"><section class="buy-box h-100" aria-labelledby="zahlung">
