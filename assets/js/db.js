@@ -168,7 +168,6 @@
     var st = $('.stars', pdp);
     if (st) { st.parentNode.replaceChild(starsNode(d.rating), st); var cnt = $('[data-pdp-badges] ~ h1 + p > span:last-child', pdp); if (cnt) { cnt.textContent = d.ratingCount + ' Bewertungen'; } }
     var cat = (window.AI_CATS || {})[d.cat];
-    var crumb = $('.breadcrumb-item a[href^="shop.html"]'); if (crumb && cat) { crumb.href = 'shop.html?kat=' + d.cat; crumb.textContent = cat; }
     var ing = $('#p-ingredients p'); if (ing) { ing.textContent = ''; var b = document.createElement('strong'); b.textContent = 'Zutaten:'; ing.appendChild(b); ing.appendChild(document.createTextNode(' [Zutatenliste noch nicht hinterlegt]')); }
     var nut = $('#p-nutrition'); if (nut) { nut.closest('.accordion-item').hidden = true; }
     var org = $('#p-origin .accordion-body');
@@ -183,7 +182,7 @@
     }
   }
 
-  /* ---------- Kategorien aus der Datenbank (Filterliste im Shop, Suche, Brotkrumen) ----------
+  /* ---------- Kategorien aus der Datenbank (Filterliste im Shop, Suche) ----------
      Das HTML (aus build.py) ist der Rückfall. Antwortet die Datenbank mit Kategorien, ersetzen sie
      die feste Liste: neue Kategorien erscheinen, umbenannte tragen den neuen Namen, gelöschte
      verschwinden. window.AI_CATS wird an Ort und Stelle geändert, weil alma.js dasselbe Objekt hält. */
@@ -290,7 +289,7 @@
       } else {
         setText(pdp, '[data-pdp-name]', d.name); setText(pdp, '[data-pdp-brand]', d.brand);
         setText(pdp, '[data-pdp-price]', eur(d.price)); setText(document, '[data-pdp-price-sticky]', eur(d.price));
-        setText(pdp, '[data-pdp-base]', d.base); setText(document, '[data-pdp-crumb]', d.name);
+        setText(pdp, '[data-pdp-base]', d.base);
         if (d.desc) { setText(pdp, '[data-pdp-desc]', d.desc); }
         if (d.allergens) { setText(pdp, '[data-pdp-allergens]', d.allergens); }
         if (d.weight) { setText(pdp, '[data-pdp-weight]', d.weight.replace('.', ',')); }

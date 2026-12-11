@@ -336,7 +336,6 @@ img { max-width: 100%; height: auto; }
 .filter-count { font-size: .8125rem; color: var(--c-gray); margin-left: auto; }
 .filter-option { display: flex; align-items: center; gap: .75rem; min-height: 44px; }
 .filter-option label { flex: 1; cursor: pointer; color: var(--c-ink); }
-.breadcrumb { --bs-breadcrumb-divider-color: var(--c-gray); --bs-breadcrumb-item-active-color: var(--c-gray); font-size: .9375rem; }
 .page-link { color: var(--c-vinho); min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .page-item.active .page-link { background: var(--c-vinho); border-color: var(--c-vinho); color: var(--c-white); }
 
@@ -351,8 +350,8 @@ img { max-width: 100%; height: auto; }
 .thumb-placeholder { aspect-ratio: 3 / 4; background: #dbeafe; border-color: #bfdbfe; }  /* Platzhalter für weitere Bilder, nicht klickbar */
 .buy-box { border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1.25rem; background: var(--c-white); }
 .buy-box-grey { background: var(--surface); }
-/* Konto: Abstand oben wie früher mit Brotkrumen (1rem + 24px Zeile + 1rem Abstand = 3,5rem) */
-.acc-top { padding-top: 3.5rem; }
+/* Seiten: Abstand oben (früher durch die Brotkrumen-Zeile entstanden) */
+.page-top { padding-top: 3.5rem; }
 /* Konto: alle Überschriften unter der Begrüßung gleich groß (Meine Daten, Passwort, Verwaltung, Analysen, Bestellungen, Lieblinge, A/B-Test) */
 .acc-h { font-size: 1.5rem; }
 /* Konto: Kopfzeile – Begrüßung, E-Mail, „Admin seit …“ in einer Zeile, Abmelden rechts */
