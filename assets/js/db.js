@@ -195,7 +195,8 @@
     var first = $('[data-filter-form] input[name="kat"]');
     var menu = first && first.closest('.filter-menu'); if (!menu) { return; }
     var checked = {}; $$('input[name="kat"]:checked', menu).forEach(function (c) { checked[c.value] = true; });
-    var fromUrl = new URLSearchParams(location.search).get('kat'); if (fromUrl) { checked[fromUrl] = true; }
+    var fromUrl = (new URLSearchParams(location.search).get('kat') || '').split(',').filter(Boolean);   // mehrere mit Komma möglich
+    fromUrl.forEach(function (k) { checked[k] = true; });
     menu.textContent = '';
     rows.forEach(function (r) {
       var box = document.createElement('div'), inp = document.createElement('input'), lab = document.createElement('label');
@@ -205,7 +206,8 @@
       lab.htmlFor = inp.id; lab.textContent = r.name;   // Text aus der Datenbank nur per textContent
       box.appendChild(inp); box.appendChild(lab); menu.appendChild(box);
     });
-    var title = $('[data-shop-title]'); if (title && fromUrl && CATS[fromUrl]) { title.textContent = CATS[fromUrl]; }
+    var names = fromUrl.filter(function (k) { return CATS[k]; }).map(function (k) { return CATS[k]; });
+    var title = $('[data-shop-title]'); if (title && names.length) { title.textContent = names.join(' & '); }
   }
 
   /* ---------- Regionen aus der Datenbank (Filterliste im Shop) ----------

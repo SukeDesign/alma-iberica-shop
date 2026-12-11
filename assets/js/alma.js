@@ -510,8 +510,12 @@
     var up = new URLSearchParams(location.search);
     ['kat', 'region'].forEach(function (k) {
       var v = up.get(k); if (!v) { return; }
-      var c = $('input[name=' + k + '][value="' + v + '"]', form);
-      if (c) { c.checked = true; $('[data-shop-title]').textContent = CATS[v] || c.nextElementSibling.textContent; }
+      var names = [];   // im Link sind mehrere Werte mit Komma möglich, z. B. kat=wein,spirituosen
+      v.split(',').forEach(function (one) {
+        var c = $('input[name=' + k + '][value="' + one + '"]', form);
+        if (c) { c.checked = true; names.push(CATS[one] || c.nextElementSibling.textContent); }
+      });
+      if (names.length) { $('[data-shop-title]').textContent = names.join(' & '); }
     });
     if (up.get('kuehl')) { $('#v-cool').checked = true; }
     apply(true);
