@@ -346,7 +346,7 @@ def static_body(f):
      "terms.html": "[PLATZHALTER – AGB hier einfügen: Vertragspartner, Vertragsschluss, Preise & Zahlung, Lieferung, Eigentumsvorbehalt, Gewährleistung, Streitbeilegung (OS/VSBG). Vom Anwalt oder Rechtstexter-Dienst erstellen lassen.]",
      "privacy.html": "[PLATZHALTER – Datenschutzerklärung (DSGVO/TDDDG): Verantwortlicher, Zwecke & Rechtsgrundlagen, Cookies, Zahlungsdienstleister, Hosting, CDN, Betroffenenrechte.]",
      "withdrawal.html": "[PLATZHALTER – Widerrufsbelehrung inkl. Muster-Widerrufsformular vom Rechtstexter (Stand § 356a BGB, muss auf die Widerrufsfunktion unten hinweisen). Hinweis: Das Widerrufsrecht gilt nicht für schnell verderbliche Ware (§ 312g Abs. 2 BGB); welche Produkte das sind, klärt die Rechtsberatung, keine pauschale Klausel.]",
-     "imprint.html": "[PLATZHALTER – Impressum nach § 5 DDG: Firmenname, Rechtsform, Anschrift, Vertretungsberechtigte, Kontakt, Handelsregister, USt-IdNr., ggf. Lebensmittelkontrolle.]",
+     "imprint.html": "<strong>Demo-Hinweis:</strong> Alma Ibérica ist ein Prototyp mit erfundenen Daten, kein echtes Unternehmen. Anschrift, Telefon und E-Mail sind Testdaten. Angaben in [eckigen Klammern] sind noch zu ergänzen, bevor ein echter Shop startet (Stand 11.12.2026, keine Rechtsberatung). Bitte vom Rechtstexter prüfen lassen.",
      "shipping.html": "[PLATZHALTER – Versandzonen & Preise: Deutschland / EU / Drittland. Kühlversand per [DHL Kühlversand / Paketdienst]. Click & Collect in Essen.]",
      "contact.html": "[PLATZHALTER – Anfahrt (Karte/ÖPNV/Parken) ergänzen.]",
      "accessibility.html": "[PLATZHALTER – Erklärung zur Barrierefreiheit nach BFSG: Stand der Vereinbarkeit (WCAG 2.2 AA), bekannte Einschränkungen, Feedback-Kontakt, Schlichtungsstelle.]",
@@ -406,7 +406,38 @@ def static_body(f):
 </form>
 </section>'''
     elif f == "imprint.html":
+        # Pflichtangaben nach § 5 DDG (Digitale-Dienste-Gesetz). Anschrift/Telefon/E-Mail kommen aus BRAND (erfundene Demo-Daten),
+        # alles andere sind Platzhalter in [ ]. Nicht zutreffende Zeilen im Echtbetrieb löschen. Anker #ai-images wird von credits.html verlinkt.
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
+<h2 class="h4 mt-4" id="anbieter">Angaben nach § 5 DDG</h2>
+<p>{BRAND["brand"]} ist der Name dieses Online-Shops. Anbieter ist:</p>
+<p><strong>[Firmenname und Rechtsform, z. B. Alma Ibérica GmbH]</strong><br>{BRAND["street"]}<br>{BRAND["zip"]} {BRAND["city"]}<br>{BRAND["country"]}</p>
+<p><strong>Vertreten durch:</strong> [Name der vertretungsberechtigten Person, z. B. Geschäftsführung] <span class="text-muted">(bei Einzelunternehmen: Inhaberin oder Inhaber mit vollem Namen)</span></p>
+
+<h2 class="h4 mt-4" id="kontakt">Kontakt</h2>
+<p>Wir sind schnell und direkt erreichbar:</p>
+<ul class="list-unstyled">
+<li>E-Mail: <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a></li>
+<li>Telefon: <a href="tel:{BRAND["phone_raw"]}">{BRAND["phone"]}</a> ({BRAND["hours"]})</li>
+<li>Kontaktformular: <a href="contact.html#kontaktformular">Nachricht schreiben</a></li>
+</ul>
+
+<h2 class="h4 mt-4" id="register">Registereintrag und Steuernummer</h2>
+<ul class="list-unstyled">
+<li><strong>Handelsregister:</strong> [Amtsgericht, z. B. Amtsgericht Essen], [HRB-Nummer] <span class="text-muted">(entfällt, wenn nicht im Handelsregister eingetragen)</span></li>
+<li><strong>Umsatzsteuer-Identifikationsnummer nach § 27a UStG:</strong> [DE + 9 Ziffern] <span class="text-muted">(falls vorhanden; sonst ggf. Wirtschafts-Identifikationsnummer)</span></li>
+<li><strong>Stammkapital:</strong> [Betrag in €, nur bei Gesellschaften mit Pflichtangabe, ggf. Hinweis auf nicht eingezahlte Einlagen]</li>
+</ul>
+
+<h2 class="h4 mt-4" id="aufsicht">Aufsicht und Berufsrecht</h2>
+<p>[Nur ausfüllen, wenn zutreffend. Zuständige Aufsichtsbehörde, wenn die Tätigkeit einer behördlichen Zulassung bedarf, z. B. das Veterinär- und Lebensmittelüberwachungsamt [Ort] für den Handel mit Lebensmitteln. Bei reglementierten Berufen: Kammer, gesetzliche Berufsbezeichnung, Staat der Verleihung und die berufsrechtlichen Regelungen mit Fundstelle. Andernfalls diesen Abschnitt löschen.]</p>
+
+<h2 class="h4 mt-4" id="inhalt">Verantwortlich für Inhalte nach § 18 Abs. 2 MStV</h2>
+<p>[Vor- und Nachname, Anschrift (wie oben oder abweichend)] <span class="text-muted">(nur nötig, wenn die Seite journalistisch-redaktionelle Inhalte wie einen Blog enthält)</span></p>
+
+<h2 class="h4 mt-4" id="streitbeilegung">Verbraucherstreitbeilegung</h2>
+<p>[Wir sind bereit / Wir sind nicht bereit / Wir sind verpflichtet] (Nichtzutreffendes streichen), an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen (§ 36 VSBG). [Falls zutreffend: Zuständige Stelle mit Name, Anschrift und Webseite.]</p>
+
 <h2 class="h4 mt-4" id="ai-images">KI-generierte Bilder</h2>
 <p>Ein Teil der Bilder auf dieser Website (Produkt-, Teaser- und Hintergrundbilder sowie die Zeichnung des Chat-Maskottchens Galo) wurde mit Hilfe von künstlicher Intelligenz (KI) erzeugt. Diese Bilder zeigen keine echten Aufnahmen und können vom tatsächlichen Produkt abweichen. Maßgeblich sind die Produktangaben im Text und die Angaben auf der Verpackung.</p>'''
     elif f == "privacy.html":
