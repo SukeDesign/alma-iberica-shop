@@ -49,6 +49,8 @@ Aus Kundensicht sind das die Stellen, an denen der Shop etwas verspricht, was er
 
 ---
 
+**Stand 11.12.2026, zweite Runde: Widerrufsfunktion gebaut** (Abschnitt 4.3, Punkte 2 bis 6): Seite `withdrawal.html` mit zwei Schritten, Fußknopf „Vertrag widerrufen“, Edge Function `withdraw`, Tabelle `withdrawals`, Datenschutz-Abschnitt `#widerruf`. **Noch zu tun von dir:** `schema.sql` im SQL Editor ausführen, Funktion `withdraw` hochladen (Verify JWT aus), für die E-Mail an Kundinnen und Kunden eine eigene Domain bei Resend bestätigen. **Weiter offen:** Text der Widerrufsbelehrung (Platzhalter, Rechtstexter), Ausnahmen für verderbliche Ware (Anwalt), Löschfrist der Widerrufe (Steuerberatung), Reiter in der Verwaltung.
+
 ## 3. Abgleich: Liste ↔ Code (Lücken je Thema)
 
 Symbole: ✔ vorhanden | ⚠ falsch oder unvollständig | ✖ fehlt.

@@ -483,6 +483,27 @@ drop trigger if exists contact_messages_guard on public.contact_messages;
 create trigger contact_messages_guard before insert on public.contact_messages
   for each row execute function public.contact_messages_guard();
 
+-- Widerruf (datenmodell.md 4.21, § 356a BGB): Jeder Widerruf über die Widerrufsfunktion steht hier
+-- als Beleg über den Eingang (created_at = Zeitpunkt des Eingangs). Eingetragen nur von der Edge
+-- Function "withdraw" (service_role), nie vom Browser. Keine automatische Löschung (Aufbewahrung
+-- wie die Bestellung, Frist mit der Steuerberatung klären). Keine IP, kein Widerrufsgrund.
+-- Lesen: Supabase Dashboard; kein grant und keine Regel für anon/authenticated.
+create table if not exists public.withdrawals (
+  id            bigint generated always as identity primary key,
+  created_at    timestamptz not null default now(),
+  order_id      bigint not null references public.orders (id) on delete restrict,
+  name          text not null check (char_length(name) between 1 and 100),
+  email         text not null check (char_length(email) between 3 and 200),
+  scope         text not null check (scope in ('ganz', 'teil')),
+  items_note    text check (items_note is null or char_length(items_note) between 1 and 500),
+  status        text not null default 'eingegangen' check (status in ('eingegangen', 'bearbeitet')),
+  mail_sent     boolean not null default false,
+  shop_notified boolean not null default false,
+  -- Teilwiderruf braucht die Angabe der Artikel, Gesamtwiderruf nicht
+  constraint withdrawals_scope_note check ((scope = 'teil') = (items_note is not null))
+);
+create index if not exists withdrawals_order_id on public.withdrawals (order_id);
+
 -- ---------------------------------------------------------------------
 -- 2. Hilfsfunktion: ist der angemeldete Nutzer Admin?
 --    security definer: liest profiles ohne selbst von RLS blockiert zu werden.
@@ -2299,7 +2320,7 @@ revoke all on public.categories, public.regions, public.products, public.bundle_
               public.order_items, public.discounts, public.reviews,
               public.staff_permissions, public.audit_log, public.events,
               public.chat_messages, public.chat_usage, public.chat_token_usage,
-              public.chat_knowledge, public.contact_messages
+              public.chat_knowledge, public.contact_messages, public.withdrawals
   from anon, authenticated;
 
 -- Besucher: nur Katalog lesen (welche Zeilen, regelt RLS)
@@ -2357,6 +2378,13 @@ grant insert on public.contact_messages to service_role;
 -- Anthropic schicken. Kein update, kein delete. Sonst: permission denied for table contact_messages.
 revoke select on public.contact_messages from service_role;   -- falls die erste Fassung (mit name) schon lief
 grant select (id, message) on public.contact_messages to service_role;
+-- Edge Function "withdraw" (Widerrufsfunktion, service_role): Widerruf eintragen, danach den Stand der beiden
+-- E-Mails nachtragen; id, Eingangszeit und Bestellnummer lesen (Rückgabe und Bremse: höchstens 10 Widerrufe je
+-- Bestellung). Name und E-Mail kann sie nicht zurücklesen. Die Bestellung liest sie mit dem select auf orders (oben).
+-- Sonst: permission denied for table withdrawals.
+grant insert on public.withdrawals to service_role;
+grant update (mail_sent, shop_notified) on public.withdrawals to service_role;
+grant select (id, created_at, order_id) on public.withdrawals to service_role;
 -- staff_permissions und audit_log: bewusst KEIN Schreibrecht. Rechte vergibt nur
 -- admin_set_staff, das Protokoll schreiben nur Trigger.
 
@@ -2426,6 +2454,8 @@ alter table public.chat_token_usage enable row level security;
 -- Kontaktanfragen: RLS an und BEWUSST keine Regel für anon/authenticated (nur Dashboard und service_role).
 -- Der Admin liest über admin_contact_list (Abschnitt 4i), nicht über die Tabelle.
 alter table public.contact_messages enable row level security;
+-- Widerrufe: wie Kontaktanfragen (RLS an, keine Regel für anon/authenticated; nur service_role und Dashboard).
+alter table public.withdrawals enable row level security;
 -- chat_knowledge: nur der Admin hat eine Regel (weiter unten), sonst niemand.
 alter table public.chat_knowledge enable row level security;
 

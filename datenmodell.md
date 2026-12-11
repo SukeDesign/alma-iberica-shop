@@ -46,7 +46,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Mitarbeiter | **Dritte Rolle `mitarbeiter`** mit einzeln vergebenen Rechten. Die Person registriert sich normal, der Admin macht das Konto in der Verwaltung zum Mitarbeiter (kein geheimer Schlüssel nötig). Admins werden nur im SQL Editor ernannt | `profiles.role`, Tabelle `staff_permissions` (4.13), Funktion `admin_set_staff` |
 | Wer hat was geändert? | **Änderungsprotokoll** für alle Änderungen von Admins und Mitarbeitern; nur der Admin liest es | Tabelle `audit_log` (4.14) |
 
-## 3. Überblick: neunzehn Tabellen
+## 3. Überblick: zwanzig Tabellen
 
 | Tabelle | Zweck |
 |---|---|
@@ -69,6 +69,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | `chat_token_usage` | Tokens, Ablehnungen und Fehler des Chatbots je Tag und Modell (für die Kosten, ohne Inhalt, 30 Tage) |
 | `chat_knowledge` | Wissensbausteine des Chatbots Galo (vom Admin gepflegt) |
 | `contact_messages` | Anfragen aus dem Kontaktformular (Name, E-Mail, Nachricht; zusätzlich zur E-Mail, 90 Tage) |
+| `withdrawals` | Widerrufe über die Widerrufsfunktion (§ 356a BGB): Bestellung, Umfang, Eingangszeitpunkt (Beleg, Frist offen) |
 
 Namen: klein, ohne Umlaute, Wörter mit Unterstrich. Geld immer in **Cent** (ganze Zahl), Zeit immer als **timestamptz**, Postleitzahl als **Text**.
 
@@ -544,11 +545,37 @@ Jede Nachricht aus dem Kontaktformular (`contact.html`) geht wie bisher als E-Ma
 
 **Antwortentwurf (Tag 54, Bonus 2):** Im Reiter „Anfragen“ erzeugt der Knopf „Antwort vorschlagen“ mit der Edge Function `draft_reply` einen Entwurf (Plan: `implementierungsplan-chatbot.md` Abschnitt 14). Die Funktion liest mit `service_role` **nur** die Spalten `id` und `message` (Spaltenrecht `select`); Name und E-Mail-Adresse kann sie nicht lesen. Der Entwurf wird nicht gespeichert und nichts wird gesendet; die Token zählen in `chat_token_usage` mit.
 
+### 4.21 `withdrawals` (Widerrufe über die Widerrufsfunktion)
+
+Seit 19.06.2026 muss bei online geschlossenen Verträgen eine Funktion „Vertrag widerrufen“ bereitstehen (§ 356a BGB). Der Ablauf auf `withdrawal.html`: Angaben eingeben (Name, Bestellnummer, E-Mail der Bestellung, ganz oder nur bestimmte Artikel), dann zweiter Schritt „Widerruf bestätigen“. Die Edge Function `withdraw` prüft, ob Bestellnummer und E-Mail zusammenpassen, **speichert den Widerruf zuerst hier** (das ist der Beleg über den Eingang, auch wenn die E-Mail scheitert), und sendet danach (1) eine Eingangsbestätigung mit Datum und Uhrzeit an die E-Mail-Adresse der Bestellung und (2) eine Nachricht an den Shop. Der Browser schreibt nie direkt in die Tabelle. Die Funktion entscheidet **nicht**, ob der Widerruf berechtigt oder rechtzeitig ist (ein vor Fristablauf abgesendeter Widerruf gilt als rechtzeitig); das prüft der Shop von Hand. Ein Widerrufsgrund wird nicht abgefragt.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| `id` | bigint | Primärschlüssel, fortlaufend | `1` |
+| `created_at` | timestamptz | Standard: jetzt = Zeitpunkt des Eingangs | automatisch |
+| `order_id` | bigint | Pflicht, Fremdschlüssel → `orders.id`, `on delete restrict` | `12` |
+| `name` | text | Pflicht, 1 bis 100 Zeichen (so eingegeben) | `Max Muster` |
+| `email` | text | Pflicht, 3 bis 200 Zeichen; muss zur Bestellung passen | `max@example.test` |
+| `scope` | text | `ganz` (ganze Bestellung) oder `teil` (nur bestimmte Artikel) | `teil` |
+| `items_note` | text | Pflicht bei `teil` (1 bis 500 Zeichen), sonst leer | `2 × Alentejo Tinto` |
+| `status` | text | `eingegangen` (Standard) oder `bearbeitet` (setzt der Shop von Hand im Dashboard) | `eingegangen` |
+| `mail_sent` | boolean | `true`, wenn die Eingangsbestätigung an die Person angenommen wurde | `true` |
+| `shop_notified` | boolean | `true`, wenn die Nachricht an den Shop angenommen wurde | `true` |
+
+**Nie in dieser Tabelle:** IP-Adresse, User-Agent, Konto-ID, Widerrufsgrund. (Die IP prüft die Funktion nur kurz im Arbeitsspeicher als Bremse.)
+
+**Rechte:** `service_role` darf `insert`, `update (mail_sent, shop_notified)` und `select (id, created_at, order_id)` (nur um die Zeile zurückzugeben und zu zählen, höchstens 10 Widerrufe je Bestellung). RLS an, keine Regel für `anon` oder `authenticated`.
+
+**Aufbewahrung:** Der Widerruf gehört zur Bestellung (Nachweis). Keine automatische Löschung; die Frist legt die Steuerberatung zusammen mit der Aufbewahrung der Bestelldaten fest (offen, siehe `docs/rechtstexte-plan.md`).
+
+**Lesen:** vorerst im Supabase Dashboard (Table Editor). Ein Reiter in der Verwaltung ist nicht gebaut. Der Shop erhält zusätzlich die E-Mail.
+
 ## 5. Beziehungen
 
 - Login-Konto **1 : 1** Profil (gleiche ID)
 - Profil **1 : n** Bestellungen (optional, Gastbestellungen haben kein Profil)
 - Bestellung **1 : n** Positionen
+- Bestellung **1 : n** Widerrufe (`withdrawals`; Teilwiderrufe sind mehrere Zeilen)
 - Kategorie **1 : n** Produkte; Region **1 : n** Produkte (optional)
 - Produkt **1 : n** Bestellpositionen
 - Bestellung ↔ Produkt ist **n : m**, aufgelöst über `order_items`
@@ -812,6 +839,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 | `chat_token_usage` | nichts | nichts | – | Zahlen und Kosten über `admin_chat` und `admin_stats` |
 | `chat_knowledge` | nichts (nur die Funktion `chat` liest, mit `service_role`) | nichts | – | lesen, anlegen, ändern, löschen (Tabelle „Galo-Wissen“ im Reiter „Chat“, steht im Protokoll) |
 | `contact_messages` | nichts direkt; die Edge Function `send_contact` trägt ein (nur `insert`, `service_role`) | wie Besucher | – | lesen über `admin_contact_list` (Reiter „Anfragen“) und im Supabase Dashboard; `draft_reply` liest nur `id`, `message` |
+| `withdrawals` | nichts direkt; die Edge Function `withdraw` trägt ein (`service_role`: `insert`, `update (mail_sent, shop_notified)`, `select (id, created_at, order_id)`) | wie Besucher | – | lesen im Supabase Dashboard (kein Reiter in der Verwaltung) |
 
 `stock` ändert niemand direkt (kein Spaltenrecht), nur die Funktionen `place_order` (Verkauf), `admin_cancel_order` (Storno) und `staff_adjust_stock` (Wareneingang/Korrektur, Recht `bestand`). Neue Produkte bekommen Bestand 0 (Trigger).
 
@@ -830,6 +858,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 - **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht, wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
 - **Statistik (`events`):** nur nach Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO), ohne Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer und Eingaben; nur der Pfad der Seite; zufällige Sitzungsnummer; Löschen nach 30 Tagen; lesen nur der Admin. Details: `implementierungsplan.md`.
 - **Chatbot (`chat_messages`):** Der Text einer Frage geht zur Antwort an Anthropic (USA), deshalb weist der Chat vorher darauf hin und bittet, keine Namen, E-Mail-Adressen oder Bestellnummern zu schreiben. Gespeichert wird nur mit Haken des Besuchers, anonym (keine IP, kein Konto, keine Seite), nach einem Filter für E-Mail, Telefon, IBAN, Adressen und „ich heiße …“; der Filter ist nicht perfekt. Gespeichert werden außerdem Modell und Token-Zahlen der Antwort. Unabhängig vom Haken zählt `chat_token_usage` ohne Inhalt Anfragen und Tokens je Tag. Lesen kann die gespeicherten Fragen nur der Betreiber (Admin) im geschützten Verwaltungsbereich. Löschen nach 30 Tagen; einzelne Fragen sind nicht auf Anfrage löschbar, weil sie niemandem zuzuordnen sind. Vertrag zur Auftragsverarbeitung und Drittlandübermittlung mit Anthropic sind zu prüfen (keine Rechtsberatung). Details: `implementierungsplan-chatbot.md`.
+- **Widerruf (`withdrawals`):** Name, E-Mail-Adresse, Bestellnummer und ggf. die genannten Artikel werden als Beleg über den Eingang gespeichert (Rechtsgrundlage: Vertragsabwicklung und rechtliche Pflicht, Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB). Keine IP, kein Konto, kein Grund. Aufbewahrung wie die Bestelldaten (Frist offen). Die Datenschutzerklärung nennt das.
 - **Kontaktformular (`contact_messages`):** Name, E-Mail-Adresse und Nachricht werden zusätzlich zur E-Mail gespeichert, damit keine Anfrage verloren geht (Rechtsgrundlage: Beantwortung der Anfrage, Art. 6 Abs. 1 lit. f bzw. b DSGVO). Keine IP, kein Konto. Nur die Edge Function trägt ein, lesen kann nur der Betreiber im Dashboard. Löschen nach 90 Tagen (Annahme). Die Datenschutzerklärung nennt das.
 - **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.

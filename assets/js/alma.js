@@ -240,6 +240,90 @@
     });
   }
 
+  /* ---------- Widerruf (withdrawal.html, § 356a BGB): Schritt 1 "Vertrag widerrufen" (Angaben), Schritt 2 "Widerruf bestätigen".
+     Erst der zweite Knopf sendet an die Edge Function withdraw (speichert, bestätigt per E-Mail mit Datum und Uhrzeit).
+     Kein Widerrufsgrund, kein Login nötig (Gastbestellungen). Texte aus Eingaben nur per textContent. ---------- */
+  var wdForm = document.getElementById('withdrawForm');
+  if (wdForm) {
+    var WMSG = { name: 'Bitte geben Sie Ihren Namen ein.', order: 'Bitte geben Sie Ihre Bestellnummer ein (nur Ziffern, zum Beispiel 00012).', email: 'Bitte geben Sie die E-Mail-Adresse Ihrer Bestellung ein.', items: 'Bitte nennen Sie die Artikel, die Sie widerrufen möchten.' };
+    var WFALL = ' Sie können Ihren Widerruf auch jederzeit per E-Mail an uns senden (Adresse siehe Kontaktseite).';
+    var WERR = {
+      zu_viele: 'Sie haben in kurzer Zeit schon mehrere Widerrufe gesendet. Bitte warten Sie ein paar Minuten.' + WFALL,
+      eingabe: 'Ihre Angaben konnten nicht verarbeitet werden. Bitte prüfen Sie Name, Bestellnummer und E-Mail.',
+      nicht_gefunden: 'Zu dieser Bestellnummer und E-Mail-Adresse haben wir keine Bestellung gefunden. Bitte prüfen Sie Ihre Angaben (die E-Mail-Adresse der Bestellung).' + WFALL,
+      datenbank: 'Ihr Widerruf konnte gerade nicht gespeichert werden. Es wurde nichts gesendet.' + WFALL
+    };
+    var wStep1 = wdForm.querySelector('[data-wd-step="1"]'), wStep2 = wdForm.querySelector('[data-wd-step="2"]');
+    var wReview = document.getElementById('wd-review'), wOk = document.getElementById('wd-ok'), wFail = document.getElementById('wd-fail');
+    var wItemsWrap = document.getElementById('wd-items-wrap'), wItems = document.getElementById('wd-items');
+    var wConfirm = document.getElementById('wd-confirm'), wSending = false;
+    var wScope = function () { var r = wdForm.querySelector('input[name="scope"]:checked'); return r && r.value === 'teil' ? 'teil' : 'ganz'; };
+    var wDigits = function () { return wdForm.elements.order.value.replace(/\D/g, ''); };
+    var wShow = function (n) {
+      wStep1.hidden = n !== 1; wStep2.hidden = n !== 2;
+      var h = n === 2 ? document.getElementById('wd-review-h') : document.getElementById('wd-h');
+      if (h) { h.focus(); }
+    };
+    $$('input[name="scope"]', wdForm).forEach(function (r) { r.addEventListener('change', function () {
+      var teil = wScope() === 'teil'; wItemsWrap.hidden = !teil; wItems.required = teil;
+    }); });
+    wdForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!wStep2.hidden) { return; }
+      wOk.hidden = true; wFail.hidden = true;
+      var first = null;
+      var check = function (f, key, bad) {
+        var err = document.getElementById(f.id + '-err');
+        f.classList.toggle('is-invalid-ai', bad); f.setAttribute('aria-invalid', String(bad));
+        if (err) { err.hidden = !bad; err.textContent = bad ? WMSG[key] : ''; }
+        if (bad && !first) { first = { f: f, key: key }; }
+      };
+      var el = wdForm.elements;
+      check(el.name, 'name', !el.name.value.trim());
+      check(el.order, 'order', !/^\d{1,10}$/.test(wDigits()) || parseInt(wDigits(), 10) < 1);
+      check(el.email, 'email', !el.email.checkValidity() || !el.email.value.trim());
+      check(wItems, 'items', wScope() === 'teil' && !wItems.value.trim());
+      if (first) { first.f.focus(); announce(WMSG[first.key]); return; }
+      wReview.textContent = '';
+      var row = function (k, v) {
+        var dt = document.createElement('dt'); dt.className = 'col-sm-4'; dt.textContent = k;
+        var dd = document.createElement('dd'); dd.className = 'col-sm-8'; dd.textContent = v;
+        wReview.appendChild(dt); wReview.appendChild(dd);
+      };
+      row('Name', el.name.value.trim());
+      row('Bestellnummer', wDigits().padStart(5, '0'));
+      row('E-Mail-Adresse', el.email.value.trim());
+      row('Umfang', wScope() === 'ganz' ? 'Gesamte Bestellung' : 'Nur diese Artikel: ' + wItems.value.trim());
+      wShow(2);
+    });
+    document.getElementById('wd-back').addEventListener('click', function () { wFail.hidden = true; wShow(1); });
+    wConfirm.addEventListener('click', function () {
+      if (wSending) { return; }
+      wFail.hidden = true;
+      var C = window.AI_SUPABASE, el = wdForm.elements;
+      var fail = function (m) { wSending = false; wConfirm.classList.remove('is-loading'); wConfirm.removeAttribute('aria-busy'); wFail.textContent = m; wFail.hidden = false; wFail.focus(); };
+      if (!C || !C.url) { fail('Keine Verbindung. Bitte laden Sie die Seite neu.' + WFALL); return; }
+      wSending = true; wConfirm.classList.add('is-loading'); wConfirm.setAttribute('aria-busy', 'true');
+      fetch(C.url + '/functions/v1/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: C.key },
+        body: JSON.stringify({ name: el.name.value.trim(), email: el.email.value.trim(), order_id: parseInt(wDigits(), 10), scope: wScope(), items_note: wScope() === 'teil' ? wItems.value.trim() : '', website: el.website.value.trim() })
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; }, function () { return { ok: false, j: {} }; }); })
+        .then(function (x) {
+          if (!x.ok) { fail(WERR[x.j.error] || 'Ihr Widerruf konnte gerade nicht gesendet werden. Es wurde nichts gespeichert.' + WFALL); return; }
+          wSending = false; wConfirm.classList.remove('is-loading'); wConfirm.removeAttribute('aria-busy');
+          var when = '';
+          try { when = new Date(x.j.at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'long', timeStyle: 'medium' }) + ' Uhr'; } catch (e2) { when = ''; }
+          wOk.textContent = 'Ihr Widerruf ist bei uns eingegangen' + (when ? ' (' + when + ')' : '') + '. ' +
+            (x.j.mail_sent === false ? 'Die Bestätigung per E-Mail konnten wir gerade nicht senden. Bitte notieren Sie sich diese Angaben; wir melden uns bei Ihnen.' : 'Die Bestätigung mit Datum und Uhrzeit haben wir Ihnen per E-Mail gesendet.');
+          wdForm.reset(); wItemsWrap.hidden = true; wItems.required = false;
+          $$('.is-invalid-ai', wdForm).forEach(function (f) { f.classList.remove('is-invalid-ai'); f.removeAttribute('aria-invalid'); });
+          wStep1.hidden = false; wStep2.hidden = true;
+          wOk.hidden = false; wOk.focus();
+        }, function () { fail('Keine Verbindung. Bitte versuchen Sie es später erneut.' + WFALL); });
+    });
+  }
+
   /* ---------- Statistik: Warenkorb angesehen (Seite cart.html oder Seitenwarenkorb, nur mit Inhalt) ---------- */
   if (document.body.dataset.page === 'cart' && cart.items.length) { track({ name: 'view_cart' }); }
   if (document.body.dataset.page === 'checkout' && cart.items.length) { track({ name: 'begin_checkout' }); }
@@ -961,7 +1045,7 @@
   /* ---------- Sonstiges ---------- */
   $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });
   $$('form').forEach(function (f) {
-    var own = f.hasAttribute('data-checkout') || f.hasAttribute('data-search') || f.hasAttribute('data-filter-form');
+    var own = f.hasAttribute('data-checkout') || f.hasAttribute('data-search') || f.hasAttribute('data-filter-form') || f.id === 'withdrawForm';
     if (!own) { f.addEventListener('submit', function (e) { e.preventDefault(); toast('Prototyp: Formular wurde nicht gesendet.', 'bi-info-circle-fill'); }); }
   });
   render(); syncWish();

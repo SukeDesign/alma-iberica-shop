@@ -165,7 +165,7 @@ meta("gutschein.html", "Wertgutschein verschenken – Betrag frei wählen" + SUF
 meta("account.html", "Mein Konto – Login, Registrierung, Meine Lieblinge" + SUF, "Anmelden, registrieren oder Meine Lieblinge ansehen.", robots=NOINDEX)
 STATIC = {
  "terms.html": ("Allgemeine Geschäftsbedingungen (AGB)", "AGB"), "privacy.html": ("Datenschutzerklärung", "Datenschutz"),
- "withdrawal.html": ("Widerrufsbelehrung", "Widerruf"), "imprint.html": ("Impressum", "Impressum"),
+ "withdrawal.html": ("Widerrufsbelehrung & Vertrag widerrufen", "Widerruf"), "imprint.html": ("Impressum", "Impressum"),
  "shipping.html": ("Versand, Kühlversand & Click & Collect", "Versand"), "faq.html": ("Häufige Fragen (FAQ)", "FAQ"),
  "contact.html": ("Kontakt, Öffnungszeiten & Anfahrt", "Kontakt"), "accessibility.html": ("Erklärung zur Barrierefreiheit (BFSG)", "Barrierefreiheit"),
  "credits.html": ("Bildnachweis", "Bildnachweis"),
@@ -345,7 +345,7 @@ def static_body(f):
     notes = {
      "terms.html": "[PLATZHALTER – AGB hier einfügen: Vertragspartner, Vertragsschluss, Preise & Zahlung, Lieferung, Eigentumsvorbehalt, Gewährleistung, Streitbeilegung (OS/VSBG). Vom Anwalt oder Rechtstexter-Dienst erstellen lassen.]",
      "privacy.html": "[PLATZHALTER – Datenschutzerklärung (DSGVO/TDDDG): Verantwortlicher, Zwecke & Rechtsgrundlagen, Cookies, Zahlungsdienstleister, Hosting, CDN, Betroffenenrechte.]",
-     "withdrawal.html": "[PLATZHALTER – Widerrufsbelehrung inkl. Muster-Widerrufsformular. Hinweis: Das Widerrufsrecht erlischt bei schnell verderblicher Ware (§ 312g Abs. 2 BGB).]",
+     "withdrawal.html": "[PLATZHALTER – Widerrufsbelehrung inkl. Muster-Widerrufsformular vom Rechtstexter (Stand § 356a BGB, muss auf die Widerrufsfunktion unten hinweisen). Hinweis: Das Widerrufsrecht gilt nicht für schnell verderbliche Ware (§ 312g Abs. 2 BGB); welche Produkte das sind, klärt die Rechtsberatung, keine pauschale Klausel.]",
      "imprint.html": "[PLATZHALTER – Impressum nach § 5 DDG: Firmenname, Rechtsform, Anschrift, Vertretungsberechtigte, Kontakt, Handelsregister, USt-IdNr., ggf. Lebensmittelkontrolle.]",
      "shipping.html": "[PLATZHALTER – Versandzonen & Preise: Deutschland / EU / Drittland. Kühlversand per [DHL Kühlversand / Paketdienst]. Click & Collect in Essen.]",
      "contact.html": "[PLATZHALTER – Anfahrt (Karte/ÖPNV/Parken) ergänzen.]",
@@ -373,6 +373,38 @@ def static_body(f):
 <tr><th scope="row">Kühlversand (Aufschlag, wenn kühlpflichtige Ware im Warenkorb liegt; die ganze Bestellung reist zusammen)</th><td data-label="Lieferzeit">1–2 Werktage</td><td data-label="Kosten">+{BRAND["cool_cost"].replace(".", ",")} € je Bestellung</td></tr>
 <tr><th scope="row">[EU-Länder]</th><td data-label="Lieferzeit">[x–y Werktage]</td><td data-label="Kosten">[Preis]</td></tr></tbody></table></div>
 <h2 class="h4 mt-4" id="pickup">Click &amp; Collect</h2><p>Bestellen Sie online und holen Sie Ihre Ware in {BRAND["pickup"]} ab. Kühlware bleibt bis zur Abholung gekühlt.</p>'''
+    elif f == "withdrawal.html":
+        # Widerrufsfunktion (§ 356a BGB): zwei Schritte, Knopf "Vertrag widerrufen" -> "Widerruf bestätigen".
+        # Logik: assets/js/alma.js (Block Widerruf), Funktion: supabase/functions/withdraw, Tabelle withdrawals.
+        inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
+<section class="mt-4" id="vertrag-widerrufen" aria-labelledby="wd-h">
+<h2 class="h3" id="wd-h" tabindex="-1">Vertrag widerrufen</h2>
+<p>Sie haben online bei uns bestellt und möchten den Vertrag widerrufen? Füllen Sie die Felder aus. Einen Grund müssen Sie nicht nennen. Sie können die ganze Bestellung oder nur einzelne Artikel widerrufen. Abgeschickt wird Ihre Erklärung erst im zweiten Schritt mit „Widerruf bestätigen“.</p>
+<p class="small">Sie können den Widerruf auch per E-Mail an <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a> erklären.</p>
+<form id="withdrawForm" class="ai-wide" novalidate>
+<div data-wd-step="1">
+<p class="small" id="wd-req">Felder mit <span class="req" aria-hidden="true">*</span> sind Pflichtfelder.</p>
+<div class="mb-3"><label class="form-label" for="wd-name">Ihr Name <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="wd-name" name="name" autocomplete="name" maxlength="100" required aria-describedby="wd-name-err"><div class="field-error" id="wd-name-err" hidden></div></div>
+<div class="mb-3"><label class="form-label" for="wd-order">Bestellnummer <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="wd-order" name="order" inputmode="numeric" maxlength="12" required aria-describedby="wd-order-help wd-order-err"><div class="form-text" id="wd-order-help">Steht in Ihrer Bestellbestätigung, zum Beispiel 00012.</div><div class="field-error" id="wd-order-err" hidden></div></div>
+<div class="mb-3"><label class="form-label" for="wd-mail">E-Mail-Adresse der Bestellung <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="wd-mail" name="email" autocomplete="email" maxlength="200" required aria-describedby="wd-mail-err"><div class="field-error" id="wd-mail-err" hidden></div></div>
+<fieldset class="mb-3"><legend class="h6 text-dark">Was möchten Sie widerrufen? <span class="req" aria-hidden="true">*</span></legend>
+<div class="form-check"><input class="form-check-input" type="radio" name="scope" id="wd-scope-ganz" value="ganz" checked><label class="form-check-label" for="wd-scope-ganz">Die gesamte Bestellung</label></div>
+<div class="form-check"><input class="form-check-input" type="radio" name="scope" id="wd-scope-teil" value="teil"><label class="form-check-label" for="wd-scope-teil">Nur bestimmte Artikel</label></div>
+</fieldset>
+<div class="mb-3" id="wd-items-wrap" hidden><label class="form-label" for="wd-items">Welche Artikel? <span class="req" aria-hidden="true">*</span></label><textarea class="form-control" id="wd-items" name="items" rows="3" maxlength="500" aria-describedby="wd-items-err"></textarea><div class="field-error" id="wd-items-err" hidden></div></div>
+<div class="visually-hidden" aria-hidden="true"><label for="wd-web">Bitte leer lassen</label><input id="wd-web" name="website" tabindex="-1" autocomplete="off"></div>
+<button class="btn btn-primary" type="submit" id="wd-next">Vertrag widerrufen</button>
+</div>
+<div data-wd-step="2" hidden>
+<h3 class="h5" id="wd-review-h" tabindex="-1">Bitte prüfen und bestätigen</h3>
+<dl class="row" id="wd-review" aria-labelledby="wd-review-h"></dl>
+<button class="btn btn-outline-primary me-2" type="button" id="wd-back">Angaben ändern</button>
+<button class="btn btn-primary" type="button" id="wd-confirm">Widerruf bestätigen</button>
+</div>
+<div class="alert alert-success mt-3" id="wd-ok" role="status" tabindex="-1" hidden></div>
+<div class="alert alert-danger mt-3" id="wd-fail" role="alert" tabindex="-1" hidden></div>
+</form>
+</section>'''
     elif f == "imprint.html":
         inner = f'''<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {notes[f]}</p>
 <h2 class="h4 mt-4" id="ai-images">KI-generierte Bilder</h2>
@@ -393,6 +425,8 @@ def static_body(f):
 <p>Bei einem Konto oder einer Bestellung speichern wir Name, E-Mail-Adresse, Anschrift und die bestellten Artikel in unserer Datenbank bei Supabase (EU, Frankfurt) [PLATZHALTER – Vertrag zur Auftragsverarbeitung prüfen]. Bestelldaten (Name, E-Mail-Adresse, Anschrift, Artikel, Beträge) müssen wir nach Handels- und Steuerrecht für eine gesetzliche Frist aufbewahren (Art. 6 Abs. 1 lit. c DSGVO) und löschen sie danach [PLATZHALTER – Aufbewahrungsfrist mit der Steuerberatung festlegen]. Das gilt auch für Gastbestellungen. Ein Konto bleibt bestehen, bis Sie die Löschung verlangen [PLATZHALTER – Ablauf der Löschung und Frist festlegen].</p></section>
 <section class="mt-4"><h2 class="h4" id="kontaktformular-daten">Kontaktformular</h2>
 <p>Wenn Sie uns über das Kontaktformular schreiben, übertragen wir Name, E-Mail-Adresse und Nachricht an unsere Funktion bei Supabase (EU, Frankfurt), die daraus eine E-Mail an unser Postfach erstellt. Den E-Mail-Versand übernimmt der Dienst Resend (Resend, Inc., USA; Auftragsverarbeiter) [PLATZHALTER – Vertrag zur Auftragsverarbeitung, Standardvertragsklauseln und Serverstandort prüfen]. Zusätzlich speichern wir Name, E-Mail-Adresse und Nachricht in unserer Datenbank bei Supabase (EU, Frankfurt), damit keine Anfrage verloren geht; die Datenbank löscht sie automatisch nach 90 Tagen [PLATZHALTER – Aufbewahrungsfrist festlegen und prüfen]. Auf Wunsch löschen wir Ihre Anfrage vorher. Zur Beantwortung kann ein Mitarbeiter mit Admin-Rechten sich einen Antwortentwurf von einem KI-Dienst (Claude, Anthropic, USA) vorschlagen lassen; dabei wird nur Ihre Nachricht übertragen, nicht Ihr Name, Ihre E-Mail-Adresse, Telefonnummer, Bestellnummer und Ähnliches (steht der Name im Nachrichtentext, kann er trotz automatischer Filterung mit übertragen werden) [PLATZHALTER – Vertrag zur Auftragsverarbeitung und Übermittlung in die USA prüfen]. Der Entwurf wird nicht gespeichert, ein Mensch liest und ändert ihn, bevor er antwortet; eine automatische Antwort gibt es nicht. Auch im E-Mail-Postfach wird die Nachricht gelöscht, sobald die Anfrage erledigt ist [PLATZHALTER – Aufbewahrungsfrist festlegen]. Rechtsgrundlage ist unser berechtigtes Interesse an der Beantwortung Ihrer Anfrage (Art. 6 Abs. 1 lit. f DSGVO), bei Fragen zu einem Vertrag die Vertragsanbahnung (lit. b). Zum Schutz vor Missbrauch prüft die Funktion kurzzeitig die Absenderadresse Ihres Geräts (IP-Adresse) im Arbeitsspeicher, ohne sie zu speichern.</p></section>
+<section class="mt-4"><h2 class="h4" id="widerruf">Widerruf</h2>
+<p>Wenn Sie über die Widerrufsfunktion („Vertrag widerrufen“) einen Vertrag widerrufen, übertragen wir Ihren Namen, die Bestellnummer, die E-Mail-Adresse der Bestellung und, bei einem Teilwiderruf, die genannten Artikel an unsere Funktion bei Supabase (EU, Frankfurt) [PLATZHALTER – Vertrag zur Auftragsverarbeitung prüfen]. Sie speichert den Widerruf mit dem Zeitpunkt des Eingangs als Nachweis in unserer Datenbank. Danach senden wir über den Dienst Resend (Resend, Inc., USA; Auftragsverarbeiter) [PLATZHALTER – Vertrag zur Auftragsverarbeitung, Standardvertragsklauseln und Serverstandort prüfen] eine Eingangsbestätigung mit Datum und Uhrzeit an die E-Mail-Adresse Ihrer Bestellung und eine Nachricht an unser Postfach. Einen Grund für den Widerruf fragen wir nicht ab. Rechtsgrundlage ist die Abwicklung des Vertrags und unsere rechtliche Pflicht zur Widerrufsfunktion (Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB). Wir bewahren den Widerruf wie die Bestelldaten für die gesetzliche Frist auf [PLATZHALTER – Aufbewahrungsfrist festlegen]. Zum Schutz vor Missbrauch prüft die Funktion kurzzeitig die Absenderadresse Ihres Geräts (IP-Adresse) im Arbeitsspeicher, ohne sie zu speichern.</p></section>
 <section class="mt-4"><h2 class="h4" id="zahlung">Zahlung (Stripe)</h2>
 <p>Bezahlt wird auf der Bezahlseite von Stripe (Stripe Payments Europe, Ltd., Irland; Auftragsverarbeiter) mit Kreditkarte (Visa, Mastercard), Google Pay oder PayPal. Dorthin leiten wir Sie weiter, sobald Sie „Zahlungspflichtig bestellen“ wählen. Ihre Kartendaten oder PayPal-Zugangsdaten sehen und speichern wir nie. Stripe teilen wir Bestellsumme, Artikelnamen (bei Wertgutscheinen mit dem Namen der beschenkten Person), unsere Bestellnummer und Ihre E-Mail-Adresse mit; von Stripe erhalten wir nur Zahlstatus, Zahlart und Zeitpunkt. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO). Stripe kann Daten auch in Drittländern verarbeiten [PLATZHALTER – Datenschutzhinweise von Stripe, Vertrag zur Auftragsverarbeitung und Garantien prüfen]. Dieser Demo-Shop läuft im Testmodus: Es wird kein echtes Geld abgebucht.</p></section>
 <section class="mt-4"><h2 class="h4" id="chatbot">Chatbot Galo (KI-Assistent)</h2>
