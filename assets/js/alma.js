@@ -1069,6 +1069,18 @@
     });
   });
 
+  /* ---------- Datenschutzseite: Karten erscheinen sanft beim Scrollen (nur ohne reduzierte Bewegung) ---------- */
+  if (document.body.dataset.page === 'privacy' && !reduceMotion && 'IntersectionObserver' in window) {
+    var dpObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); dpObs.unobserve(en.target); } });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    $$('main section.buy-box').forEach(function (c, i) {
+      c.classList.add('dp-reveal');
+      c.style.setProperty('--dp-delay', (i % 2 ? 0.2 : 0) + 's');   /* rechte Karte einer Zeile etwas später */
+      dpObs.observe(c);
+    });
+  }
+
   /* ---------- Anker-Sprünge: Ziel nicht unter dem festen Header verstecken ---------- */
   function fixAnchorOffset() {
     var h = $('.site-header');
