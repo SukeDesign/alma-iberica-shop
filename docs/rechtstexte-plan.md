@@ -51,6 +51,14 @@ Aus Kundensicht sind das die Stellen, an denen der Shop etwas verspricht, was er
 
 **Stand 11.12.2026, zweite Runde: Widerrufsfunktion gebaut** (Abschnitt 4.3, Punkte 2 bis 6): Seite `withdrawal.html` mit zwei Schritten, Fußknopf „Vertrag widerrufen“, Edge Function `withdraw`, Tabelle `withdrawals`, Datenschutz-Abschnitt `#widerruf`. **Noch zu tun von dir:** `schema.sql` im SQL Editor ausführen, Funktion `withdraw` hochladen (Verify JWT aus), für die E-Mail an Kundinnen und Kunden eine eigene Domain bei Resend bestätigen. **Weiter offen:** Text der Widerrufsbelehrung (Platzhalter, Rechtstexter), Ausnahmen für verderbliche Ware (Anwalt), Löschfrist der Widerrufe (Steuerberatung), Reiter in der Verwaltung.
 
+**Stand 11.12.2026, dritte Runde: Datenschutzseite neu gebaut** (kurze Karten, fett nur Dauerhaftes, einfache Sprache, Art.-6-Angaben bleiben). Entschieden: Verantwortlicher = Demo-Daten aus `BRAND`, Bestelldaten 10 Jahre, Kontaktformular Datenbank 90 Tage und Postfach 6 Monate, Aufsicht LDI NRW. Bis auf den Versanddienstleister gibt es keinen Platzhalter mehr auf der Seite. **Dafür diese Aufgaben außerhalb der Seite:**
+1. **IP-Adresse prüfen:** Im Code schreibt nichts eine IP in eine unserer Tabellen (auch nicht in `public.audit_log`, das hat keine IP-Spalte). Du hattest eine IP in „audit_logs“ gesehen. Schau nach, wo genau: Supabase Dashboard > Table Editor > Schema `auth` (zum Beispiel `audit_log_entries`, `sessions`) und > Logs. Die Seite sagt jetzt nur, dass Hoster und Supabase IPs protokollieren können, auch beim Anmelden. Steht die IP in einer Tabelle, die wir selbst befüllen, muss der Text „Ihre IP-Adresse“ angepasst werden.
+2. **Verträge zur Auftragsverarbeitung** (Stand „teilweise“): Supabase, Stripe, Resend, Anthropic abschließen (Teil F3). Die Seite behauptet keinen Vertrag; sie nennt die Anbieter und dass für die USA Schutzmaßnahmen nötig sind. Sobald alle Verträge stehen, kann ein Satz „Mit allen Anbietern bestehen Verträge zur Auftragsverarbeitung“ dazu.
+3. **Hosting:** Der Text nennt GitHub Pages als Demo-Hoster. Für den echten Shop den Absatz „Wenn Sie die Seite aufrufen“ ersetzen.
+4. **Versanddienstleister:** der einzige Platzhalter in der Datenschutzseite.
+5. **Frist „10 Jahre“** für Bestelldaten bei der Steuerberatung bestätigen lassen (Liste: 8 Jahre Buchungsbelege, 10 Jahre Bücher).
+6. **Anbieter-Angaben entfernt:** Die frühere Aussage zu Anthropic („Löschung nach 30 Tagen, kein Training“) steht nicht mehr auf der Seite, weil sie nicht geprüft ist. Erst wieder aufnehmen, wenn du sie bei Anthropic nachgelesen hast (Teil F3).
+
 ## 3. Abgleich: Liste ↔ Code (Lücken je Thema)
 
 Symbole: ✔ vorhanden | ⚠ falsch oder unvollständig | ✖ fehlt.
