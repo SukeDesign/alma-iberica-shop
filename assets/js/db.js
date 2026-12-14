@@ -318,7 +318,7 @@
     // 3) Produktseite
     var pdp = $('[data-pdp]');
     if (pdp) {
-      var pid = new URLSearchParams(location.search).get('id') || 'bacalhau-graudo';
+      var pid = pdp.hasAttribute('data-static') ? pdp.dataset.pid : (new URLSearchParams(location.search).get('id') || 'bacalhau-graudo');   // vorab erzeugte Seite: Nummer steht im HTML
       var d = byId[pid];
       if (d && !known[pid] && !d.img) { d = null; }   // neues Produkt ohne Bild: noch nicht zeigen
       if (!d) {

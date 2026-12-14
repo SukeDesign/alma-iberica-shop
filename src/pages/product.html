@@ -1,31 +1,31 @@
 <main id="main">
   {{demo_notice}}
   <div class="container page-top pb-5">
-    <article data-pdp>
+    <article data-pdp data-pid="{{p_id}}"{{p_static}}>
       <div class="row g-4 g-lg-5">
         <div class="col-lg-7">
-          <div class="gallery-main" data-gallery-main><img src="assets/img/bacalhau.webp" alt="Bacalhau Graúdo, getrockneter Stockfisch" width="308" height="410" fetchpriority="high" decoding="async" data-pdp-img><span class="ai-badge" data-ai-badge hidden>KI-generiert</span></div>
+          <div class="gallery-main" data-gallery-main><img src="assets/img/{{p_img}}.webp" alt="{{p_name_attr}}" width="308" height="410" fetchpriority="high" decoding="async" data-pdp-img><span class="ai-badge" data-ai-badge{{p_ai_hidden}}>KI-generiert</span></div>
           <p class="small mt-2"><i class="bi bi-zoom-in" aria-hidden="true"></i> Klicken oder Enter drücken zum Vergrößern</p>
           <ul class="d-flex gap-2 list-unstyled mt-2 mb-0" aria-label="Weitere Produktbilder">
-            <li><button class="thumb" type="button" data-thumb="bacalhau" aria-current="true" aria-label="Bild 1: Packung"><img src="assets/img/bacalhau-s.webp" alt="" width="180" height="240"></button></li>
+            <li><button class="thumb" type="button" data-thumb="{{p_img}}" aria-current="true" aria-label="Bild 1: Packung"><img src="assets/img/{{p_img}}-s.webp" alt="" width="180" height="240"></button></li>
             <li class="thumb thumb-placeholder" aria-hidden="true"></li>
             <li class="thumb thumb-placeholder" aria-hidden="true"></li>
             <li class="thumb thumb-placeholder" aria-hidden="true"></li>
           </ul>
         </div>
         <div class="col-lg-5">
-          <div class="d-flex flex-wrap gap-2 mb-2" data-pdp-badges><span class="badge badge-bestseller">Bestseller</span><span class="badge badge-import">Importiert</span></div>
-          <p class="p-brand mb-1" data-pdp-brand>Casa do Mar</p>
-          <h1 class="h2" data-pdp-name lang="pt">Bacalhau Graúdo, Stockfisch getrocknet</h1>
-          {{pdp_rating}}
+          <div class="d-flex flex-wrap gap-2 mb-2" data-pdp-badges>{{p_badges}}</div>
+          <p class="p-brand mb-1" data-pdp-brand>{{p_brand}}</p>
+          <h1 class="h2" data-pdp-name lang="{{p_lang}}">{{p_name}}</h1>
+          {{p_rating}}
           <div class="buy-box">
-            <p class="pdp-price price mb-0" data-pdp-price>24,90 €</p>
-            <p class="small mb-1"><span data-pdp-base>24,90 € / kg</span> · Nettogewicht: <span data-pdp-weight>1 kg</span> · inkl. MwSt., zzgl. <a href="shipping.html">Versand</a><span class="ab-b-only"> · Standardversand frei ab {{free_ship}} €</span></p>
-            <p class="mb-3" data-pdp-stock><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> Auf Lager</span></p>
+            <p class="pdp-price price mb-0" data-pdp-price>{{p_price}}</p>
+            <p class="small mb-1"><span data-pdp-base>{{p_base}}</span> · Nettogewicht: <span data-pdp-weight>{{p_weight}}</span> · inkl. MwSt., zzgl. <a href="shipping.html">Versand</a><span class="ab-b-only"> · Standardversand frei ab {{free_ship}} €</span></p>
+            <p class="mb-3" data-pdp-stock>{{p_stock}}</p>
             <div class="d-flex flex-wrap gap-2 mb-3">
               <div class="qty"><button type="button" data-qty-minus aria-label="Menge verringern"><i class="bi bi-dash" aria-hidden="true"></i></button><input type="text" inputmode="numeric" value="1" aria-label="Menge" data-qty-input><button type="button" data-qty-plus aria-label="Menge erhöhen"><i class="bi bi-plus" aria-hidden="true"></i></button></div>
-              <button type="button" class="btn btn-primary flex-grow-1" data-add="bacalhau-graudo" data-pdp-add><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">In den Warenkorb</span></button>
-              <button type="button" class="btn btn-outline-primary btn-icon" data-wish="bacalhau-graudo" aria-pressed="false" aria-label="Zu Meine Lieblinge hinzufügen"><i class="bi bi-heart" aria-hidden="true"></i></button>
+              <button type="button" class="btn btn-primary flex-grow-1" data-add="{{p_id}}" data-pdp-add{{p_add_disabled}}><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">In den Warenkorb</span></button>
+              <button type="button" class="btn btn-outline-primary btn-icon" data-wish="{{p_id}}" aria-pressed="false" aria-label="Zu Meine Lieblinge hinzufügen"><i class="bi bi-heart" aria-hidden="true"></i></button>
             </div>
             <fieldset class="mb-3"><legend class="h6 text-dark">Lieferart</legend>
               <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked><span><strong class="text-dark d-block">Versand</strong>Lieferung in 2–4 Werktagen; mit kühlpflichtiger Ware 1–2 Werktage im Kühlversand (+4,90 € je Bestellung)</span></label>
@@ -38,11 +38,10 @@
       </div>
 
       <div class="accordion mt-5" id="pdpAcc">
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#p-desc" aria-expanded="true" aria-controls="p-desc">Beschreibung</button></h2><div id="p-desc" class="accordion-collapse collapse show"><div class="accordion-body" data-pdp-desc>Handverlesener Gadus morhua, nach traditioneller Art gesalzen und luftgetrocknet. Vor der Zubereitung 36–48 Std. wässern.</div></div></div>
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-ingredients" aria-expanded="false" aria-controls="p-ingredients">Zutaten &amp; Allergene</button></h2><div id="p-ingredients" class="accordion-collapse collapse"><div class="accordion-body"><p><strong>Zutaten:</strong> Dorsch (Gadus morhua), Meersalz.</p><p class="mb-0"><strong>Allergene:</strong> <span data-pdp-allergens>Fisch (Dorsch)</span></p></div></div></div>
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-nutrition" aria-expanded="false" aria-controls="p-nutrition">Nährwerte</button></h2><div id="p-nutrition" class="accordion-collapse collapse"><div class="accordion-body">
-          <div class="table-responsive"><table class="table table-sm table-stack mb-0"><caption>Durchschnittliche Nährwerte je 100 g (gewässert, Beispielwerte)</caption><thead><tr><th scope="col">Nährstoff</th><th scope="col">Wert</th></tr></thead><tbody><tr><th scope="row">Brennwert</th><td data-label="Wert">355 kJ / 84 kcal</td></tr><tr><th scope="row">Fett</th><td data-label="Wert">0,7 g</td></tr><tr><th scope="row">Kohlenhydrate</th><td data-label="Wert">0 g</td></tr><tr><th scope="row">Eiweiß</th><td data-label="Wert">19 g</td></tr><tr><th scope="row">Salz</th><td data-label="Wert">1,8 g</td></tr></tbody></table></div></div></div></div>
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-origin" aria-expanded="false" aria-controls="p-origin">Herkunft &amp; Produzent</button></h2><div id="p-origin" class="accordion-collapse collapse"><div class="accordion-body">Herkunft: <span data-pdp-origin>Portugal</span>. Hersteller: Casa do Mar, [Anschrift des Lebensmittelunternehmers eintragen].</div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#p-desc" aria-expanded="true" aria-controls="p-desc">Beschreibung</button></h2><div id="p-desc" class="accordion-collapse collapse show"><div class="accordion-body" data-pdp-desc>{{p_desc}}</div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-ingredients" aria-expanded="false" aria-controls="p-ingredients">Zutaten &amp; Allergene</button></h2><div id="p-ingredients" class="accordion-collapse collapse"><div class="accordion-body"><p><strong>Zutaten:</strong> {{p_ingredients}}</p><p class="mb-0"><strong>Allergene:</strong> <span data-pdp-allergens>{{p_allergens}}</span></p></div></div></div>
+        {{p_nutrition}}
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-origin" aria-expanded="false" aria-controls="p-origin">Herkunft &amp; Produzent</button></h2><div id="p-origin" class="accordion-collapse collapse"><div class="accordion-body">Herkunft: <span data-pdp-origin>{{p_origin}}</span>. Hersteller: {{p_brand}}, [Anschrift des Lebensmittelunternehmers eintragen].</div></div></div>
         <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-shipping" aria-expanded="false" aria-controls="p-shipping">Versand &amp; Lagerung</button></h2><div id="p-shipping" class="accordion-collapse collapse"><div class="accordion-body">Kühl und trocken lagern. Versand innerhalb Deutschlands, Kühlversand optional. Siehe <a href="shipping.html">Versandinformationen</a>.</div></div></div>
       </div>
     </article>
@@ -54,8 +53,8 @@
   </div>
   <!-- Sticky Kaufleiste (nur mobil) -->
   <div class="sticky-buy" role="region" aria-label="Schnellkauf">
-    <div class="container d-flex align-items-center gap-3"><div class="flex-grow-1"><div class="price fw-bold fs-5" data-pdp-price-sticky>24,90 €</div><div class="small">inkl. MwSt.</div></div>
-      <button type="button" class="btn btn-primary" data-add="bacalhau-graudo" data-pdp-add><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">In den Warenkorb</span></button></div>
+    <div class="container d-flex align-items-center gap-3"><div class="flex-grow-1"><div class="price fw-bold fs-5" data-pdp-price-sticky>{{p_price}}</div><div class="small">inkl. MwSt.</div></div>
+      <button type="button" class="btn btn-primary" data-add="{{p_id}}" data-pdp-add{{p_add_disabled}}><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">In den Warenkorb</span></button></div>
   </div>
   <template id="card-tpl">{{cards:all}}</template>
 </main>

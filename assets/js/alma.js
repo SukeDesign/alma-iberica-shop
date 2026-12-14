@@ -418,7 +418,7 @@
     $('[data-qv-title]', m).textContent = p.name; $('[data-qv-brand]', m).textContent = p.brand; $('[data-qv-price]', m).textContent = eur(p.price);
     $('[data-qv-base]', m).textContent = 'Grundpreis: ' + p.base + ' · inkl. MwSt., zzgl. Versand'; $('[data-qv-desc]', m).textContent = p.desc;
     var im = $('[data-qv-img]', m); im.src = imgSrc(p.img); im.alt = imgAlt(p.img, p.name); $('[data-qv-ai]', m).hidden = !p.ai;
-    $('[data-qty-input]', m).value = 1; $('[data-qv-link]', m).href = 'product.html?id=' + p.id;
+    $('[data-qty-input]', m).value = 1; $('[data-qv-link]', m).href = p.url || 'product.html?id=' + p.id;
     $('[data-qv-add]', m).disabled = p.stock === 0;
     bootstrap.Modal.getOrCreateInstance(m).show();
   }
@@ -475,7 +475,7 @@
         if (img) { var im = document.createElement('img'); im.src = imgSrc(img, true); im.alt = ''; im.width = 36; im.height = 48; a.appendChild(im); }
         a.appendChild(el('span', '', label)); box.appendChild(a);
       }
-      if (prods.length) { box.appendChild(el('h2', '', 'Produkte')); prods.forEach(function (p) { opt('product.html?id=' + p.id, p.name, p.img); }); }
+      if (prods.length) { box.appendChild(el('h2', '', 'Produkte')); prods.forEach(function (p) { opt(p.url || 'product.html?id=' + p.id, p.name, p.img); }); }
       if (cats.length) { box.appendChild(el('h2', '', 'Kategorien')); cats.forEach(function (k) { opt('shop.html?kat=' + k, CATS[k]); }); }
       if (!prods.length && !cats.length) { box.appendChild(el('h2', '', 'Keine Vorschläge')); opt('search.html?q=' + encodeURIComponent(q), 'Alle Ergebnisse für „' + input.value.trim() + '“ anzeigen'); }
       box.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
@@ -618,9 +618,16 @@
 
   /* ---------- Produktseite: Galerie, ?id=, Lieferdatum, Zuletzt angesehen ---------- */
   var pdp = $('[data-pdp]');
+  // Jedes Produkt hat eine eigene, vorab erzeugte Seite (produkt-….html, data-static). Alte Adressen product.html?id=… werden dorthin umgeleitet;
+  // product.html selbst bleibt nur für Produkte, die ausschließlich in der Datenbank stehen.
+  if (pdp && !pdp.hasAttribute('data-static')) {
+    var oldId = new URLSearchParams(location.search).get('id') || 'bacalhau-graudo', oldP = byId(oldId);
+    if (oldP && oldP.url) { location.replace(oldP.url); pdp = null; }
+  }
   if (pdp) {
-    var pid = new URLSearchParams(location.search).get('id') || 'bacalhau-graudo'; var pp = byId(pid) || byId('bacalhau-graudo');
-    if (pp.id !== 'bacalhau-graudo') {  // Demo: Kernfelder austauschen. Im echten Shop rendert der Server die Seite.
+    var isStatic = pdp.hasAttribute('data-static');
+    var pid = isStatic ? pdp.dataset.pid : (new URLSearchParams(location.search).get('id') || 'bacalhau-graudo'); var pp = byId(pid) || byId('bacalhau-graudo');
+    if (!isStatic && pp.id !== 'bacalhau-graudo') {  // Produkt nur in der Datenbank: Kernfelder austauschen (vorab erzeugte Seiten haben sie schon im HTML)
       var set = function (sel, v) { var x = $(sel); if (x) { x.textContent = v; } };
       set('[data-pdp-name]', pp.name); set('[data-pdp-brand]', pp.brand); set('[data-pdp-price]', eur(pp.price)); set('[data-pdp-price-sticky]', eur(pp.price));
       set('[data-pdp-base]', pp.base); set('[data-pdp-desc]', pp.desc); document.title = pp.name + ' | Alma Ibérica Online Shop';

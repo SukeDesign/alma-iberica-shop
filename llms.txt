@@ -12,6 +12,26 @@
 - Zahlung: Kreditkarte (Visa, Mastercard), Google Pay, PayPal über Stripe (Testmodus)
 - Sprache: Deutsch
 
+## Produkte
+- [Bacalhau Graúdo, Stockfisch getrocknet](https://sukedesign.github.io/alma-iberica-shop/produkt-bacalhau-graudo.html): 24,90 € (24,90 € / kg), Casa do Mar, Portugal
+- [Azeite Virgem Extra, Alentejo 0,5 l](https://sukedesign.github.io/alma-iberica-shop/produkt-azeite-alentejo.html): 11,90 € (23,80 € / l), Herdade Aurora, Portugal
+- [Pastéis de Nata, tiefgekühlt, 6 Stück](https://sukedesign.github.io/alma-iberica-shop/produkt-pasteis-de-nata.html): 6,90 € (19,17 € / kg), Doçaria Lusa, Portugal
+- [Alentejo DOC Tinto 2021, 0,75 l](https://sukedesign.github.io/alma-iberica-shop/produkt-alentejo-tinto.html): 12,90 € (17,20 € / l), Herdade Aurora, Portugal
+- [Rioja Reserva 2018, 0,75 l](https://sukedesign.github.io/alma-iberica-shop/produkt-rioja-reserva.html): 16,50 € (22,00 € / l), Bodega Vega Alta, Spanien
+- [Vinho do Porto Tawny 10 Anos, 0,75 l](https://sukedesign.github.io/alma-iberica-shop/produkt-porto-tawny-10.html): 21,90 € (29,20 € / l), Quinta da Serra, Portugal
+- [Jamón Ibérico de Bellota, handgeschnitten, 100 g](https://sukedesign.github.io/alma-iberica-shop/produkt-jamon-iberico-bellota.html): 12,90 € (129,00 € / kg), Dehesa Real, Spanien
+- [Queso Manchego Curado D.O.P., 250 g](https://sukedesign.github.io/alma-iberica-shop/produkt-manchego-curado.html): 8,90 € (35,60 € / kg), Finca Llanura, Spanien
+- [Chouriço de Carne, geräuchert, 250 g](https://sukedesign.github.io/alma-iberica-shop/produkt-chourico-carne.html): 5,90 € (23,60 € / kg), Casa do Monte, Portugal
+- [Sardinhas em Azeite, 120 g](https://sukedesign.github.io/alma-iberica-shop/produkt-sardinhas-azeite.html): 3,90 € (32,50 € / kg), Conservas Atlântico, Portugal
+- [Café Torrado em Grão, 500 g](https://sukedesign.github.io/alma-iberica-shop/produkt-cafe-torrado.html): 9,90 € (19,80 € / kg), Torra Lusa, Portugal
+- [Ginja Likör mit Sauerkirschen, 0,7 l](https://sukedesign.github.io/alma-iberica-shop/produkt-ginja-licor.html): 13,90 € (19,86 € / l), Casa Óbidos, Portugal
+- [Moscatel de Setúbal, Süßwein, 0,75 l](https://sukedesign.github.io/alma-iberica-shop/produkt-moscatel-setubal.html): 14,90 € (19,87 € / l), Adega da Arrábida, Portugal
+- [Vinho Verde DOC Branco, 0,75 l](https://sukedesign.github.io/alma-iberica-shop/produkt-vinho-verde-doc.html): 8,90 € (11,87 € / l), Quinta do Lima, Portugal
+- [Queijo de Cabra, Ziegenkäse, 250 g](https://sukedesign.github.io/alma-iberica-shop/produkt-queijo-de-cabra.html): 7,50 € (30,00 € / kg), Serra Verde, Portugal
+- [Queijo da Ilha, Schnittkäse, 300 g](https://sukedesign.github.io/alma-iberica-shop/produkt-queijo-da-ilha.html): 9,90 € (33,00 € / kg), Ilha Azul, Portugal (Azoren)
+- [Farinheira, portugiesische Mehlwurst, 200 g](https://sukedesign.github.io/alma-iberica-shop/produkt-farinheira.html): 4,90 € (24,50 € / kg), Casa do Monte, Portugal
+- [Mel de Portugal, Blütenhonig, 500 g](https://sukedesign.github.io/alma-iberica-shop/produkt-mel-de-portugal.html): 8,90 € (17,80 € / kg), Apiário Serra, Portugal
+
 ## Wichtige Seiten
 - [Startseite](https://sukedesign.github.io/alma-iberica-shop/): Überblick und Bestseller
 - [Alle Produkte](https://sukedesign.github.io/alma-iberica-shop/shop.html): Sortiment mit Filtern

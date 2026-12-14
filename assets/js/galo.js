@@ -1,5 +1,5 @@
 /* =========================================================================
-   Chatbot Galo – Widget (nur index.html, shop.html und product.html, siehe build.py GALO_PAGES)
+   Chatbot Galo – Widget (nur index.html, shop.html und die Produktseiten, siehe build.py GALO_PAGES)
    Plan: implementierungsplan-chatbot.md · Funktion: supabase/functions/chat · Daten: datenmodell.md 4.16/4.17
 
    Regeln:
@@ -116,7 +116,8 @@
     if (!name) { return null; }
     // Der Wertgutschein hat einen frei wählbaren Betrag: keinen Festpreis nennen
     var label = it.id.indexOf('wertgutschein') === 0 ? 'Betrag frei wählbar' : price.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
-    return { id: it.id, name: String(name), label: label };
+    // Adresse nur aus dem eigenen Produktverzeichnis (products.js), nie aus der Antwort; sonst Rückfall auf die Lade-Seite
+    return { id: it.id, name: String(name), label: label, url: local && typeof local.url === 'string' && /^produkt-[a-z0-9-]+\.html$/.test(local.url) ? local.url : 'product.html?id=' + encodeURIComponent(it.id) };
   }
 
   /* ---------- Nachrichten (nur textContent) ---------- */
@@ -154,7 +155,8 @@
   /* Auf der Produktseite ist das gezeigte Produkt schon da: keinen Link darauf (gleiche Regel wie alma.js: ?id=, sonst Bacalhau) */
   function currentPid() {
     if (document.body.getAttribute('data-page') !== 'product') { return ''; }
-    var pid = new URLSearchParams(location.search).get('id') || 'bacalhau-graudo', list = window.AI_PRODUCTS, i;
+    var pdpEl = document.querySelector('[data-pdp]');
+    var pid = pdpEl && pdpEl.hasAttribute('data-static') ? pdpEl.getAttribute('data-pid') : (new URLSearchParams(location.search).get('id') || 'bacalhau-graudo'), list = window.AI_PRODUCTS, i;
     if (Array.isArray(list)) {
       for (i = 0; i < list.length; i++) { if (list[i].id === pid) { return pid; } }
       return 'bacalhau-graudo';
@@ -172,7 +174,7 @@
     ul.setAttribute('lang', 'de');
     infos.forEach(function (p) {
       var li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span'), pr = document.createElement('span');
-      a.href = 'product.html?id=' + encodeURIComponent(p.id);
+      a.href = p.url;
       n.textContent = p.name;
       pr.className = 'galo-price'; pr.textContent = p.label;
       a.appendChild(n); a.appendChild(pr); li.appendChild(a); ul.appendChild(li);

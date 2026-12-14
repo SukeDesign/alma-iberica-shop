@@ -6,7 +6,7 @@ Aufruf:  python3 build.py
 Rebranding: BRAND-Block unten ändern + :root in assets/css/alma.css.
 Die erzeugten HTML-Dateien liegen im Projektstamm und laufen ohne Server (Doppelklick).
 """
-import json, os, re, sys
+import html as _html, json, os, re, sys
 from urllib.parse import quote
 ROOT = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -122,18 +122,39 @@ def pdp_rating(p):
     if not SHOW_RATINGS: return ""
     return f'<p><span class="stars" role="img" aria-label="Bewertung {str(p["rating"]).replace(".", ",")} von 5 Sternen">{stars(p["rating"])}</span> <span>{p["count"]} Bewertungen</span></p>'
 
+BESTSELLER_IDS = ("bacalhau-graudo","azeite-alentejo","pasteis-de-nata","chourico-carne","alentejo-tinto","jamon-iberico-bellota","ginja-licor")
+PDP_EXTRA = {   # Angaben, die nur für einzelne Produkte belegt sind (Zutaten, Nährwerte). Alle anderen zeigen einen Platzhalter in [ ].
+ "bacalhau-graudo": dict(ingredients="Dorsch (Gadus morhua), Meersalz.", nutrition_caption="Durchschnittliche Nährwerte je 100 g (gewässert, Beispielwerte)",
+                         nutrition=[("Brennwert","355 kJ / 84 kcal"),("Fett","0,7 g"),("Kohlenhydrate","0 g"),("Eiweiß","19 g"),("Salz","1,8 g")]),
+}
+def product_file(p):
+    """Dateiname der vorab erzeugten Produktseite (Suchmaschinen und KI-Crawler brauchen eine eigene Adresse je Produkt)."""
+    return f'produkt-{p["id"]}.html'
+def weight_txt(p):
+    """Nettomenge für die Produktseite: 1 kg, 250 g, 0,75 l"""
+    a = p["amount"]
+    if p["unit"] == "l": return f"{a / 1000:g}".replace(".", ",") + " l"
+    return f"{a / 1000:g}".replace(".", ",") + " kg" if a >= 1000 else f"{a} g"
+def related_ids(p, n=4):
+    """Ähnliche Produkte: erst gleiche Kategorie, dann gleiche Region, dann Bestseller; nie das Produkt selbst."""
+    pick = []
+    for pool in ([q for q in PRODUCTS if q["cat"] == p["cat"]], [q for q in PRODUCTS if q["region"] == p["region"]], [q for q in PRODUCTS if q["id"] in BESTSELLER_IDS], PRODUCTS):
+        for q in pool:
+            if q["id"] != p["id"] and q["id"] not in pick and len(pick) < n: pick.append(q["id"])
+    return pick
+
 def card(p, hidden=False):
     badges = "".join(f'<span class="badge {BADGE[b][0]}">{BADGE[b][1]}</span>' for b in p["badges"])
     out = p["stock"] == 0
     add = ('<button type="button" class="btn p-add" disabled aria-label="Nicht verfügbar" title="Nicht verfügbar"><i class="bi bi-cart-x-fill" aria-hidden="true"></i></button>' if out else
            f'<button type="button" class="btn p-add" data-add="{p["id"]}" aria-label="In den Warenkorb: {p["name"]}" title="In den Warenkorb"><i class="bi bi-cart-fill" aria-hidden="true"></i></button>')
     return f'''<article class="p-card" data-id="{p["id"]}" data-cat="{p["cat"]}" data-region="{p["region"]}" data-price="{p["price"]}" data-stock="{p["stock"]}" data-cool="{int(p["cool"])}" data-bio="{int(p["bio"])}" data-trad="{int(p["trad"])}" data-allergens="{p["allergens"].lower()}" data-rating="{p["rating"]}" data-name="{p["name"]}" data-brand="{p["brand"]}"{" hidden" if hidden else ""}>
-  <div class="p-media"><a class="p-media-link" href="product.html?id={p["id"]}" tabindex="-1" aria-hidden="true"><img src="assets/img/{p["img"]}.webp?v=2" alt="{p["name"]}" width="307" height="409" loading="lazy" decoding="async"></a>{AI_BADGE if p["img"] in AI_IMGS else ""}<div class="p-badges">{badges}</div>
+  <div class="p-media"><a class="p-media-link" href="{product_file(p)}" tabindex="-1" aria-hidden="true"><img src="assets/img/{p["img"]}.webp?v=2" alt="{p["name"]}" width="307" height="409" loading="lazy" decoding="async"></a>{AI_BADGE if p["img"] in AI_IMGS else ""}<div class="p-badges">{badges}</div>
     <button type="button" class="p-wish" data-wish="{p["id"]}" aria-pressed="false" aria-label="{p["name"]} zu Meine Lieblinge hinzufügen"><i class="bi bi-heart" aria-hidden="true"></i></button>
     <div class="p-add-wrap">{add}</div></div>
   <div class="p-body">
     <span class="p-brand">{p["brand"]}</span>
-    <h3 class="p-title ai-clamp-2"><a href="product.html?id={p["id"]}">{p["name"]}</a></h3>
+    <h3 class="p-title ai-clamp-2"><a href="{product_file(p)}">{p["name"]}</a></h3>
     {rating_row(p)}<div class="p-priceline"><div class="p-price ai-price">{eur(p["price"])}</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standardversand </span>frei ab {BRAND["free_ship"]} €</span></div>
     <div class="p-base">{base(p)} · inkl. MwSt., zzgl. Versand</div>
     <div>{stock_html(p)}</div>
@@ -145,7 +166,7 @@ def colcard(p, hidden=False):
 
 def cards(sel):
     if sel == "all": ps = PRODUCTS
-    elif sel == "bestseller": ps = [p for p in PRODUCTS if p["id"] in ("bacalhau-graudo","azeite-alentejo","pasteis-de-nata","chourico-carne","alentejo-tinto","jamon-iberico-bellota","ginja-licor")]
+    elif sel == "bestseller": ps = [p for p in PRODUCTS if p["id"] in BESTSELLER_IDS]
     elif sel == "related": ps = [PRODUCTS[i] for i in (1, 9, 3, 8)]
     elif sel == "cross": ps = [PRODUCTS[i] for i in (1, 9, 8)]
     else: ps = [p for p in PRODUCTS if p["id"] in sel.split(",")]
@@ -160,7 +181,28 @@ SUF = " | Alma Ibérica"
 meta("index.html", "Iberische Feinkost online kaufen – aus Essen" + SUF, "Portugiesische & spanische Feinkost, Wein, Bacalhau und Olivenöl online bestellen. Kühlversand deutschlandweit, Click & Collect in Essen.",
      extra_head='<link rel="preload" as="image" href="assets/img/slider/slide-1-640.webp" imagesrcset="assets/img/slider/slide-1-320.webp 320w, assets/img/slider/slide-1-480.webp 480w, assets/img/slider/slide-1-640.webp 640w, assets/img/slider/slide-1-1280.webp 1280w" imagesizes="(min-width: 576px) 540px, 100vw" fetchpriority="high">')
 meta("shop.html", "Feinkost, Wein & Bacalhau aus Portugal & Spanien" + SUF, "Wein, Bacalhau, Olivenöl, Käse und Wurst aus Portugal & Spanien – filtern nach Region, Preis und Allergenen. Versand ab Essen, frei ab 69 €.")
-meta("product.html", "Bacalhau Graúdo, Stockfisch getrocknet, 1 kg" + SUF, "Bacalhau Graúdo (Gadus morhua) aus Portugal, traditionell gesalzen und getrocknet. 24,90 € pro kg. Versand ab Essen oder Abholung.", "has-sticky-buy")
+# product.html ist nur noch die Lade-Seite für Produkte, die ausschließlich in der Datenbank angelegt sind (?id=…), und leitet bekannte
+# Produkte auf ihre eigene Seite um. Sie gehört nicht in die Trefferliste (noindex, nicht in der Sitemap); die Suchtreffer sind die produkt-*.html.
+meta("product.html", "Produkt" + SUF, "Produktseite von Alma Ibérica.", "has-sticky-buy", robots=NOINDEX)
+PAGES["product.html"].update(pdp=PRODUCTS[0], static=False)
+
+def product_title(p):
+    w = weight_txt(p)
+    return p["name"] + ("" if w in p["name"] else ", " + w) + SUF
+def product_desc(p, limit=160):
+    """Beschreibung für die Trefferliste. Vorrang hat der erste Satz der Produktbeschreibung (das ist das Einzigartige);
+    passt er nicht in ca. 160 Zeichen, bleiben Name, Marke, Herkunft und Preis."""
+    price = eur(p["price"]) + ("" if base(p).startswith(eur(p["price"])) else f' ({base(p)})')   # Grundpreis nur, wenn er sich vom Preis unterscheidet
+    first = re.split(r"\.\s+(?=[A-ZÄÖÜ])", p["desc"])[0].rstrip(".") + "."   # Satzende nur vor Großbuchstaben (nicht bei „12 Min. bei …“)
+    ship = f' Versand ab {BRAND["city"]} oder Abholung.'
+    for text in (f'{p["name"]} aus {p["origin"]}: {first} {price}.{ship}', f'{p["name"]}: {first} {price}.{ship}', f'{p["name"]}: {first} {price}.'):
+        if len(text) <= limit: return text
+    return f'{p["name"]} von {p["brand"]} aus {p["origin"]}. {price}.{ship}'
+# Eine vorab erzeugte Seite je Produkt (Pre-Rendering): Name, Preis, Beschreibung und strukturierte Daten stehen im HTML, nicht erst per JavaScript.
+for _p in PRODUCTS:
+    _f = product_file(_p)
+    meta(_f, product_title(_p), product_desc(_p), "has-sticky-buy")
+    PAGES[_f].update(pdp=_p, static=True, tpl="product.html", page="product", og_image=f'{BRAND["base_url"]}/assets/img/{_p["img"]}.webp', og_alt=_p["name"])
 meta("cart.html", "Warenkorb" + SUF, "Ihr Warenkorb bei Alma Ibérica – Versandart wählen und sicher zur Kasse.", robots=NOINDEX)
 meta("checkout.html", "Kasse – Kontakt, Zahlung, Übersicht" + SUF, "Sicher bestellen als Gast: Kontakt & Lieferart, Zahlung per Kreditkarte, Google Pay oder PayPal (Stripe, Testmodus).", robots=NOINDEX)
 meta("search.html", "Suche" + SUF, "Suchergebnisse bei Alma Ibérica – nicht gefunden? Wir überprüfen, ob es möglich ist.", robots=NOINDEX)
@@ -213,30 +255,32 @@ def ld_business():
          "potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":b+"/search.html?q={search_term_string}"},"query-input":"required name=search_term_string"}}]}
 
 def ld_for(f):
-    pid = PRODUCTS[0]; b = BRAND["base_url"]; m = PAGES[f]
+    b = BRAND["base_url"]; m = PAGES[f]
     page = lambda t: {"@context":"https://schema.org","@type":t,"@id":abs_(f)+"#webpage","url":abs_(f),"name":m["title"],"description":m["description"],"inLanguage":"de-DE","isPartOf":{"@id":b+"/#website"},"about":{"@id":b+"/#store"}}
     out = []
     if f == "index.html": out.append(page("WebPage"))
     if f == "shop.html":
         out.append(page("CollectionPage"))
         # Alle Produkte mit eigener Adresse, Preis und Verfügbarkeit direkt im HTML (KI-Crawler führen kein JavaScript aus).
-        # Bacalhau ist die statisch erzeugte Produktseite (product.html), die übrigen laden ihre Daten per ?id= im Browser.
-        purl = lambda i, p: abs_("product.html") if i == 0 else abs_("product.html") + "?id=" + quote(p["id"])
+        purl = lambda i, p: abs_(product_file(p))
         out.append({"@context":"https://schema.org","@type":"ItemList","name":"Produkte bei Alma Ibérica","numberOfItems":len(PRODUCTS),"itemListElement":[
             {"@type":"ListItem","position":i+1,"url":purl(i,p),"item":{"@type":"Product","name":p["name"],"url":purl(i,p),"sku":p["id"],"image":f'{BRAND["base_url"]}/assets/img/{p["img"]}.webp',
              "description":p["desc"],"brand":{"@type":"Brand","name":p["brand"]},
              "offers":{"@type":"Offer","priceCurrency":"EUR","price":f'{p["price"]:.2f}',"availability":"https://schema.org/InStock" if p["stock"] > 0 else "https://schema.org/OutOfStock","url":purl(i,p)}}}
             for i,p in enumerate(PRODUCTS)]})
     if f == "contact.html": out.append(page("ContactPage"))
-    if f == "product.html":
-        ship = {"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":BRAND["ship_cost"],"currency":"EUR"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"DE"},
-                "deliveryTime":{"@type":"ShippingDeliveryTime","handlingTime":{"@type":"QuantitativeValue","minValue":0,"maxValue":1,"unitCode":"DAY"},"transitTime":{"@type":"QuantitativeValue","minValue":2,"maxValue":4,"unitCode":"DAY"}}}
+    if m.get("static"):   # vorab erzeugte Produktseite: Product-Schema des jeweiligen Produkts
+        pid = m["pdp"]
+        cool = pid["cool"]
+        rate = float(BRAND["ship_cost"]) + (float(BRAND["cool_cost"]) if cool else 0)   # Kühlware reist im Kühlversand (Aufschlag je Bestellung)
+        ship = {"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":f"{rate:.2f}","currency":"EUR"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"DE"},
+                "deliveryTime":{"@type":"ShippingDeliveryTime","handlingTime":{"@type":"QuantitativeValue","minValue":0,"maxValue":1,"unitCode":"DAY"},"transitTime":{"@type":"QuantitativeValue","minValue":1 if cool else 2,"maxValue":2 if cool else 4,"unitCode":"DAY"}}}
         ret = {"@type":"MerchantReturnPolicy","applicableCountry":"DE","returnPolicyCategory":"https://schema.org/MerchantReturnFiniteReturnWindow","merchantReturnDays":14,"returnMethod":"https://schema.org/ReturnByMail"}
-        out.append({"@context":"https://schema.org","@type":"Product","@id":abs_("product.html")+"#product","name":pid["name"],"sku":pid["id"],"image":[f"{b}/assets/img/{pid['img']}.webp"],"description":pid["desc"],
-            "brand":{"@type":"Brand","name":pid["brand"]},"category":"Fisch","countryOfOrigin":{"@type":"Country","name":pid["origin"]},
+        out.append({"@context":"https://schema.org","@type":"Product","@id":abs_(f)+"#product","name":pid["name"],"sku":pid["id"],"image":[f"{b}/assets/img/{pid['img']}.webp"],"description":pid["desc"],
+            "brand":{"@type":"Brand","name":pid["brand"]},"category":CATS[pid["cat"]],"countryOfOrigin":{"@type":"Country","name":pid["origin"].split(" (")[0]},
             **({"aggregateRating":{"@type":"AggregateRating","ratingValue":str(pid["rating"]),"reviewCount":str(pid["count"])}} if SHOW_RATINGS else {}),
             "offers":{"@type":"Offer","priceCurrency":"EUR","price":f"{pid['price']:.2f}","availability":"https://schema.org/InStock" if pid["stock"] > 0 else "https://schema.org/OutOfStock",
-                "itemCondition":"https://schema.org/NewCondition","url":abs_("product.html"),"seller":{"@id":b+"/#store"},"shippingDetails":ship,"hasMerchantReturnPolicy":ret}})
+                "itemCondition":"https://schema.org/NewCondition","url":abs_(f),"seller":{"@id":b+"/#store"},"shippingDetails":ship,"hasMerchantReturnPolicy":ret}})
     if f == "faq.html":
         out.append({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in FAQ]})
     return "".join(f'<script type="application/ld+json">{json.dumps(o, ensure_ascii=False)}</script>' for o in out)
@@ -256,22 +300,47 @@ FAQ = [
  ("Wie funktionieren Kundenstatus und Rabatt?", "Mit einem Kundenkonto steigt Ihr Status automatisch mit Ihren Bestellungen: Neukunde, ab der 2. Bestellung Standard, ab 10 Bestellungen oder 100 € Warenwert Premium, ab 100 Bestellungen oder 1.000 € Warenwert VIP. Gezählt werden bezahlte, nicht stornierte Bestellungen mit Konto; der Warenwert ist der Betrag nach Rabatt ohne Versandkosten. Gastbestellungen zählen nicht, und ein erreichter Status sinkt nicht von allein. Der Status bringt nicht automatisch einen Rabatt: Die Rabattstufe (z. B. 5, 10 oder 15 %) legt der Shop fest, sie steht in „Mein Konto“. Wenn Sie angemeldet sind, können Sie Galo im Chat fragen, was Ihnen bis zur nächsten Stufe fehlt (zum Beispiel „Was fehlt mir bis Premium?“)."),
 ]
 
-# Chatbot Galo (implementierungsplan-chatbot.md): Widget, CSS und JS nur auf diesen Seiten.
+# Chatbot Galo (implementierungsplan-chatbot.md): Widget, CSS und JS nur auf diesen Seiten (dazu alle Produktseiten produkt-*.html).
 # Neue Seite mit Chat: hier eintragen (und die Datenschutzseite, Abschnitt #chatbot, bleibt gültig).
 GALO_PAGES = {"index.html", "shop.html", "product.html"}
+
+def pdp_vars(p):
+    """Platzhalter {{p_…}} der Produktvorlage src/pages/product.html. Alles aus PRODUCTS; Zutaten und Nährwerte nur, wo sie belegt sind (PDP_EXTRA)."""
+    e = _html.escape
+    extra = PDP_EXTRA.get(p["id"], {})
+    badge_keys = list(p["badges"]) + (["bestseller"] if p["id"] in BESTSELLER_IDS else [])
+    badges = "".join(f'<span class="badge {BADGE[b][0]}">{BADGE[b][1]}</span>' for b in dict.fromkeys(badge_keys))
+    nutrition = ""
+    if extra.get("nutrition"):
+        rows = "".join(f'<tr><th scope="row">{e(k)}</th><td data-label="Wert">{e(v)}</td></tr>' for k, v in extra["nutrition"])
+        nutrition = ('<div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-nutrition" aria-expanded="false" aria-controls="p-nutrition">Nährwerte</button></h2>'
+                     '<div id="p-nutrition" class="accordion-collapse collapse"><div class="accordion-body"><div class="table-responsive"><table class="table table-sm table-stack mb-0">'
+                     f'<caption>{e(extra["nutrition_caption"])}</caption><thead><tr><th scope="col">Nährstoff</th><th scope="col">Wert</th></tr></thead><tbody>{rows}</tbody></table></div></div></div></div>')
+    return dict(
+        p_id=p["id"], p_lang="es" if p["origin"].startswith("Spanien") else "pt", p_img=p["img"], p_name=e(p["name"]), p_name_attr=e(p["name"], quote=True), p_brand=e(p["brand"]), p_badges=badges,
+        p_price=eur(p["price"]), p_base=base(p), p_weight=weight_txt(p), p_stock=stock_html(p), p_desc=e(p["desc"]),
+        p_ai_hidden="" if p["img"] in AI_IMGS else " hidden", p_add_disabled=" disabled" if p["stock"] == 0 else "",
+        p_ingredients=e(extra["ingredients"]) if extra.get("ingredients") else "[Zutatenliste noch nicht hinterlegt]",
+        p_allergens=e(p["allergens"]), p_origin=e(p["origin"]), p_nutrition=nutrition,
+        p_related=",".join(related_ids(p)), p_rating=pdp_rating(p))
 
 def render(f, body):
     m = PAGES[f]
     part = lambda n: open(P("src","partials",n+".html"), encoding="utf-8").read()
-    galo = f in GALO_PAGES
+    galo = f in GALO_PAGES or bool(m.get("static"))
     vars_ = dict(BRAND)
-    vars_.update(title=m["title"], description=m["description"], canonical=abs_(f), page=f.replace(".html",""), robots=m["robots"],
+    vars_.update(title=m["title"], description=m["description"], canonical=abs_(f), page=m.get("page", f.replace(".html","")), robots=m["robots"],
+                 og_image=m.get("og_image", BRAND["base_url"] + "/assets/img/hero.webp"),
+                 og_alt=_html.escape(m.get("og_alt", "Alma Ibérica – iberische Feinkost, Wein und Bacalhau aus Essen"), quote=True),
+                 p_static=" data-static" if m.get("static") else "",
                  body_class=(m["body_class"] + " has-galo").strip() if galo else m["body_class"],
                  extra_head=m["extra_head"] + ('<link rel="stylesheet" href="assets/css/galo.css">' if galo else ""),
                  galo_widget=part("galo") if galo else "",
                  galo_script='<script src="assets/js/galo.js" defer></script>' if galo else "",
-                 pdp_rating=pdp_rating(PRODUCTS[0]),
                  demo_notice=DEMO_NOTICE)
+    if m.get("pdp"):
+        vars_.update(pdp_vars(m["pdp"]))
+        body = body.replace("{{cards:related}}", "{{cards:" + vars_["p_related"] + "}}")
     vars_["ld_org"] = json.dumps(ld_business(), ensure_ascii=False)
     vars_["ld_page"] = ld_for(f)
     html = part("head") + part("header") + body + part("footer")
@@ -607,7 +676,7 @@ def write_seo_files():
     import subprocess
     b = BRAND["base_url"]
     pages = [f for f in PAGES if PAGES[f]["robots"] != NOINDEX]
-    prio = {"index.html": "1.0", "shop.html": "0.9", "product.html": "0.8", "gifts.html": "0.7", "gutschein.html": "0.6", "faq.html": "0.6", "contact.html": "0.6", "shipping.html": "0.6"}
+    prio = {"index.html": "1.0", "shop.html": "0.9", "gifts.html": "0.7", "gutschein.html": "0.6", "faq.html": "0.6", "contact.html": "0.6", "shipping.html": "0.6"}
     def lastmod(f):
         """Datum der letzten Änderung der Seiten-Quelle laut Git. Ohne eigene Quelldatei (Seite entsteht in build.py) oder ohne Git: keine Angabe
         (ein falsches Datum, z. B. immer 'heute', würde Google dazu bringen, lastmod zu ignorieren)."""
@@ -618,7 +687,7 @@ def write_seo_files():
         except Exception:
             return ""
         return f"<lastmod>{d}</lastmod>" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) else ""
-    urls = "".join(f"  <url><loc>{b}/{'' if f == 'index.html' else f}</loc>{lastmod(f)}<priority>{prio.get(f, '0.3')}</priority></url>\n" for f in pages)
+    urls = "".join(f"  <url><loc>{b}/{'' if f == 'index.html' else f}</loc>{lastmod(f)}<priority>{prio.get(f, '0.8' if f.startswith('produkt-') else '0.3')}</priority></url>\n" for f in pages)
     open(P("sitemap.xml"), "w", encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
     # Such- und Abruf-Bots dürfen kommen (sonst fehlt der Shop in KI-Antworten); Training (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended) ist hier ebenfalls erlaubt.
     # Wer das Training nicht will, setzt bei genau diesen Zeilen 'Disallow: /' statt 'Allow: /'.
@@ -631,6 +700,7 @@ def write_seo_files():
     robots += f"Sitemap: {b}/sitemap.xml\n"
     open(P("robots.txt"), "w", encoding="utf-8").write(robots)
     c = lambda k: BRAND[k].replace(".", ",")
+    products_md = "\n".join(f"- [{q['name']}]({b}/{product_file(q)}): {eur(q['price'])} ({base(q)}), {q['brand']}, {q['origin']}" for q in PRODUCTS)
     llms = f"""# {BRAND['brand']}
 
 > {BRAND['promise']} Online-Shop für portugiesische und spanische Feinkost mit Sitz in {BRAND['city']}, {BRAND['region_name']}.
@@ -645,6 +715,9 @@ def write_seo_files():
 - Zahlung: Kreditkarte (Visa, Mastercard), Google Pay, PayPal über Stripe (Testmodus)
 - Sprache: Deutsch
 
+## Produkte
+{products_md}
+
 ## Wichtige Seiten
 - [Startseite]({b}/): Überblick und Bestseller
 - [Alle Produkte]({b}/shop.html): Sortiment mit Filtern
@@ -658,15 +731,18 @@ def write_seo_files():
 
 if __name__ == "__main__":
     # products.js (gemeinsame Datenquelle für Suche, Quick-View, Warenkorb)
-    data = [dict(id=p["id"], name=p["name"], brand=p["brand"], cat=p["cat"], price=p["price"], base=base(p), img=p["img"], desc=p["desc"], cool=p["cool"], stock=p["stock"], ai=p["img"] in AI_IMGS) for p in PRODUCTS]
+    data = [dict(id=p["id"], name=p["name"], brand=p["brand"], cat=p["cat"], price=p["price"], base=base(p), img=p["img"], desc=p["desc"], cool=p["cool"], stock=p["stock"], ai=p["img"] in AI_IMGS, url=product_file(p)) for p in PRODUCTS]
     cfg = dict(cats=CATS, regions=REGIONS)
     open(P("assets","js","products.js"), "w", encoding="utf-8").write("/* AUTOMATISCH ERZEUGT von build.py – nicht von Hand ändern. Im echten Shop: API/JSON des Shopsystems. */\nwindow.AI_PRODUCTS = " + json.dumps(data, ensure_ascii=False) + ";\nwindow.AI_CATS = " + json.dumps(CATS, ensure_ascii=False) + ";\nwindow.AI_IMAGES = " + json.dumps(product_images(), ensure_ascii=False) + ";\n")
     n = 0
     for f in PAGES:
-        src = P("src","pages",f)
+        src = P("src","pages",PAGES[f].get("tpl", f))
         body = open(src, encoding="utf-8").read() if os.path.exists(src) else (static_body(f) if f in STATIC else None)
         if body is None: print("FEHLT:", src); continue
         render(f, body); n += 1
+    # Produktseiten, die es nicht mehr gibt (Produkt aus PRODUCTS entfernt), nicht liegen lassen
+    for old in os.listdir(ROOT):
+        if old.startswith("produkt-") and old.endswith(".html") and old not in PAGES: os.remove(P(old)); print("entfernt:", old)
     print(n, "Seiten erzeugt")
     write_seo_files()
     check_image_credits()

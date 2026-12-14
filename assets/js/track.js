@@ -102,7 +102,7 @@
         p_variant: v,
         p_session: sessionId(),
         p_name: d.name,
-        p_path: location.pathname,           // nur der Pfad, nie Abfrage (?) oder Anker (#)
+        p_path: location.pathname.replace(/\/produkt-[a-z0-9-]+\.html$/, '/product.html'),   // nur der Pfad, nie Abfrage (?) oder Anker (#); jede Produktseite zählt als product.html (Positivliste der Datenbank)
         p_product: withProduct && typeof d.product_id === 'string' ? d.product_id : null,
         p_quantity: withQty ? num(d.quantity) : null,
         p_value_cents: withMoney ? num(d.value_cents) : null,
