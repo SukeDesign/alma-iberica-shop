@@ -369,6 +369,17 @@ Eine Gastbestellung braucht kein Konto. Mit der Bezahlung (4.10b) werden unbezah
 
 Es gibt drei Stufen: 5 %, 10 % und 15 %. Der Admin weist sie einzelnen Kunden zu (`profiles.discount_id`). Der Rabatt gilt für den Warenwert (alle Produkte inklusive Sets), nicht für den Versand. Gäste bekommen keinen Rabatt. Weitere Stufen lassen sich später als neue Zeile eintragen, ohne die Struktur zu ändern.
 
+**Überlegung (14.12.2026, notiert, noch nicht entschieden und nicht gebaut): Rabatt und Kundenstatus verknüpfen.** Heute sind Status (4.7) und Rabatt bewusst getrennt: Der Status steigt automatisch, den Rabatt weist nur der Admin zu. Zwei Wege sind möglich, ein Mix ebenso:
+
+| Weg | So funktioniert es | Folge fürs Datenmodell |
+|---|---|---|
+| **A: Admin weist zu** (heutiger Stand) | Der Admin setzt `profiles.discount_id` je Kunde von Hand. | keine Änderung |
+| **B: Rabatt folgt dem Status** | Der Rabatt ergibt sich aus dem Kundenstatus, z. B. `vip` = 15 %, `premium` = 10 %, `standard` = 5 %, `neu` = 0 %. Der Status richtet sich nach dem **Gesamtumsatz** (Schwellen siehe „Automatischer Kundenstatus“ in 4.7). | Zuordnung Status → Rabattstufe, z. B. Spalte `discounts.min_status` oder kleine Zuordnungstabelle; `place_order` liest den Rabatt dann aus dem Status statt aus `discount_id`. Die Prozentwerte oben sind **nur Beispiele**, noch festzulegen. |
+
+- **Willkommensrabatt „Neu“:** Neu registrierte Kunden bekommen **5 % auf die nächste (erste) Bestellung**, als kleines Dankeschön. Er gilt **einmalig**: nach der ersten gezählten Bestellung entfällt er. Dafür braucht es einen Merker am Profil (z. B. `welcome_used`, boolean, Standard falsch), den `place_order` setzt; Gäste bekommen ihn nie (kein Profil).
+- **Offen für die Entscheidung:** (1) Gilt bei Weg B der höhere von Statusrabatt und manuell zugewiesenem Rabatt, oder ersetzt der eine den anderen? (2) Darf der Admin einen Statusrabatt im Einzelfall überschreiben? (3) Zählt der Willkommensrabatt zusätzlich zum Statusrabatt oder nur solange der Status `neu` ist? (4) Gilt der Rabatt auch auf reduzierte Aktionspreise und auf Wertgutscheine? (5) Sinkt der Rabatt, wenn der Admin den Status von Hand senkt?
+- Bis zur Entscheidung bleibt alles wie in 4.7 und 4.10 beschrieben; der Rabatt kommt weiter nur aus `discount_id`.
+
 ### 4.12 `reviews` (Bewertungen)
 
 Bewertungen werden von einer Bewertungsplattform übernommen; jede Zeile verweist mit einem Link auf die Originalbewertung.
@@ -1021,7 +1032,7 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 4b. **Versandwerte doppelt:** 69 €, 5,90 € und 4,90 € stehen in `place_order` und in `build.py`. Bis zur Tabelle `shop_settings` beide Stellen gleich halten.
 5. **Aufbewahrungsdauer** der Bestelldaten mit einer Steuerberatung klären (keine Rechtsberatung) und in der Datenschutzerklärung nennen.
 6. **Bestellnummer:** fortlaufend ab 1 verrät die Anzahl der Bestellungen. Später evtl. eine zweite, öffentliche Nummer.
-7. **Rabatt:** Wechselt der Status „Neu“ automatisch zu „Standard“ (z. B. nach der ersten Bestellung) oder nur von Hand? Gilt der Rabatt auch auf reduzierte Aktionspreise?
+7. **Rabatt:** Der Status steigt inzwischen automatisch (4.7). Offen: Soll der Rabatt **dem Kundenstatus folgen** (z. B. VIP = 15 %, nach Gesamtumsatz) statt vom Admin einzeln zugewiesen zu werden, oder bleibt es bei der Zuweisung (oder beides)? Dazu ein einmaliger **Willkommensrabatt von 5 %** auf die nächste Bestellung für neu registrierte Kunden. Einzelheiten und Fragen: Überlegung in 4.11. Außerdem: Gilt der Rabatt auch auf reduzierte Aktionspreise?
 8. **Änderungsprotokoll:** Wie lange werden Einträge aufbewahrt (z. B. 1 Jahr, dann löschen)? Wie werden Mitarbeiter informiert? (Datenschutz/Arbeitsrecht, keine Rechtsberatung.)
 9. **Neues aus der Verwaltung im Shop:** Neu angelegte Produkte, Kategorien und Regionen stehen in der Datenbank, erscheinen aber noch **nicht** als Karte, Filter oder Produktseite im Shop (die kommen aus `build.py`, `db.js` überschreibt nur vorhandene). Das ist ein eigener späterer Schritt.
 10. **Chatbot Galo:** (a) Der Hahn ist KI-generiert (im Bildnachweis; das Werkzeug wird bewusst nicht genannt); bei einem richtigen Shop Nutzungsbedingungen und Rechte prüfen; (b) Galo-Fakten nur mit Quelle (derzeit portugalismo.de); (c) Auftragsverarbeitung (DPA laut Anthropic Teil der Commercial Terms) und Übermittlung in die USA rechtlich prüfen, erst bei einem richtigen Shop; Persönliches wird schon vor dem Senden an Anthropic aus Frage und Verlauf gefiltert; (d) Ausgabenlimit in der Anthropic Console ist gesetzt; (e) Reiter „Chat“ mit der Tabelle „Galo-Wissen“ in der Verwaltung: gewünscht und umgesetzt am 10.12.2026 (Tag 54); Folgeschritte: Tabelle `shop_settings` (Versand- und Gutscheinwerte nicht mehr als Text im Wissen), Cloudflare Turnstile.
