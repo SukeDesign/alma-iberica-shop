@@ -384,6 +384,8 @@ Es gibt drei Stufen: 5 %, 10 % und 15 %. Der Admin weist sie einzelnen Kunden zu
 
 Bewertungen werden von einer Bewertungsplattform übernommen; jede Zeile verweist mit einem Link auf die Originalbewertung.
 
+**Zurzeit nicht in Gebrauch (14.12.2026):** Es gibt keine echten Bewertungen. Die Tabelle ist vorbereitet, wird aber **nicht ausgeführt**: Der Shop liest sie nicht, der Reiter „Bewertungen“ in der Verwaltung ist ausgeblendet, und die Sterne im Shop kommen aus den Demo-Werten `products.rating` und `products.rating_count`. Erst wenn echte Bewertungen vorliegen, wird sie angebunden (siehe „Noch offen“, Punkt 3).
+
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
 | `id` | bigint | Primärschlüssel | `1` |
