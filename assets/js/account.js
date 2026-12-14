@@ -1474,6 +1474,7 @@
      bleiben im Code. */
   var AREA_NAME = { galo: 'Über Galo', shop: 'Über den Shop', stil: 'Ton und Länge' };
   var knowledgeDraft = null;   // Frage, von der aus „Wissen dazu anlegen“ gedrückt wurde
+  var showKnowledgeRows = false;   // vorhandene Zeilen sichtbar? Standard: nein, nur „Neue Zeile“
 
   function adminKnowledge(after) {
     if (!can('admin')) { return; }
@@ -1510,6 +1511,15 @@
 
       box.appendChild(h('p', { class: 'fw-semibold', text: 'Wissen gesamt (aktive Zeilen): ' + num(activeChars) + ' von 30.000 Zeichen, etwa ' +
         num(Math.round(activeChars / 3.5)) + ' Token. Dieses Wissen trägt jede Frage mit; der Anthropic-Cache hält es günstig.' }));
+
+      // Vorhandene Zeilen sind standardmäßig ausgeblendet (sie bleiben in der Datenbank, Galo kennt sie weiter);
+      // sichtbar ist nur die Zeile „Neue Zeile“. Der Knopf zeigt sie bei Bedarf an (zum Bearbeiten oder Löschen).
+      if (rows.length) {
+        var toggle = h('button', { class: 'btn btn-outline-dark', type: 'button', 'aria-expanded': showKnowledgeRows ? 'true' : 'false',
+          text: showKnowledgeRows ? 'Vorhandene Zeilen ausblenden' : 'Vorhandene Zeilen anzeigen (' + rows.length + ')' });
+        toggle.addEventListener('click', function () { showKnowledgeRows = !showKnowledgeRows; adminKnowledge(); });
+        box.appendChild(h('div', { class: 'd-flex justify-content-end mb-2' }, [toggle]));
+      }
 
       // eine Tabellenzeile je vorhandenem Baustein
       var cells = rows.map(function (k, i) {
@@ -1555,6 +1565,8 @@
         ];
       });
 
+      if (!showKnowledgeRows) { cells = []; }
+
       // letzte Zeile: neuer Baustein
       var nArea = select('Bereich der neuen Zeile', [['shop', AREA_NAME.shop], ['galo', AREA_NAME.galo], ['stil', AREA_NAME.stil]], 'shop');
       var nTitle = h('input', { class: 'form-control', id: 'kw-new-t', type: 'text', maxlength: '80', required: true, 'aria-label': 'Titel der neuen Zeile' });
@@ -1588,7 +1600,7 @@
         ['Bereich', 'Titel (nur für dich)', 'Text (was Galo weiß)', 'Reihenfolge', 'Aktiv', 'Aktion'], cells);
       tw.querySelector('table').classList.add('kw-table');
       var trs = tw.querySelectorAll('tbody tr');
-      rows.forEach(function (k, i) { if (!k.active) { trs[i].classList.add('kw-off'); } });
+      if (showKnowledgeRows) { rows.forEach(function (k, i) { if (!k.active) { trs[i].classList.add('kw-off'); } }); }
       trs[trs.length - 1].classList.add('kw-new');
       box.appendChild(tw);
       if (!rows.length) {
