@@ -353,6 +353,14 @@ alter table public.chat_messages add constraint chat_messages_tokens_check check
   and char_length(model) between 1 and 100
 );
 
+-- 14.12.2026 (datenmodell.md 4.16): Antwortzeit je gespeicherter Frage in Millisekunden.
+-- Alte Zeilen bleiben leer (null).
+alter table public.chat_messages add column if not exists duration_ms integer;
+alter table public.chat_messages drop constraint if exists chat_messages_duration_check;
+alter table public.chat_messages add constraint chat_messages_duration_check check (
+  duration_ms is null or duration_ms between 0 and 600000
+);
+
 -- chat_token_usage (datenmodell.md 4.18): je Tag und Modell Anfragen an Claude, Ablehnungen,
 -- Fehler und Tokens. OHNE Inhalt und ohne Personenbezug; zählt ALLE Fragen, auch ohne Haken.
 -- Geschrieben nur von chat_usage_add (nur die Edge Function "chat"), gelesen nur über
@@ -2157,7 +2165,9 @@ begin
              'conversations', count(distinct m.conv_id),
              'stored',        count(*),
              'unanswered',    count(*) filter (where not m.answered),
-             'suspicious',    count(*) filter (where m.suspicious))
+             'suspicious',    count(*) filter (where m.suspicious),
+             'avg_ms',        round(avg(m.duration_ms)),
+             'timed',         count(m.duration_ms))
       from public.chat_messages m
      where m.created_at >= v_from);
 
@@ -2257,6 +2267,7 @@ begin
                    'output_tokens',      m.output_tokens,
                    'cache_write_tokens', m.cache_write_tokens,
                    'cache_read_tokens',  m.cache_read_tokens,
+                   'duration_ms',        m.duration_ms,
                    'cost_usd',           public.chat_cost_usd(m.model, m.input_tokens, m.output_tokens,
                                                               m.cache_write_tokens, m.cache_read_tokens))
                    order by m.created_at) as messages

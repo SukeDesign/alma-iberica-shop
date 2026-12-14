@@ -412,7 +412,7 @@
     var p = byId(id); var m = $('#quickView'); if (!p || !m || !window.bootstrap) { return; }
     qvProduct = p;
     $('[data-qv-title]', m).textContent = p.name; $('[data-qv-brand]', m).textContent = p.brand; $('[data-qv-price]', m).textContent = eur(p.price);
-    $('[data-qv-base]', m).textContent = 'Grundpreis: ' + p.base + ' · inkl. MwSt.'; $('[data-qv-desc]', m).textContent = p.desc;
+    $('[data-qv-base]', m).textContent = 'Grundpreis: ' + p.base + ' · inkl. MwSt., zzgl. Versand'; $('[data-qv-desc]', m).textContent = p.desc;
     var im = $('[data-qv-img]', m); im.src = 'assets/img/' + p.img + '.webp' + IMG_V; im.alt = p.name; $('[data-qv-ai]', m).hidden = !p.ai;
     $('[data-qty-input]', m).value = 1; $('[data-qv-link]', m).href = 'product.html?id=' + p.id;
     $('[data-qv-add]', m).disabled = p.stock === 0;

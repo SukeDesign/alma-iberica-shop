@@ -481,6 +481,7 @@ Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, wel
 | `output_tokens` | integer | optional, nicht negativ; Ausgabe-Tokens inklusive Nachdenken (`usage.output_tokens`) | `85` |
 | `cache_write_tokens` | integer | optional, nicht negativ; neu in den Cache geschrieben (`usage.cache_creation_input_tokens`) | `0` |
 | `cache_read_tokens` | integer | optional, nicht negativ; aus dem Cache gelesen (`usage.cache_read_input_tokens`) | `3100` |
+| `duration_ms` | integer | optional, 0 bis 600000; Antwortzeit in Millisekunden: von der Anfrage an die Funktion `chat` bis kurz vor dem Speichern (inklusive Wartezeit auf Claude). Leer bei Zeilen vor dem 14.12.2026 | `1840` |
 
 Die **Kosten** werden nicht gespeichert, sondern beim Anzeigen aus den Tokens berechnet (Funktion `chat_cost_usd`, Preise an einer Stelle, 4.18). So bleibt der Preis nachträglich korrigierbar. Bei Zeilen ohne Tokens steht „–“.
 

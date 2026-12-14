@@ -91,7 +91,7 @@
     setText(card, '.p-brand', p.brand);
     var a = $('.p-title a', card); if (a) { a.textContent = p.name; }
     setText(card, '.p-price', eur(p.price));
-    setText(card, '.p-base', p.base + ' · inkl. MwSt.');
+    setText(card, '.p-base', p.base + ' · inkl. MwSt., zzgl. Versand');
     var img = $('.p-media img', card);
     if (img) {
       img.alt = p.name;

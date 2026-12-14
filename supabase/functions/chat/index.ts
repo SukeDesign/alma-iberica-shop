@@ -311,6 +311,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return reply(req, 405, { error: 'methode' });
   if (!ANTHROPIC_KEY || !ALLOWED.length) return reply(req, 500, { error: 'konfiguration' });
+  const startedAt = Date.now();   // Antwortzeit: ab hier bis kurz vor dem Speichern
 
   const origin = req.headers.get('origin') ?? '';
   if (!ALLOWED.includes(origin)) return reply(req, 403, { error: 'herkunft' });
@@ -399,6 +400,7 @@ Deno.serve(async (req) => {
           output_tokens: result.usage.output,
           cache_write_tokens: result.usage.cacheWrite,
           cache_read_tokens: result.usage.cacheRead,
+          duration_ms: Math.min(600000, Date.now() - startedAt),
         });
         if (error) console.error('chat_messages', error.code);
       }

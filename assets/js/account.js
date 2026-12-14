@@ -1290,8 +1290,10 @@
     return 'Kosten: ' + (c || 'Preis unbekannt') + ' · ' + num(total) + ' Token ein' +
       (cache ? ' (davon ' + num(cache) + ' aus dem Cache)' : '') +
       (write ? ' (' + num(write) + ' neu in den Cache geschrieben)' : '') +
-      ' · ' + num(m.output_tokens || 0) + ' aus' + (m.model ? ' · ' + m.model : '');
+      ' · ' + num(m.output_tokens || 0) + ' aus' + (m.model ? ' · ' + m.model : '') + durText(m.duration_ms);
   }
+  // Antwortzeit je Frage (leer bei alten Zeilen)
+  function durText(ms) { return ms == null ? '' : ' · Antwortzeit: ' + (Number(ms) / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s'; }
 
   function chatMessage(m) {
     var marks = h('div', { class: 'mb-2' }, [
@@ -1395,8 +1397,10 @@
         statCard('Auffällige Fragen', num(t.suspicious), 'sehen nach einem Austricksversuch aus (nur markiert, nicht geblockt)'),
         statCard('Chat-Kosten', t.cost_usd == null ? na() : usdText(t.cost_usd), t.cost_usd == null
           ? 'Noch keine Token gezählt: Kosten gibt es erst für Fragen nach dem Update der Funktion „chat“'
-          : 'alle Fragen, auch ohne Haken' + (t.cost_partial ? '; ohne Aufrufe mit unbekanntem Preis' : '')),
-        statCard('Kosten heute', al.today_cost == null ? na() : usdText(al.today_cost), al.avg_cost == null ? 'noch kein Vergleich mit Vortagen' : 'Schnitt der Vortage: ' + usdText(al.avg_cost)),
+          : 'alle Fragen, auch ohne Haken' + (t.cost_partial ? '; ohne Aufrufe mit unbekanntem Preis' : '') +
+            '. Heute: ' + (al.today_cost == null ? '–' : usdText(al.today_cost)) + (al.avg_cost == null ? '' : ' (Schnitt der Vortage: ' + usdText(al.avg_cost) + ')')),
+        statCard('Ø Antwortzeit', t.avg_ms == null ? na() : (Number(t.avg_ms) / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s',
+          t.avg_ms == null ? 'noch keine gespeicherten Fragen mit Zeitmessung (nur Fragen nach dem Update der Funktion „chat“)' : 'Schnitt der mit Haken gespeicherten Fragen (' + num(t.timed) + ')'),
         statCard('Ø Kosten je Frage', perAsk == null ? na() : usdText(perAsk), 'Kosten geteilt durch die Anfragen an Claude (' + num(t.api_calls) + ')'),
         statCard('Fehler und Ablehnungen', num((t.errors || 0) + (t.refusals || 0)), num(t.errors) + ' Fehler, ' + num(t.refusals) + ' abgelehnt (Claude hat nicht geantwortet)')
       ]));

@@ -43,6 +43,10 @@ BRAND = {
     "letter_detail_de": "Porto 0,95 € plus Karte, Druck und Umschlag (zusammen 1,95 €)",
 }
 BATCH = 8  # Produkte pro "Mehr laden"
+# Demo-Hinweis (Platzhalter {{demo_notice}} oben im <main> von index, shop und product)
+DEMO_NOTICE = ('<div class="alert alert-info rounded-0 border-0 mb-0 py-2 small text-center" role="note">'
+               '<i class="bi bi-info-circle" aria-hidden="true"></i> <strong>Demo-Shop:</strong> '
+               'Alma Ibérica ist ein Prototyp mit erfundenen Daten. Die Bezahlung läuft im Testmodus, es wird nichts geliefert.</div>')
 # Sterne und Bewertungszahl der Demo-Produkte (rating/count unten) sind erfunden. Solange es keine echten,
 # geprüften Kundenbewertungen gibt, bleibt das False: Karten, Produktseite und JSON-LD zeigen dann keine Bewertung
 # (erfundene Bewertungen sind unzulässig, § 5b UWG / Anhang Nr. 23b/23c). Erst True, wenn echte Bewertungen
@@ -131,7 +135,7 @@ def card(p, hidden=False):
     <span class="p-brand">{p["brand"]}</span>
     <h3 class="p-title ai-clamp-2"><a href="product.html?id={p["id"]}">{p["name"]}</a></h3>
     {rating_row(p)}<div class="p-priceline"><div class="p-price ai-price">{eur(p["price"])}</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standardversand </span>frei ab {BRAND["free_ship"]} €</span></div>
-    <div class="p-base">{base(p)} · inkl. MwSt.</div>
+    <div class="p-base">{base(p)} · inkl. MwSt., zzgl. Versand</div>
     <div>{stock_html(p)}</div>
   </div>
 </article>'''
@@ -250,7 +254,8 @@ def render(f, body):
                  extra_head=m["extra_head"] + ('<link rel="stylesheet" href="assets/css/galo.css">' if galo else ""),
                  galo_widget=part("galo") if galo else "",
                  galo_script='<script src="assets/js/galo.js" defer></script>' if galo else "",
-                 pdp_rating=pdp_rating(PRODUCTS[0]))
+                 pdp_rating=pdp_rating(PRODUCTS[0]),
+                 demo_notice=DEMO_NOTICE)
     vars_["ld_org"] = json.dumps(ld_business(), ensure_ascii=False)
     vars_["ld_page"] = ld_for(f)
     html = part("head") + part("header") + body + part("footer")
