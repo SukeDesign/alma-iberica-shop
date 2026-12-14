@@ -175,6 +175,15 @@ STATIC = {
  "credits.html": ("Bildnachweis", "Bildnachweis"),
 }
 for f, (t, s_) in STATIC.items(): meta(f, t + SUF, f"{t} – Alma Ibérica, {BRAND['street']}, {BRAND['zip']} {BRAND['city']}.")
+# Seiten mit echtem Inhalt: eigene, aussagekräftige Beschreibung statt der Standardzeile (SEO: je Seite einzigartig, ca. 70–155 Zeichen).
+# AGB und Barrierefreiheit bleiben bei der Standardzeile, solange sie nur Platzhalter sind (sonst verspräche die Beschreibung Inhalt, den es nicht gibt).
+LEGAL_DESC = {
+ "privacy.html": "Datenschutzerklärung von Alma Ibérica: welche Daten der Shop verarbeitet, wozu, auf welcher Grundlage, an wen sie gehen und wie lange.",
+ "withdrawal.html": "Vertrag widerrufen bei Alma Ibérica: Widerrufsfunktion nach § 356a BGB in zwei Schritten, mit Eingangsbestätigung per E-Mail.",
+ "imprint.html": f"Impressum von Alma Ibérica: Anbieterangaben nach § 5 DDG, {BRAND['street']}, {BRAND['zip']} {BRAND['city']}, Kontakt per Telefon und E-Mail.",
+ "credits.html": "Bildnachweis von Alma Ibérica: Herkunft, Urheber und Lizenz der Bilder im Shop, auch der KI-generierten Bilder.",
+}
+for f, d in LEGAL_DESC.items(): PAGES[f]["description"] = d
 meta("faq.html", "FAQ: Lieferung, Kühlversand, Abholung in Essen" + SUF, "Antworten zu Lieferzeit, Kühlversand, Versandkosten, Zahlung und Abholung in Essen – Alma Ibérica, Ihr Shop für iberische Feinkost.")
 meta("contact.html", "Kontakt & Anfahrt – Alma Ibérica in Essen" + SUF, f"Alma Ibérica, {BRAND['street']}, {BRAND['zip']} {BRAND['city']}. Tel. {BRAND['phone']}, {BRAND['email']}. Öffnungszeiten: {BRAND['hours']}.")
 meta("shipping.html", "Versand, Kühlversand & Click & Collect in Essen" + SUF, "Versandkosten 5,90 € (frei ab 69 €), Lieferzeit 2–4 Werktage, Kühlversand für Käse & Schinken, Abholung in Essen.")
@@ -210,7 +219,14 @@ def ld_for(f):
     if f == "index.html": out.append(page("WebPage"))
     if f == "shop.html":
         out.append(page("CollectionPage"))
-        out.append({"@context":"https://schema.org","@type":"ItemList","name":"Produkte bei Alma Ibérica","itemListElement":[{"@type":"ListItem","position":i+1,"name":p["name"],"url":abs_("product.html") if i == 0 else abs_("shop.html")} for i,p in enumerate(PRODUCTS[:12])]})
+        # Alle Produkte mit eigener Adresse, Preis und Verfügbarkeit direkt im HTML (KI-Crawler führen kein JavaScript aus).
+        # Bacalhau ist die statisch erzeugte Produktseite (product.html), die übrigen laden ihre Daten per ?id= im Browser.
+        purl = lambda i, p: abs_("product.html") if i == 0 else abs_("product.html") + "?id=" + quote(p["id"])
+        out.append({"@context":"https://schema.org","@type":"ItemList","name":"Produkte bei Alma Ibérica","numberOfItems":len(PRODUCTS),"itemListElement":[
+            {"@type":"ListItem","position":i+1,"url":purl(i,p),"item":{"@type":"Product","name":p["name"],"url":purl(i,p),"sku":p["id"],"image":f'{BRAND["base_url"]}/assets/img/{p["img"]}.webp',
+             "description":p["desc"],"brand":{"@type":"Brand","name":p["brand"]},
+             "offers":{"@type":"Offer","priceCurrency":"EUR","price":f'{p["price"]:.2f}',"availability":"https://schema.org/InStock" if p["stock"] > 0 else "https://schema.org/OutOfStock","url":purl(i,p)}}}
+            for i,p in enumerate(PRODUCTS)]})
     if f == "contact.html": out.append(page("ContactPage"))
     if f == "product.html":
         ship = {"@type":"OfferShippingDetails","shippingRate":{"@type":"MonetaryAmount","value":BRAND["ship_cost"],"currency":"EUR"},"shippingDestination":{"@type":"DefinedRegion","addressCountry":"DE"},
@@ -588,15 +604,30 @@ def static_body(f):
 
 def write_seo_files():
     """robots.txt, sitemap.xml und llms.txt (für Suchmaschinen und KI-Assistenten)."""
-    import datetime
-    b = BRAND["base_url"]; today = datetime.date.today().isoformat()
+    import subprocess
+    b = BRAND["base_url"]
     pages = [f for f in PAGES if PAGES[f]["robots"] != NOINDEX]
     prio = {"index.html": "1.0", "shop.html": "0.9", "product.html": "0.8", "gifts.html": "0.7", "gutschein.html": "0.6", "faq.html": "0.6", "contact.html": "0.6", "shipping.html": "0.6"}
-    urls = "".join(f"  <url><loc>{b}/{'' if f == 'index.html' else f}</loc><lastmod>{today}</lastmod><priority>{prio.get(f, '0.3')}</priority></url>\n" for f in pages)
+    def lastmod(f):
+        """Datum der letzten Änderung der Seiten-Quelle laut Git. Ohne eigene Quelldatei (Seite entsteht in build.py) oder ohne Git: keine Angabe
+        (ein falsches Datum, z. B. immer 'heute', würde Google dazu bringen, lastmod zu ignorieren)."""
+        src = "src/pages/" + f
+        if not os.path.exists(P("src", "pages", f)): return ""
+        try:
+            d = subprocess.run(["git", "log", "-1", "--format=%cs", "--", src], cwd=ROOT, capture_output=True, text=True, timeout=10).stdout.strip()
+        except Exception:
+            return ""
+        return f"<lastmod>{d}</lastmod>" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) else ""
+    urls = "".join(f"  <url><loc>{b}/{'' if f == 'index.html' else f}</loc>{lastmod(f)}<priority>{prio.get(f, '0.3')}</priority></url>\n" for f in pages)
     open(P("sitemap.xml"), "w", encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
-    ai_bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "PerplexityBot", "Google-Extended", "Applebot-Extended"]
-    robots = "# Automatisch erzeugt von build.py\nUser-agent: *\nAllow: /\nDisallow: /cart.html\nDisallow: /checkout.html\nDisallow: /account.html\nDisallow: /search.html\n\n"
-    robots += "# KI-Crawler ausdrücklich erlaubt (GEO) – bei Bedarf auf 'Disallow: /' ändern\n" + "".join(f"User-agent: {a}\nAllow: /\n\n" for a in ai_bots)
+    # Such- und Abruf-Bots dürfen kommen (sonst fehlt der Shop in KI-Antworten); Training (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended) ist hier ebenfalls erlaubt.
+    # Wer das Training nicht will, setzt bei genau diesen Zeilen 'Disallow: /' statt 'Allow: /'.
+    ai_bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Google-Extended", "Applebot-Extended"]
+    # Wichtig: Seiten mit 'noindex' (Warenkorb, Kasse, Konto, Suche) NICHT hier sperren. Sonst kann Google sie nicht abrufen und sieht das noindex nie.
+    # Hinweis: Auf GitHub Pages im Unterordner (…github.io/alma-iberica-shop/) liest kein Crawler diese Datei; erst im Hauptverzeichnis einer eigenen Domain wirkt sie.
+    # Die Sitemap dort deshalb direkt in der Google Search Console und den Bing Webmaster Tools melden.
+    robots = "# Automatisch erzeugt von build.py\nUser-agent: *\nAllow: /\n\n"
+    robots += "# KI-Crawler ausdrücklich erlaubt (GEO), je Bot eine eigene Gruppe – bei Bedarf auf 'Disallow: /' ändern\n" + "".join(f"User-agent: {a}\nAllow: /\n\n" for a in ai_bots)
     robots += f"Sitemap: {b}/sitemap.xml\n"
     open(P("robots.txt"), "w", encoding="utf-8").write(robots)
     c = lambda k: BRAND[k].replace(".", ",")
