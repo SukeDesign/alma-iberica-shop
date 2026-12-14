@@ -338,6 +338,7 @@ def render(f, body):
                  galo_widget=part("galo") if galo else "",
                  galo_script='<script src="assets/dist/galo.min.js" defer></script>' if galo else "",
                  account_script='<script src="assets/dist/account.min.js" defer></script>' if f == "account.html" else "",
+                 checkout_script='<script src="assets/dist/checkout-prefill.min.js" defer></script>' if f == "checkout.html" else "",
                  demo_notice=DEMO_NOTICE)
     if m.get("pdp"):
         vars_.update(pdp_vars(m["pdp"]))
