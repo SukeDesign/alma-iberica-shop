@@ -706,7 +706,7 @@
             done(x, p.name + (act.checked ? ' ist aktiv.' : ' ist inaktiv.'), function () { p.active = act.checked; });
           });
         });
-        var edit = btn('Bearbeiten', 'btn-link');
+        var edit = btn('Bearbeiten', 'btn-primary');
         edit.setAttribute('aria-label', p.name + ' bearbeiten');
         edit.addEventListener('click', function () { form.fill(p); });
         return [h('span', {}, [p.name, h('br'), h('small', { class: 'text-muted', text: p.id })]), eur(p.price_cents),
