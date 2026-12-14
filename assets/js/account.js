@@ -1371,7 +1371,9 @@
       // Kopf: Zeitraum (neu laden: beim Öffnen des Reiters und beim Ändern des Zeitraums)
       var sel = select('Zeitraum', [[7, 'Letzte 7 Tage'], [30, 'Letzte 30 Tage']], chatDays);
       sel.addEventListener('change', function () { chatDays = parseInt(sel.value, 10) || 30; adminChat(); });
-      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-3' }, [h('div', { class: 'stat-select' }, [sel])]));
+      var jump = btn('Zur Tabelle „Galo-Wissen“ springen', 'btn-azulejo');
+      jump.addEventListener('click', goWissen);
+      pane.appendChild(h('div', { class: 'd-flex flex-wrap gap-2 align-items-center mb-3' }, [h('div', { class: 'stat-select' }, [sel]), jump]));
       pane.appendChild(h('p', { class: 'small', text: 'Hier stehen nur Fragen von Besuchern, die im Chat den Haken „anonym speichern“ gesetzt haben, höchstens 30 Tage lang. Namen, E-Mail-Adressen und Ähnliches werden vor dem Speichern automatisch entfernt; der Filter ist aber nicht perfekt, bitte nichts davon weitergeben. Die Kosten sind eine Schätzung (Token mal Preis, in US-Dollar); maßgeblich ist die Anthropic Console.' }));
 
       // Alarm bei ungewöhnlichem Kostenanstieg (Text, nie nur Farbe)
@@ -1381,20 +1383,6 @@
           document.createTextNode('Die Chat-Kosten heute (' + usdText(al.today_cost) + ') liegen deutlich über dem Schnitt der Vortage (' + usdText(al.avg_cost) +
             '). Sieh dir unten die Gespräche und die Anfragen an, und prüfe die Tageskosten in der Anthropic Console.')]));
       }
-
-      // So wird Galo besser
-      var jump = btn('Zur Tabelle „Galo-Wissen“ springen', 'btn-azulejo');
-      jump.addEventListener('click', goWissen);
-      pane.appendChild(h('div', { class: 'buy-box buy-box-grey mb-4' }, [
-        h('h3', { class: 'h5 mb-3', text: 'So wird Galo besser' }),
-        h('ol', { class: 'steps-row' }, [
-          h('li', { text: 'Unten den Filter „Galo wusste es nicht“ wählen: Das sind Fragen, die Galo nicht beantworten konnte.' }),
-          h('li', { text: 'Bei einer Frage „Wissen dazu anlegen“ drücken. Die Seite springt zur Tabelle „Galo-Wissen“ ganz unten.' }),
-          h('li', { text: 'Dort in der letzten Zeile den Fakt in eigenen Worten eintragen (nur Belegtes) und auf „Anlegen“ drücken. Galo kennt ihn nach höchstens 1 Minute.' }),
-          h('li', { text: 'Dieselbe Frage im Shop-Chat nochmal stellen und prüfen.' })
-        ]),
-        h('p', { class: 'mt-3 mb-0' }, [jump])
-      ]));
 
       // Kennzahlen
       var share = t.stored > 0 ? Math.round(1000 * (t.unanswered || 0) / t.stored) / 10 : null;
@@ -1487,12 +1475,13 @@
       box.appendChild(h('h3', { class: 'h4 mb-2', id: 'kw-h', text: 'Galo-Wissen (Tabelle)' }));
       box.appendChild(h('p', { text: 'Hier pflegst du, was Galo weiß. Jede Zeile ist ein kurzer Fakt. Galo kennt eine Änderung nach höchstens 1 Minute; sie steht im Reiter „Protokoll“.' }));
       // Die Regeln stehen als Dialog (#kw-rules-modal in account.html); Bootstrap öffnet ihn und setzt den Fokus danach zurück
-      box.appendChild(h('p', { class: 'mb-3' }, [
+      var bar = h('div', { class: 'd-flex flex-wrap gap-2 mb-3' }, [
         h('button', { type: 'button', class: 'btn btn-outline-dark', 'data-bs-toggle': 'modal', 'data-bs-target': '#kw-rules-modal' }, [
           h('i', { class: 'bi bi-info-circle me-2', 'aria-hidden': 'true' }),
           document.createTextNode('Regeln ansehen')
         ])
-      ]));
+      ]);
+      box.appendChild(bar);
 
       // Auslöser: die Frage, bei der Galo es nicht wusste
       var titleStart = '';
@@ -1513,7 +1502,7 @@
         var toggle = h('button', { class: 'btn btn-outline-dark', type: 'button', 'aria-expanded': showKnowledgeRows ? 'true' : 'false',
           text: showKnowledgeRows ? 'Vorhandene Zeilen ausblenden' : 'Vorhandene Zeilen anzeigen (' + rows.length + ')' });
         toggle.addEventListener('click', function () { showKnowledgeRows = !showKnowledgeRows; adminKnowledge(); });
-        box.appendChild(h('div', { class: 'd-flex justify-content-end mb-2' }, [toggle]));
+        bar.appendChild(toggle);
       }
 
       // eine Tabellenzeile je vorhandenem Baustein
@@ -1706,7 +1695,7 @@
       if (r.error) { return setupFail(pane, r.error, 'die Funktion admin_contact_list'); }
       clear(pane);
       // Kurzer Hinweis über die volle Breite; Details stehen im Datenmodell (4.20) und in der Datenschutzseite
-      pane.appendChild(h('p', { class: 'small mb-0', text: 'Neueste zuerst, höchstens 200 aus den letzten 90 Tagen, danach werden sie gelöscht. Namen und E-Mail-Adressen echter Personen: nicht weitergeben. „Antwort vorschlagen“ schickt nur den Nachrichtentext an Anthropic (USA), ohne Name und E-Mail. Den Namen trägst du selbst ein. Gesendet wird nichts.' }));
+      pane.appendChild(h('p', { class: 'small mb-0 mw-100', text: 'Neueste zuerst, höchstens 200 aus den letzten 90 Tagen, danach werden sie gelöscht. Namen und E-Mail-Adressen echter Personen: nicht weitergeben. „Antwort vorschlagen“ schickt nur den Nachrichtentext an Anthropic (USA), ohne Name und E-Mail. Den Namen trägst du selbst ein. Gesendet wird nichts.' }));
       var list = r.data || [];
       if (!list.length) { pane.appendChild(h('p', { text: 'Noch keine Anfragen. Schicke über die Seite „Kontakt“ eine Testanfrage mit erfundenen Daten (z. B. max@example.test).' })); return; }
       pane.appendChild(h('h3', { class: 'h5 mt-4 mb-3', text: list.length + (list.length === 1 ? ' Anfrage' : ' Anfragen') }));
