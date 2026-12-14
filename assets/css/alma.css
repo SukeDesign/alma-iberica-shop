@@ -600,7 +600,7 @@ img { max-width: 100%; height: auto; }
 /* Große Bildschirme (ab 1200 px): feste Spaltenbreiten, die schmalen Spalten bleiben schmal, der ganze Rest geht an die Textspalte */
 @media (min-width: 1200px) {
   .kw-table { table-layout: fixed; }
-  .kw-table th:nth-child(1) { width: 7rem; }
+  .kw-table th:nth-child(1) { width: 11rem; }
   .kw-table th:nth-child(2) { width: 10rem; }
   .kw-table th:nth-child(4) { width: 8rem; }
   .kw-table th:nth-child(5) { width: 6.5rem; }

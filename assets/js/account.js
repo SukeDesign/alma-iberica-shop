@@ -1483,8 +1483,6 @@
       if (r.error) { return setupFail(box, r.error, 'die Tabelle chat_knowledge'); }
       clear(box);
       var rows = r.data || [];
-      var activeChars = 0;
-      rows.forEach(function (k) { if (k.active) { activeChars += k.content.length; } });
 
       box.appendChild(h('h3', { class: 'h4 mb-2', id: 'kw-h', text: 'Galo-Wissen (Tabelle)' }));
       box.appendChild(h('p', { text: 'Hier pflegst du, was Galo weiß. Jede Zeile ist ein kurzer Fakt. Galo kennt eine Änderung nach höchstens 1 Minute; sie steht im Reiter „Protokoll“.' }));
@@ -1508,9 +1506,6 @@
             '. Trage in der letzten Zeile ein, was Galo darauf wissen soll, nur wenn es belegt ist. '), dismiss
         ]));
       }
-
-      box.appendChild(h('p', { class: 'fw-semibold', text: 'Wissen gesamt (aktive Zeilen): ' + num(activeChars) + ' von 30.000 Zeichen, etwa ' +
-        num(Math.round(activeChars / 3.5)) + ' Token. Dieses Wissen trägt jede Frage mit; der Anthropic-Cache hält es günstig.' }));
 
       // Vorhandene Zeilen sind standardmäßig ausgeblendet (sie bleiben in der Datenbank, Galo kennt sie weiter);
       // sichtbar ist nur die Zeile „Neue Zeile“. Der Knopf zeigt sie bei Bedarf an (zum Bearbeiten oder Löschen).
@@ -1588,11 +1583,11 @@
         });
       });
       cells.push([
-        h('div', {}, [h('strong', { class: 'd-block mb-1', text: 'Neue Zeile' }), nArea]),
+        h('div', {}, [h('span', { class: 'visually-hidden', text: 'Neue Zeile' }), nArea]),
         nTitle,
         h('div', {}, [nContent, nCount]),
         nSort,
-        h('span', { text: 'Ja (neue Zeilen sind aktiv)' }),
+        h('span', { text: 'Ja' }),
         nAdd
       ]);
 
