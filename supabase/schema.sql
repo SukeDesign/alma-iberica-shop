@@ -1635,6 +1635,65 @@ drop trigger if exists audit_chat_knowledge on public.chat_knowledge;
 create trigger audit_chat_knowledge after insert or update or delete on public.chat_knowledge
   for each row execute function public.audit_row('id');
 
+-- ---------------------------------------------------------------------
+-- 4j. Bilder hochladen (Verwaltung, Reiter "Bilder"; datenmodell.md 4.5)
+--     Die Datei liegt im öffentlichen Speicher (Storage-Bucket "product-images"), Alt-Text und
+--     Bildnachweis in der Tabelle images. Recht "produkte" (wie der Rest des Katalogs).
+--     Der Browser verkleinert das Bild vorher (3:4, WebP), darum 1 MB Grenze und nur image/webp.
+--     path = <kurzname>.webp, path_small = <kurzname>-s.webp (180x240); products.img = <kurzname>.
+-- ---------------------------------------------------------------------
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('product-images', 'product-images', true, 1048576, array['image/webp'])
+on conflict (id) do update
+  set public = true, file_size_limit = 1048576, allowed_mime_types = array['image/webp'];
+
+-- Lesen darf jeder über die öffentliche Adresse (Bucket ist öffentlich). Hier nur die Rechte der
+-- Verwaltung: anlegen und löschen (kein Überschreiben: der Dateiname bleibt für immer dasselbe Bild).
+drop policy if exists product_images_obj_select on storage.objects;
+create policy product_images_obj_select on storage.objects for select to authenticated
+  using (bucket_id = 'product-images' and (select public.has_permission('produkte')));
+drop policy if exists product_images_obj_insert on storage.objects;
+create policy product_images_obj_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'product-images' and (select public.has_permission('produkte')));
+drop policy if exists product_images_obj_delete on storage.objects;
+create policy product_images_obj_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'product-images' and (select public.has_permission('produkte')));
+
+-- Prüfregeln: Dateinamen, Alt-Text Pflicht, Bildnachweis Pflicht (außer "Herkunft noch offen")
+alter table public.images drop constraint if exists images_path_format;
+alter table public.images add constraint images_path_format
+  check (path ~ '^[a-z0-9-]{1,100}\.webp$' and (path_small is null or path_small ~ '^[a-z0-9-]{1,100}-s\.webp$'));
+alter table public.images drop constraint if exists images_alt_required;
+alter table public.images add constraint images_alt_required
+  check (length(btrim(alt)) >= 1);
+alter table public.images drop constraint if exists images_credit_required;
+alter table public.images add constraint images_credit_required
+  check (credit_open or (length(btrim(coalesce(author, ''))) >= 1 and length(btrim(coalesce(license, ''))) >= 1));
+
+-- Ein Bild, das noch ein Produkt benutzt, lässt sich nicht löschen (sonst gäbe es ein kaputtes Bild im Shop)
+create or replace function public.images_guard_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.products p where p.img = regexp_replace(old.path, '\.webp$', '')) then
+    raise exception 'bild_in_benutzung';
+  end if;
+  return old;
+end;
+$$;
+revoke all on function public.images_guard_delete() from public, anon, authenticated;
+drop trigger if exists images_guard_delete on public.images;
+create trigger images_guard_delete before delete on public.images
+  for each row execute function public.images_guard_delete();
+
+drop trigger if exists audit_images on public.images;
+create trigger audit_images after insert or update or delete on public.images
+  for each row execute function public.audit_row('id');
+
 
 -- ---------------------------------------------------------------------
 -- 4g. Statistik: Ereignis eintragen (jeder) und auswerten (nur Admin)
@@ -2508,9 +2567,13 @@ grant update (first_name, last_name, street, postal_code, city)
 
 -- Verwaltung pflegt den Katalog (RLS: Admin bzw. Mitarbeiter mit passendem Recht)
 grant insert, update, delete on public.categories, public.regions,
-                                public.bundle_items, public.images, public.product_images,
+                                public.bundle_items, public.product_images,
                                 public.discounts, public.reviews
   to authenticated;
+-- Bilder (Reiter "Bilder"): anlegen und löschen; ändern nur Alt-Text und Bildnachweis, nie Pfad oder Datei
+grant insert, delete on public.images to authenticated;
+grant update (alt, author, license, source_url, origin_note, ai_generated, credit_open)
+  on public.images to authenticated;
 
 -- Produkte: alle Spalten außer stock. Den Bestand ändern nur Funktionen
 -- (place_order, admin_cancel_order, staff_adjust_stock); neue Produkte starten mit 0.

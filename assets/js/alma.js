@@ -9,6 +9,10 @@
 (function () {
   'use strict';
   var IMG_V = '?v=2'; // Cache-Buster: bei neuen Bildern hochzählen
+  // Bilder: Dateien aus assets/img; hochgeladene Bilder (Verwaltung) liegen im Speicher der Datenbank.
+  // window.AI_UPLOADS füllt db.js: { kurzname: { url, small, alt } }
+  function imgSrc(name, small) { var u = (window.AI_UPLOADS || {})[name]; return u ? (small ? u.small : u.url) : 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
+  function imgAlt(name, fallback) { var u = (window.AI_UPLOADS || {})[name]; return u && u.alt ? u.alt : fallback; }
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var body = document.body;
@@ -107,7 +111,7 @@
 
   function lineEl(it, compact) {
     var row = el('div', 'cart-line');
-    var img = document.createElement('img'); img.src = 'assets/img/' + it.img + '-s.webp' + IMG_V; img.alt = ''; img.width = 54; img.height = 72; img.loading = 'lazy';
+    var img = document.createElement('img'); img.src = imgSrc(it.img, true); img.alt = ''; img.width = 54; img.height = 72; img.loading = 'lazy';
     var mid = el('div'); mid.appendChild(el('div', 'fw-semibold text-dark', it.name));
     if (it.base) { mid.appendChild(el('div', 'small', 'Grundpreis: ' + it.base)); }
     if (it.cool) { var c = el('div', 'small'); c.appendChild(icon('bi-snow2')); c.appendChild(document.createTextNode(' kühlpflichtig')); mid.appendChild(c); }
@@ -413,7 +417,7 @@
     qvProduct = p;
     $('[data-qv-title]', m).textContent = p.name; $('[data-qv-brand]', m).textContent = p.brand; $('[data-qv-price]', m).textContent = eur(p.price);
     $('[data-qv-base]', m).textContent = 'Grundpreis: ' + p.base + ' · inkl. MwSt., zzgl. Versand'; $('[data-qv-desc]', m).textContent = p.desc;
-    var im = $('[data-qv-img]', m); im.src = 'assets/img/' + p.img + '.webp' + IMG_V; im.alt = p.name; $('[data-qv-ai]', m).hidden = !p.ai;
+    var im = $('[data-qv-img]', m); im.src = imgSrc(p.img); im.alt = imgAlt(p.img, p.name); $('[data-qv-ai]', m).hidden = !p.ai;
     $('[data-qty-input]', m).value = 1; $('[data-qv-link]', m).href = 'product.html?id=' + p.id;
     $('[data-qv-add]', m).disabled = p.stock === 0;
     bootstrap.Modal.getOrCreateInstance(m).show();
@@ -468,7 +472,7 @@
       var n = 0;
       function opt(href, label, img) {
         var a = el('a'); a.href = href; a.id = 'sg' + fi + '-' + (n++); a.setAttribute('role', 'option'); a.setAttribute('aria-selected', 'false');
-        if (img) { var im = document.createElement('img'); im.src = 'assets/img/' + img + '-s.webp' + IMG_V; im.alt = ''; im.width = 36; im.height = 48; a.appendChild(im); }
+        if (img) { var im = document.createElement('img'); im.src = imgSrc(img, true); im.alt = ''; im.width = 36; im.height = 48; a.appendChild(im); }
         a.appendChild(el('span', '', label)); box.appendChild(a);
       }
       if (prods.length) { box.appendChild(el('h2', '', 'Produkte')); prods.forEach(function (p) { opt('product.html?id=' + p.id, p.name, p.img); }); }
@@ -620,10 +624,10 @@
       var set = function (sel, v) { var x = $(sel); if (x) { x.textContent = v; } };
       set('[data-pdp-name]', pp.name); set('[data-pdp-brand]', pp.brand); set('[data-pdp-price]', eur(pp.price)); set('[data-pdp-price-sticky]', eur(pp.price));
       set('[data-pdp-base]', pp.base); set('[data-pdp-desc]', pp.desc); document.title = pp.name + ' | Alma Ibérica Online Shop';
-      var pim = $('[data-pdp-img]'); pim.src = 'assets/img/' + pp.img + '.webp' + IMG_V; pim.alt = pp.name; $('[data-ai-badge]').hidden = !pp.ai;
+      var pim = $('[data-pdp-img]'); pim.src = imgSrc(pp.img); pim.alt = imgAlt(pp.img, pp.name); $('[data-ai-badge]').hidden = !pp.ai;
       $$('[data-add]', document).forEach(function (b) { if (b.hasAttribute('data-pdp-add')) { b.dataset.add = pp.id; b.disabled = pp.stock === 0; } });
       $$('[data-pdp] [data-wish], .sticky-buy [data-wish]').forEach(function (b) { b.dataset.wish = pp.id; });
-      var th = $('[data-thumb="bacalhau"]'); th.dataset.thumb = pp.img; $('img', th).src = 'assets/img/' + pp.img + '-s.webp' + IMG_V;
+      var th = $('[data-thumb="bacalhau"]'); th.dataset.thumb = pp.img; $('img', th).src = imgSrc(pp.img, true);
       var stk = $('[data-pdp-stock]'); stk.textContent = pp.stock === 0 ? 'Derzeit nicht verfügbar' : (pp.stock <= 5 ? 'Nur noch ' + pp.stock + '× verfügbar' : 'Auf Lager');
     }
     var gm = $('[data-gallery-main]'), gi = $('img', gm);
@@ -633,7 +637,7 @@
     gm.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } });
     gm.addEventListener('mousemove', function (e) { var r = gm.getBoundingClientRect(); gm.style.setProperty('--zoom-x', ((e.clientX - r.left) / r.width * 100) + '%'); gm.style.setProperty('--zoom-y', ((e.clientY - r.top) / r.height * 100) + '%'); });
     $$('[data-thumb]').forEach(function (t) { t.addEventListener('click', function () {
-      gi.src = 'assets/img/' + t.dataset.thumb + '.webp' + IMG_V; $$('[data-thumb]').forEach(function (o) { o.setAttribute('aria-current', 'false'); }); t.setAttribute('aria-current', 'true'); gm.classList.remove('is-zoomed'); }); });
+      gi.src = imgSrc(t.dataset.thumb); $$('[data-thumb]').forEach(function (o) { o.setAttribute('aria-current', 'false'); }); t.setAttribute('aria-current', 'true'); gm.classList.remove('is-zoomed'); }); });
     var addWork = function (n) { var d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) { n--; } } return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); };
     var coolPdp = pp && pp.id === pid && !!pp.cool;   // Kühlware reist im Kühlversand: 1–2 statt 2–4 Werktage
     $('[data-delivery-date]').textContent = coolPdp ? addWork(1) + ' – ' + addWork(2) : addWork(2) + ' – ' + addWork(4);

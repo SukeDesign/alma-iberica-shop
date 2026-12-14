@@ -7,7 +7,7 @@
    wird über grant + RLS in supabase/schema.sql.
 
    Rollen: kunde, mitarbeiter, admin. Mitarbeiter haben einzelne Rechte
-   (produkte, bestand, bestellungen, bewertungen), der Admin hat alle und
+   (produkte inkl. Bilder, bestand, bestellungen), der Admin hat alle und
    verwaltet zusätzlich Kunden, Mitarbeiter, Kategorien, Regionen, Rabatte
    und liest das Änderungsprotokoll.
 
@@ -156,6 +156,8 @@
     if (/nicht_gefunden|Kein Kundenkonto/.test(m)) { return 'Der Datensatz wurde nicht gefunden. Bitte lade die Seite neu.'; }
     if (/wissen_zu_lang/.test(m)) { return 'Galos Wissen ist zu lang: Alle aktiven Bausteine zusammen dürfen höchstens 30.000 Zeichen haben. Bitte kürze oder deaktiviere einen Baustein.'; }
     if (/wissen_geheimnis/.test(m)) { return 'Dieser Text sieht aus wie ein Schlüssel oder ein Passwort. So etwas gehört nie in Galos Wissen und wird nicht gespeichert.'; }
+    if (/bild_in_benutzung/.test(m)) { return 'Das Bild wird noch von einem Produkt benutzt. Wähle zuerst bei dem Produkt ein anderes Bild.'; }
+    if (/row-level security|unauthorized|not authorized/i.test(m)) { return 'Dafür fehlt die Berechtigung.'; }
     if (c === '23505') { return 'Diesen Eintrag gibt es schon (Kurzname, Name oder Prozentsatz muss eindeutig sein).'; }
     if (c === '23503') { return 'Das geht nicht: Der Eintrag wird noch verwendet oder verweist auf etwas, das es nicht gibt.'; }
     if (c === '23514' || c === '22P02') { return 'Eine Eingabe ist ungültig. Bitte prüfe die Felder.'; }
@@ -275,7 +277,7 @@
 
   var STATUS = { neu: 'Neukunde', standard: 'Standard', premium: 'Premium', vip: 'VIP' };
   var SINCE = { kunde: 'Kunde', mitarbeiter: 'Mitarbeiter', admin: 'Admin' };
-  var PERMS = [['produkte', 'Produkte'], ['bestand', 'Bestand'], ['bestellungen', 'Bestellungen'], ['bewertungen', 'Bewertungen']];
+  var PERMS = [['produkte', 'Produkte'], ['bestand', 'Bestand'], ['bestellungen', 'Bestellungen']];
   var PERM_NAME = {}; PERMS.forEach(function (x) { PERM_NAME[x[0]] = x[1]; });
 
   function renderProfile(p, perms) {
@@ -509,9 +511,8 @@
   var LOADERS = {
     admin: function () { adminCustomers(); adminStaff(); masterData(CATS); masterData(REGS); masterData(DISCS); adminLog(); },
     bestellungen: function () { adminOrders(); },
-    produkte: function () { adminProducts(); },
-    bestand: function () { adminStock(); },
-    bewertungen: function () { adminReviews(); }
+    produkte: function () { adminProducts(); adminImages(); },
+    bestand: function () { adminStock(); }
   };
   function loadAdmin() { Object.keys(LOADERS).forEach(function (k) { if (can(k)) { LOADERS[k](); } }); }
 
@@ -685,13 +686,14 @@
     Promise.all([
       client.from('products').select(PROD_COLS).order('name'),
       client.from('categories').select('id,name').order('sort_order'),
-      client.from('regions').select('id,name,country').order('name')
+      client.from('regions').select('id,name,country').order('name'),
+      client.from('images').select('id,path,path_small,alt,ai_generated,credit_open').order('created_at')
     ]).then(function (res) {
       if (res[0].error) { return failBox(pane, res[0].error); }
       clear(pane);
       var cats = (res[1].data || []).map(function (c) { return [c.id, c.name]; });
       var regs = [['', '— keine (z. B. bei Sets) —']].concat((res[2].data || []).map(function (g) { return [g.id, g.name + ' (' + g.country + ')']; }));
-      var form = productForm(cats, regs);
+      var form = productForm(cats, regs, res[3].data || []);
       pane.appendChild(form.el);
       pane.appendChild(h('p', { class: 'mt-4', text: 'Inaktive Produkte verschwinden aus Shop und Suche. Neue Produkte starten mit leerem Bestand und erscheinen sofort im Shop, sobald sie aktiv sind und ein Bild haben.' }));
       pane.appendChild(table('Produkte', ['Produkt', 'Preis', 'Aktiv', 'Bestand', 'Aktion'], res[0].data.map(function (p) {
@@ -715,8 +717,9 @@
   }
 
   // Formular für neues bzw. zu bearbeitendes Produkt (typisierte Felder, Preis in € → Cent)
-  function productForm(cats, regs) {
+  function productForm(cats, regs, ups) {
     var editing = null;
+    var upBy = {}; ups.forEach(function (u) { upBy[slugOf(u.path)] = u; });
     function inp(id, label, attrs, hint) {
       var a = Object.assign({ class: 'form-control', id: id }, attrs);
       delete a.tag; delete a.col;   // nur für den Aufbau, keine HTML-Attribute
@@ -742,9 +745,11 @@
       unit: sel('pf-unit', 'Einheit', [['kg', 'kg (Gramm)'], ['l', 'l (Milliliter)']], 'col-sm-4'),
       allergens: inp('pf-allergens', 'Allergene', { maxlength: '500', value: 'keine', col: 'col-sm-12' }),
       desc: inp('pf-desc', 'Beschreibung', { tag: 'textarea', rows: '3', maxlength: '4000', col: 'col-sm-12' }),
-      // Bild aus assets/img wählen (Liste erzeugt build.py; neue Bilder kommen über das Projekt, siehe CLAUDE.md)
+      // Bild wählen: Dateien aus assets/img (Liste erzeugt build.py) und hochgeladene Bilder (Reiter „Bilder“)
       img: sel('pf-img', 'Bild', [['', '— kein Bild gewählt —']].concat((window.AI_IMAGES || []).map(function (x) {
         return [x.img, x.img + (x.ai ? ' (KI-generiert)' : '') + (x.offen ? ' – Bildnachweis fehlt noch' : '')];
+      }), ups.map(function (u) {
+        return [slugOf(u.path), slugOf(u.path) + ' (hochgeladen)' + (u.ai_generated ? ' (KI-generiert)' : '') + (u.credit_open ? ' – Bildnachweis fehlt noch' : '')];
       }))),
       bundle: chk('pf-bundle', 'Geschenkkorb (Set)'),
       active: chk('pf-active', 'Aktiv (im Shop sichtbar)'),
@@ -756,13 +761,16 @@
     // Vorschau des gewählten Bildes (kleine Variante 180×240)
     var preview = h('img', { class: 'pf-preview', width: '90', height: '120', alt: '' });
     f.img.wrap.className = 'col-sm-6';
-    f.img.wrap.appendChild(h('div', { class: 'form-text', id: 'pf-img-hint', text: 'Ohne Bild erscheint ein neues Produkt nicht im Shop. Neue Bilder zuerst mit Bildnachweis ins Projekt legen und neu bauen, dann erscheinen sie hier.' }));
+    f.img.wrap.appendChild(h('div', { class: 'form-text', id: 'pf-img-hint', text: 'Ohne Bild erscheint ein neues Produkt nicht im Shop. Neue Bilder lädst du im Reiter „Bilder“ hoch (mit Alt-Text und Bildnachweis), danach stehen sie hier in der Liste.' }));
     f.img.input.setAttribute('aria-describedby', 'pf-img-hint');
     var previewWrap = h('div', { class: 'col-sm-6 d-flex align-items-end' }, [preview]);
     function showPreview() {
       var v = f.img.input.value;
       previewWrap.hidden = !v;
-      if (v) { preview.src = 'assets/img/' + v + '-s.webp?v=2'; preview.alt = 'Vorschau: ' + v; }
+      if (!v) { return; }
+      var u = upBy[v];
+      if (u) { preview.src = storageUrl(u.path_small || u.path); preview.alt = u.alt; }
+      else { preview.src = 'assets/img/' + v + '-s.webp?v=2'; preview.alt = 'Vorschau: ' + v; }
     }
     f.img.input.addEventListener('change', showPreview);
     var title = h('span', { id: 'pf-title', text: 'Neues Produkt' });
@@ -813,7 +821,7 @@
       req.then(function (x) {
         busy(submit, false);
         done(x, editing ? rec.name + ' gespeichert.' : rec.name + ' angelegt (Bestand 0; Wareneingang im Reiter „Bestand“).', function () {
-          adminProducts();
+          adminProducts(); adminImages();
           if (can('bestand')) { adminStock(); }
         });
       });
@@ -880,32 +888,247 @@
     });
   }
 
-  /* Bewertungen: freigeben oder zurückziehen (Recht "bewertungen") */
-  function adminReviews() {
-    var pane = $('#pane-rev');
-    client.from('reviews').select('id,product_id,rating,title,author_name,source_name,source_url,reviewed_at,published')
-      .order('reviewed_at', { ascending: false }).then(function (r) {
-        if (r.error) { return failBox(pane, r.error); }
-        clear(pane);
-        if (!r.data.length) { pane.appendChild(h('p', { text: 'Noch keine Bewertungen importiert.' })); return; }
-        pane.appendChild(h('p', { text: 'Nur freigegebene Bewertungen erscheinen im Shop.' }));
-        pane.appendChild(table('Bewertungen', ['Produkt', 'Sterne', 'Bewertung', 'Datum', 'Freigegeben', 'Aktion'], r.data.map(function (v) {
-          var pub = checkbox('Bewertung „' + v.title + '“ freigegeben', v.published);
-          var b = btn('Speichern');
-          b.addEventListener('click', function () {
-            busy(b, true);
-            client.from('reviews').update({ published: pub.checked }).eq('id', v.id).select('id').then(function (x) {
-              busy(b, false);
-              done(x, '„' + v.title + '“ ist ' + (pub.checked ? 'freigegeben.' : 'nicht mehr sichtbar.'), function () { if (can('admin')) { adminLog(); } });
+  /* Bilder: hochladen, Alt-Text und Bildnachweis pflegen (Recht "produkte"; datenmodell.md 4.5)
+     Die Datei verkleinert der Browser (Format 3:4, WebP, 600×800 und 180×240) und legt sie im öffentlichen
+     Speicher "product-images" ab. Alt-Text und Bildnachweis stehen in der Tabelle images; db.js zeigt das Bild
+     im Shop, die Seite „Bildnachweis“ (credits.html) listet den Nachweis. Dateiname = Kurzname + ".webp",
+     products.img = Kurzname. Texte aus der Datenbank nur per textContent. */
+  var BUCKET = 'product-images';
+  var IMG_COLS = 'id,path,path_small,alt,author,license,source_url,origin_note,ai_generated,credit_open,created_at';
+  var LICENSES = ['Pexels-Lizenz (kostenlos nutzbar, auch kommerziell)', 'KI-generiert, keine Rechte Dritter bekannt', 'Eigenes Werk, keine Rechte Dritter',
+    'CC BY 4.0', 'CC BY-SA 4.0', 'CC0 (gemeinfrei)'];
+  var MAIN_W = 600, SMALL_W = 180, MIN_W = 300, MAX_FILE = 15 * 1024 * 1024;
+
+  function storageUrl(path) { return CFG.url.replace(/\/$/, '') + '/storage/v1/object/public/' + BUCKET + '/' + path; }
+  function slugOf(path) { return String(path).replace(/\.webp$/, ''); }
+  function slugify(name) {
+    return String(name).replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  }
+  function staticName(slug) { return (window.AI_IMAGES || []).some(function (x) { return x.img === slug; }); }
+
+  // Bild einlesen (über eine data:-Adresse, die Content-Security-Policy erlaubt kein blob:) und mittig auf 3:4 zuschneiden
+  function readImage(file) {
+    return new Promise(function (ok, no) {
+      var fr = new FileReader();
+      fr.onerror = function () { no(new Error('lesen')); };
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () { ok(im); };
+        im.onerror = function () { no(new Error('format')); };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function cover(img, w) {
+    var h = Math.round(w * 4 / 3), c = document.createElement('canvas'); c.width = w; c.height = h;
+    var iw = img.naturalWidth, ih = img.naturalHeight, sw = iw, sh = ih;
+    if (iw / ih > 3 / 4) { sw = ih * 3 / 4; } else { sh = iw * 4 / 3; }
+    var ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, w, h);
+    return { canvas: c, cropW: sw };
+  }
+  function webp(canvas, q) {
+    return new Promise(function (ok, no) {
+      canvas.toBlob(function (b) { if (b && b.type === 'image/webp') { ok(b); } else { no(new Error('webp')); } }, 'image/webp', q);
+    });
+  }
+
+  function imageForm(onSaved) {
+    var editing = null, pending = null, slugTouched = false;
+    function fld(id, label, attrs, hint, col) {
+      var a = Object.assign({ class: 'form-control', id: id }, attrs); delete a.tag;
+      var e = h(attrs.tag || 'input', a);
+      if (hint) { e.setAttribute('aria-describedby', id + '-hint'); }
+      return { input: e, wrap: h('div', { class: col || 'col-sm-6' }, [h('label', { class: 'form-label', for: id, text: label }), e, hint ? h('div', { class: 'form-text', id: id + '-hint', text: hint }) : null]) };
+    }
+    function chk(id, label, hint) {
+      var c = checkbox(label, false, id);
+      if (hint) { c.setAttribute('aria-describedby', id + '-hint'); }
+      return { input: c, wrap: h('div', { class: 'col-12' }, [h('div', { class: 'form-check' }, [c, h('label', { class: 'form-check-label', for: id, text: label }),
+        h('div', { class: 'form-text', id: id + '-hint', text: hint })])]) };
+    }
+    var f = {
+      file: fld('im-file', 'Bilddatei', { type: 'file', accept: 'image/jpeg,image/png,image/webp' }, 'JPG, PNG oder WebP, bis 15 MB, mindestens 300 Pixel breit. Das Bild wird mittig auf das Format 3:4 zugeschnitten (wie alle Produktbilder) und verkleinert.', 'col-sm-12'),
+      slug: fld('im-slug', 'Kurzname (Dateiname)', { required: true, pattern: '[a-z0-9\\-]{2,60}', maxlength: '60' }, 'nur a–z, 0–9 und Bindestrich, z. B. honig-orange; später nicht mehr änderbar. Er erscheint nicht im Shop.'),
+      alt: fld('im-alt', 'Alt-Text', { tag: 'textarea', rows: '2', required: true, maxlength: '300' }, 'Beschreibe, was man sieht, für Menschen, die das Bild nicht sehen (Screenreader) und als Ersatz, wenn es nicht lädt. Kurz und ohne „Bild von“, z. B. „Glas Orangenhonig mit Holzlöffel“. Dieser Text steht auch als „Motiv“ auf der Seite Bildnachweis.', 'col-sm-12'),
+      author: fld('im-author', 'Urheber/in', { maxlength: '300' }, 'Wer hat das Bild gemacht? Bei eigenen Aufnahmen dein Name oder „Alma Ibérica (Eigenleistung)“.'),
+      license: fld('im-license', 'Lizenz', { maxlength: '300', list: 'im-license-list' }, 'Mit Version, z. B. „CC BY 4.0“. Nicht geeignet für einen Shop sind Lizenzen mit „NC“ oder „ND“.'),
+      url: fld('im-url', 'Link zur Quelle oder Lizenz', { type: 'url', maxlength: '300', pattern: 'https://.*', inputmode: 'url' }, 'Beginnt mit https://. Pflicht bei CC BY (Namensnennung mit Link).'),
+      origin: fld('im-origin', 'Herkunft', { tag: 'textarea', rows: '2', maxlength: '1000' }, 'Wie ist das Bild entstanden oder woher stammt es? z. B. „Pexels (pexels.com)“, „selbst fotografiert“, „mit KI erzeugt“.'),
+      ai: chk('im-ai', 'KI-generiert', 'Im Shop erscheint dann das Kennzeichen „KI-generiert“. Keine KI-Bilder von echten Personen, Marken oder Logos.'),
+      open: chk('im-open', 'Herkunft noch offen', 'Nur wenn der Bildnachweis später ergänzt wird. Das Bild erscheint dann mit „[noch offen]“ auf der Seite Bildnachweis. Vorher klären, ob du es überhaupt verwenden darfst.')
+    };
+    var dl = h('datalist', { id: 'im-license-list' }, LICENSES.map(function (l) { return h('option', { value: l }); }));
+    var preview = h('img', { class: 'pf-preview', width: '90', height: '120', alt: '' });
+    var previewWrap = h('div', { class: 'col-sm-12', hidden: true }, [h('p', { class: 'form-label mb-1', text: 'So sieht das Bild im Shop aus' }), preview]);
+
+    var title = h('span', { id: 'im-title', text: 'Neues Bild hochladen' });
+    var toggle = h('button', { class: 'pf-toggle', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'im-body' }, [title, h('i', { class: 'bi bi-plus-lg', 'aria-hidden': 'true' })]);
+    var submit = h('button', { class: 'btn btn-primary', type: 'submit', text: 'Hochladen' });
+    var cancel = btn('Abbrechen'); cancel.hidden = true;
+    var body = h('div', { id: 'im-body', class: 'mt-3' }, [
+      h('div', { class: 'row g-3' }, [f.file.wrap, previewWrap, f.slug.wrap, f.alt.wrap]),
+      h('fieldset', { class: 'mt-3' }, [h('legend', { class: 'h6', text: 'Bildnachweis' }),
+        h('p', { class: 'form-text mt-0', text: 'Pflicht für jedes Bild (siehe Seite „Bildnachweis“ im Fuß des Shops).' }),
+        h('div', { class: 'row g-3' }, [f.author.wrap, f.license.wrap, f.url.wrap, f.origin.wrap, f.ai.wrap, f.open.wrap])]),
+      h('div', { class: 'd-flex gap-2 mt-3' }, [submit, cancel])]);
+    body.hidden = true;
+    var el = h('form', { class: 'buy-box buy-box-grey', 'aria-labelledby': 'im-title' }, [h('h3', { class: 'h5 mb-0' }, [toggle]), body, dl]);
+    function open(yes) { body.hidden = !yes; toggle.setAttribute('aria-expanded', String(yes)); }
+    toggle.addEventListener('click', function () { open(body.hidden); });
+
+    // Pflichtfelder des Bildnachweises entfallen nur bei „Herkunft noch offen“
+    function syncOpen() { var req = !f.open.input.checked; f.author.input.required = req; f.license.input.required = req; }
+    f.open.input.addEventListener('change', syncOpen);
+    f.ai.input.addEventListener('change', function () {
+      if (f.ai.input.checked && !f.license.input.value.trim()) { f.license.input.value = LICENSES[1]; }
+      if (f.ai.input.checked && !f.origin.input.value.trim()) { f.origin.input.value = 'Mit KI erzeugt'; }
+    });
+    f.slug.input.addEventListener('input', function () { slugTouched = true; });
+    f.alt.input.addEventListener('input', function () { if (pending) { preview.alt = f.alt.input.value; } });
+
+    f.file.input.addEventListener('change', function () {
+      pending = null; previewWrap.hidden = true;
+      var file = f.file.input.files[0]; if (!file) { return; }
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { say('Bitte wähle eine Bilddatei im Format JPG, PNG oder WebP.', 'danger'); f.file.input.value = ''; return; }
+      if (file.size > MAX_FILE) { say('Die Datei ist zu groß (höchstens 15 MB).', 'danger'); f.file.input.value = ''; return; }
+      if (!slugTouched || !f.slug.input.value) { f.slug.input.value = slugify(file.name); slugTouched = false; }
+      readImage(file).then(function (img) {
+        var probe = cover(img, MAIN_W);
+        if (probe.cropW < MIN_W) { throw new Error('klein'); }
+        var w = Math.min(MAIN_W, Math.floor(probe.cropW / 3) * 3);   // nicht größer machen, als das Bild hergibt
+        var big = cover(img, w).canvas, small = cover(img, SMALL_W).canvas;
+        return Promise.all([webp(big, 0.85), webp(small, 0.85)]).then(function (b) {
+          pending = { main: b[0], small: b[1] };
+          preview.src = small.toDataURL('image/webp', 0.85); preview.alt = f.alt.input.value; previewWrap.hidden = false;
+        });
+      }).catch(function (e) {
+        f.file.input.value = '';
+        say(e.message === 'klein' ? 'Das Bild ist zu klein: Nach dem Zuschnitt auf 3:4 muss es mindestens 300 Pixel breit sein.'
+          : e.message === 'webp' ? 'Dieser Browser kann kein WebP erzeugen. Bitte nimm einen aktuellen Browser (Chrome, Edge, Firefox, Safari 17).'
+          : 'Die Datei konnte nicht als Bild gelesen werden.', 'danger');
+      });
+    });
+
+    function reset() {
+      editing = null; pending = null; slugTouched = false; el.reset(); previewWrap.hidden = true;
+      f.file.wrap.hidden = false; f.file.input.required = true; f.slug.input.readOnly = false;
+      title.textContent = 'Neues Bild hochladen'; submit.textContent = 'Hochladen'; cancel.hidden = true; syncOpen();
+    }
+    cancel.addEventListener('click', function () { reset(); open(false); toggle.focus(); });
+
+    function record() {
+      return {
+        alt: f.alt.input.value.trim(), author: f.author.input.value.trim() || null, license: f.license.input.value.trim() || null,
+        source_url: f.url.input.value.trim() || null, origin_note: f.origin.input.value.trim() || null,
+        ai_generated: f.ai.input.checked, credit_open: f.open.input.checked
+      };
+    }
+    // Regeln aus CLAUDE.md („Bilder: Herkunft und Lizenz“), vor dem Hochladen geprüft
+    function licenseProblem(rec) {
+      var lic = rec.license || '';
+      if (/\bCC\b/i.test(lic) && /\b(NC|ND)\b/i.test(lic)) { return 'Lizenzen mit „NC“ oder „ND“ sind für einen Shop nicht geeignet. Bitte ein anderes Bild verwenden.'; }
+      if (/\bCC\s*BY/i.test(lic) && (!rec.author || !rec.source_url)) { return 'Bei CC BY gehören Urheber/in und ein Link zur Quelle oder Lizenz dazu (Namensnennung).'; }
+      return '';
+    }
+
+    el.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!el.reportValidity()) { return; }
+      var rec = record(), problem = licenseProblem(rec);
+      if (problem) { say(problem, 'danger'); return; }
+      busy(submit, true);
+      if (editing) {
+        client.from('images').update(rec).eq('id', editing.id).select('id').then(function (x) {
+          busy(submit, false);
+          done(x, 'Bild „' + slugOf(editing.path) + '“ gespeichert.', function () { onSaved(); reset(); open(false); });
+        });
+        return;
+      }
+      var slug = f.slug.input.value.trim();
+      if (!pending) { busy(submit, false); say('Bitte wähle zuerst eine Bilddatei.', 'danger'); f.file.input.focus(); return; }
+      if (staticName(slug)) { busy(submit, false); say('Diesen Kurzname gibt es schon bei den Bildern im Projekt. Bitte wähle einen anderen.', 'danger'); f.slug.input.focus(); return; }
+      say('Bild wird hochgeladen …');
+      var store = client.storage.from(BUCKET), main = slug + '.webp', small = slug + '-s.webp';
+      function fail(err) {
+        busy(submit, false);
+        var m = (err && err.message) || '';
+        say(err && (String(err.statusCode) === '409' || /already exists|duplicate/i.test(m)) ? 'Diesen Kurzname gibt es schon. Bitte wähle einen anderen.' : nice(err), 'danger');
+      }
+      store.upload(main, pending.main, { contentType: 'image/webp', cacheControl: '31536000', upsert: false }).then(function (r1) {
+        if (r1.error) { return fail(r1.error); }
+        store.upload(small, pending.small, { contentType: 'image/webp', cacheControl: '31536000', upsert: false }).then(function (r2) {
+          if (r2.error) { store.remove([main]); return fail(r2.error); }
+          rec.path = main; rec.path_small = small;
+          client.from('images').insert(rec).select('id').then(function (x) {
+            busy(submit, false);
+            if (x.error || !x.data || !x.data.length) { store.remove([main, small]); say(nice(x.error || { code: '42501' }), 'danger'); return; }
+            say('Bild „' + slug + '“ ist hochgeladen. Du kannst es jetzt bei einem Produkt auswählen.', 'success');
+            onSaved(); reset(); open(false);
+          });
+        });
+      });
+    });
+
+    function fill(im) {
+      editing = im; pending = null;
+      f.file.wrap.hidden = true; f.file.input.required = false; f.slug.input.value = slugOf(im.path); f.slug.input.readOnly = true;
+      f.alt.input.value = im.alt; f.author.input.value = im.author || ''; f.license.input.value = im.license || '';
+      f.url.input.value = im.source_url || ''; f.origin.input.value = im.origin_note || '';
+      f.ai.input.checked = im.ai_generated; f.open.input.checked = im.credit_open; syncOpen();
+      preview.src = storageUrl(im.path_small || im.path); preview.alt = im.alt; previewWrap.hidden = false;
+      title.textContent = 'Bild bearbeiten: ' + slugOf(im.path); submit.textContent = 'Änderungen speichern'; cancel.hidden = false;
+      open(true); el.scrollIntoView({ block: 'start' }); f.alt.input.focus();
+    }
+    reset();
+    return { el: el, fill: fill };
+  }
+
+  function adminImages() {
+    var pane = $('#pane-img');
+    Promise.all([
+      client.from('images').select(IMG_COLS).order('created_at', { ascending: false }),
+      client.from('products').select('id,name,img').not('img', 'is', null)
+    ]).then(function (res) {
+      if (res[0].error) { return failBox(pane, res[0].error); }
+      clear(pane);
+      var usedBy = {};
+      (res[1].data || []).forEach(function (p) { (usedBy[p.img] = usedBy[p.img] || []).push(p.name); });
+      var form = imageForm(function () { adminImages(); if (can('produkte')) { adminProducts(); } if (can('admin')) { adminLog(); } });
+      pane.appendChild(form.el);
+      pane.appendChild(h('p', { class: 'mt-4', text: 'Hier stehen die Bilder, die du hochgeladen hast, mit Alt-Text und Bildnachweis. Wähle sie im Reiter „Produkte“ bei einem Produkt aus. Der Bildnachweis erscheint automatisch auf der Seite „Bildnachweis“. Die Bilder, die schon im Projekt liegen, stehen dort fest und werden hier nicht angezeigt.' }));
+      if (!res[0].data.length) { pane.appendChild(h('p', { text: 'Noch keine Bilder hochgeladen.' })); return; }
+      pane.appendChild(table('Hochgeladene Bilder', ['Bild', 'Alt-Text', 'Bildnachweis', 'Aktion'], res[0].data.map(function (im) {
+        var slug = slugOf(im.path), used = usedBy[slug] || [];
+        var thumb = h('img', { class: 'pf-preview', width: '45', height: '60', alt: im.alt, loading: 'lazy' });
+        thumb.src = storageUrl(im.path_small || im.path);
+        var edit = btn('Bearbeiten', 'btn-primary'); edit.setAttribute('aria-label', 'Alt-Text und Bildnachweis von ' + slug + ' bearbeiten');
+        edit.addEventListener('click', function () { form.fill(im); });
+        var actions = [edit];
+        if (!used.length) {
+          var del = btn('Löschen', 'btn-dark'); del.setAttribute('aria-label', slug + ' löschen');
+          del.addEventListener('click', function () {
+            confirmBox('Bild löschen?', 'Das Bild „' + slug + '“ wird mit Alt-Text und Bildnachweis endgültig gelöscht. Das kann nicht rückgängig gemacht werden.', 'Ja, Bild löschen', function () {
+              busy(del, true);
+              client.from('images').delete().eq('id', im.id).select('id').then(function (x) {
+                if (x.error || !x.data || !x.data.length) { busy(del, false); say(nice(x.error || { code: '42501' }), 'danger'); return; }
+                client.storage.from(BUCKET).remove([im.path, im.path_small].filter(Boolean)).then(function () {
+                  say('Bild „' + slug + '“ ist gelöscht.', 'success');
+                  adminImages(); if (can('produkte')) { adminProducts(); } if (can('admin')) { adminLog(); }
+                });
+              });
             });
           });
-          var link = h('a', { href: v.source_url, target: '_blank', rel: 'noopener noreferrer', text: v.source_name });
-          link.appendChild(h('span', { class: 'visually-hidden', text: ' (öffnet in neuem Tab)' }));
-          return [h('code', { text: v.product_id }), v.rating + ' von 5',
-            h('span', {}, [h('strong', { text: v.title }), h('br'), h('small', { text: v.author_name + ' · ' }), link]),
-            day(v.reviewed_at), h('div', { class: 'form-check' }, [pub]), b];
-        })));
-      });
+          actions.push(del);
+        }
+        return [thumb,
+          h('span', {}, [im.alt, h('br'), h('small', { class: 'text-muted', text: slug + (used.length ? ' · benutzt bei: ' + used.join(', ') : '') })]),
+          h('span', {}, [im.author || '[offen]', im.ai_generated ? ' (KI-generiert)' : '', h('br'), h('small', { text: (im.license || '') + (im.credit_open ? ' · Nachweis offen' : '') })]),
+          h('div', { class: 'd-flex flex-wrap flex-lg-nowrap gap-2' }, actions)];
+      })));
+    });
   }
 
   /* Stammdaten (nur Admin): Kategorien, Regionen, Rabattstufen – ein gemeinsamer Baustein */
@@ -1018,7 +1241,7 @@
   }
 
   /* Änderungsprotokoll (nur Admin): die letzten 100 Einträge */
-  var TABLE_NAME = { products: 'Produkt', categories: 'Kategorie', regions: 'Region', discounts: 'Rabattstufe', reviews: 'Bewertung',
+  var TABLE_NAME = { products: 'Produkt', categories: 'Kategorie', regions: 'Region', discounts: 'Rabattstufe', reviews: 'Bewertung', images: 'Bild',
     staff_permissions: 'Mitarbeiterrecht', profiles: 'Konto', orders: 'Bestellung', events: 'Statistikdaten', chat_knowledge: 'Galo-Wissen' };
   var ACTION = { insert: 'angelegt', update: 'geändert', delete: 'gelöscht' };
 
@@ -1030,7 +1253,7 @@
     if (e.action !== 'update') {
       if (e.table_name === 'events') { return 'Alle Statistikdaten gelöscht (' + Number(e.changes.anzahl || 0).toLocaleString('de-DE') + ' Ereignisse)'; }
       if (e.table_name === 'staff_permissions') { return 'Recht ' + (PERM_NAME[e.changes.permission] || e.changes.permission); }
-      var label = e.changes.name || e.changes.title;   // Galo-Wissen hat einen Titel statt eines Namens
+      var label = e.changes.name || e.changes.title || e.changes.alt;   // Galo-Wissen hat einen Titel, ein Bild den Alt-Text
       return label ? '„' + short(label) + '“' : '';
     }
     return Object.keys(e.changes).map(function (k) {

@@ -30,7 +30,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Geschenkkörbe | **eigene Produkte** (z. B. Lisboa, Porto, Faro) mit unterschiedlichem Inhalt | `products.is_bundle` + Tabelle `bundle_items` |
 | Lagerbestand | **sinkt bei jeder Bestellung**; die Verwaltung soll wissen, wann nachbestellt wird | Bestellung ändert `stock`; Spalte `reorder_level` (Meldebestand) |
 | Kategorien / Regionen | **eigene Tabellen** | `categories`, `regions` |
-| Bilder | **eigene Tabelle** (später); **vorerst ein Hauptbild je Produkt** in `products.img`, in der Verwaltung aus einer Liste wählbar | `images` + Zwischentabelle `product_images`; bis dahin `products.img` |
+| Bilder | **eigene Tabelle `images`** für **hochgeladene** Bilder (Datei im öffentlichen Speicher, Alt-Text und Bildnachweis in der Tabelle, Reiter „Bilder“ in der Verwaltung); **vorerst ein Hauptbild je Produkt** in `products.img`, aus einer Liste wählbar (Dateien im Projekt und hochgeladene) | `images` (4.5); Galerie über `product_images` später; bis dahin `products.img` |
 | Rabatte | **Eigene Tabelle** mit 5 %, 10 % und 15 %; Kundenstatus (VIP, Premium, Standard, Neu) und Rabatt werden getrennt am Profil gepflegt | `discounts` (4.11), `profiles.customer_status`, `profiles.discount_id` |
 | Gratisversand mit Rabatt | Die 69-€-Grenze gilt für den Warenwert **nach** Rabatt | Rechenweg in 4.10 |
 | Wertgutschein | **Produkt mit `is_voucher` = wahr** (Festbetrag, z. B. 25 €): kein Lager, kein Versand, Zustellung als PDF per E-Mail. Gutschein-Codes und PDF-Versand sind noch nicht gebaut | `products.is_voucher` (4.3), Rechenweg in 4.10 |
@@ -127,7 +127,7 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschni
 **Reihenfolge der Spalten:** Die Tabelle oben ist nach Aufgabe gruppiert (fürs CMS). In der Datenbank (`schema.sql`) steht die Reihenfolge der Spalten anders: `id`, `stock`, `name`, `brand`, `is_bundle`, `active`, `price_cents`, `category_id`, `region_id`, `amount`, `unit`, `reorder_level`, `cool`, `allergens`, `bio`, `trad`, `badges`, `rating`, `rating_count`, `description`, `created_at`, `img` (nachträglich angefügt). Das ist nur Optik, der Code nutzt Spaltennamen.
 
 Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel).
-**Bild (`img`):** Ein Hauptbild pro Produkt. Die Verwaltung wählt es aus einer Liste der vorhandenen Bilder (erzeugt von `build.py` aus `assets/img`); hochgeladen wird nichts, die Datei und ihr Bildnachweis (`IMAGE_CREDITS`) kommen über das Projekt. Ist `img` leer, bleibt das Bild aus `build.py`. Mehrere Bilder pro Produkt (Galerie) und Bildnachweise in der Datenbank kommen später über `images` / `product_images` (4.5, 4.6); dann wird `img` dorthin übernommen und entfällt.
+**Bild (`img`):** Ein Hauptbild pro Produkt. Die Verwaltung wählt es aus einer Liste: Bilder aus dem Projekt (erzeugt von `build.py` aus `assets/img`, Nachweis in `IMAGE_CREDITS`) und **hochgeladene Bilder** (Reiter „Bilder“, Tabelle `images` 4.5; `img` = Kurzname, also `path` ohne `.webp`). Ist `img` leer, bleibt das Bild aus `build.py`. Mehrere Bilder pro Produkt (Galerie) und Bildnachweise in der Datenbank kommen später über `images` / `product_images` (4.5, 4.6); dann wird `img` dorthin übernommen und entfällt.
 Nicht gespeichert, weil berechnet: **Grundpreis** (`price_cents / amount * 1000`) und **Herkunftsland** (aus der Region).
 Bewertungen: Die einzelnen Bewertungen stehen in `reviews` (4.12). `rating` und `rating_count` sind nur Demo-Werte, damit im Shop schon Sterne erscheinen. Sobald echte Bewertungen importiert sind, entfallen beide Spalten und werden als Durchschnitt und Anzahl der freigegebenen Bewertungen berechnet (keine doppelte Speicherung).
 
@@ -146,21 +146,23 @@ Ein Geschenkkorb ist ein Produkt mit `is_bundle` = wahr. Was drin ist, steht hie
 
 ### 4.5 `images` (Bilder)
 
-Die Bilddatei bleibt eine Datei im Projekt; die Tabelle hält Pfad, Alt-Text und den **Bildnachweis** (heute `IMAGE_CREDITS` in `build.py`, Pflicht laut CLAUDE.md).
+Hier stehen die **in der Verwaltung hochgeladenen** Bilder (Reiter „Bilder“). Die Datei liegt im **öffentlichen Speicher** (Storage-Bucket `product-images`), die Tabelle hält Dateiname, **Alt-Text** und den **Bildnachweis**. Die Bilder, die schon im Projekt in `assets/img` liegen, stehen weiter in `IMAGE_CREDITS` (`build.py`); die Seite „Bildnachweis“ zeigt beide Listen. Der Browser verkleinert jedes Bild vor dem Hochladen (mittig auf 3:4 zugeschnitten, WebP, 600×800 und 180×240), darum nimmt der Speicher nur `image/webp` bis 1 MB.
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
 | `id` | bigint | Primärschlüssel | `1` |
-| `path` | text | Pflicht; nur der Pfad einer echten Shop-Seite (Positivliste: `/`, `/index.html`, `/shop.html`, `/product.html`, `/cart.html`, `/checkout.html` usw., mit oder ohne Präfix `/alma-iberica-shop`), ohne `?…` und `#…` | `/product.html` |
-| `path_small` | text | darf leer sein; kleine Variante (180×240, `-s`) | `assets/img/bacalhau-s.webp` |
-| `alt` | text | Pflicht, bei Produktbildern nicht leer (reine Dekoration: leer erlaubt) | Bacalhau Graúdo, Stockfisch getrocknet |
-| `author` | text | Urheber | Alma Ibérica (Eigenleistung) |
-| `license` | text | Lizenz (mit Version) | KI-generiert, keine Rechte Dritter bekannt |
-| `source_url` | text | Link zu Quelle / Lizenz, darf leer sein | – |
-| `origin_note` | text | Herkunft: wie das Bild entstand | Selbst erzeugt mit tools/make_images.py |
-| `ai_generated` | boolean | Standard: falsch; wahr = Badge „KI-generiert“ | wahr |
-| `credit_open` | boolean | Standard: falsch; wahr = Herkunft noch unklar (nachfragen) | falsch |
+| `path` | text | Pflicht, eindeutig; **Dateiname im Speicher** = Kurzname + `.webp` (nur `a–z`, `0–9`, `-`); danach nicht mehr änderbar | `honig-orange.webp` |
+| `path_small` | text | darf leer sein; kleine Variante 180×240 = Kurzname + `-s.webp` | `honig-orange-s.webp` |
+| `alt` | text | **Pflicht**, 1 bis 300 Zeichen; beschreibt, was man sieht; dient im Shop als `alt` des Bildes und als „Motiv“ auf der Seite Bildnachweis | Glas Orangenhonig mit Holzlöffel |
+| `author` | text | Urheber/in; Pflicht, außer `credit_open` ist wahr | Alma Ibérica (Eigenleistung) |
+| `license` | text | Lizenz mit Version; Pflicht, außer `credit_open` ist wahr; Lizenzen mit „NC“ oder „ND“ lehnt die Verwaltung ab | KI-generiert, keine Rechte Dritter bekannt |
+| `source_url` | text | Link zu Quelle / Lizenz (`https://`), darf leer sein; bei CC BY Pflicht (prüft die Verwaltung) | – |
+| `origin_note` | text | Herkunft: wie das Bild entstand | Mit KI erzeugt |
+| `ai_generated` | boolean | Standard: falsch; wahr = Badge „KI-generiert“ im Shop | wahr |
+| `credit_open` | boolean | Standard: falsch; wahr = Herkunft noch unklar, Nachweis später ergänzen | falsch |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
+
+**Regeln:** Ein Bild, das ein Produkt noch benutzt (`products.img` = Kurzname), lässt sich nicht löschen (Trigger, Fehler `bild_in_benutzung`). Nach dem Anlegen ändert die Verwaltung nur Alt-Text und Bildnachweis (Spaltenrecht), nie `path`. Jede Änderung steht im Protokoll. **Rechte:** lesen jeder (Pfad, Alt-Text und Nachweis sind öffentlich); anlegen, ändern, löschen nur mit dem Recht `produkte`; die Datei im Speicher dürfen ebenfalls nur Verwaltung mit `produkte` anlegen oder löschen (Überschreiben gibt es nicht). Der Shop (`db.js`) bildet die Adresse `…/storage/v1/object/public/product-images/<path>`; die Content-Security-Policy erlaubt sie in `img-src`.
 
 ### 4.6 `product_images` (Bilder eines Produkts)
 
@@ -842,7 +844,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 |---|---|---|---|---|
 | `categories`, `regions` | lesen | lesen | lesen | lesen, anlegen, ändern |
 | `products`, `bundle_items` | aktive lesen | aktive lesen | `produkte`: alle lesen, anlegen, ändern | alle lesen, anlegen, ändern |
-| `images`, `product_images` | lesen | lesen | `produkte`: anlegen, ändern | lesen, anlegen, ändern |
+| `images`, `product_images` | lesen | lesen | `produkte`: anlegen, löschen, Alt-Text und Nachweis ändern | lesen, anlegen, löschen, ändern |
 | `profiles` | – | eigenes lesen und ändern, **ohne Rolle, Status und Rabatt** | eigenes lesen und ändern | alle lesen, Status und Rabatt zuweisen, Rolle kunde ↔ mitarbeiter über `admin_set_staff` |
 | `orders` | **anlegen** nur über `place_order` (4.10), nie direkt schreiben, nie lesen | eigene lesen; anlegen nur über `place_order` | `bestellungen`: alle lesen, Status ändern, Storno über `admin_cancel_order` | alle lesen; Status nur über `admin_cancel_order` bzw. Status-Update |
 | `order_items` | wie `orders` (nur mit der Bestellung) | eigene lesen | `bestellungen`: alle lesen | alle lesen |

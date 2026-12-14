@@ -332,7 +332,8 @@ def credits_body():
 <div class="table-responsive"><table class="table table-stack align-middle"><caption class="visually-hidden">Herkunft und Lizenz der Bilder</caption>
 <thead><tr><th scope="col">Motiv</th><th scope="col">Herkunft</th><th scope="col">Urheber/in</th><th scope="col">Lizenz</th></tr></thead>
 <tbody>
-{rows}</tbody></table></div>
+{rows}</tbody>
+<tbody data-credits-db></tbody></table></div>
 <section class="alert alert-success mt-4" aria-labelledby="thanks-title"><h2 class="h3" id="thanks-title"><i class="bi bi-heart-fill" aria-hidden="true"></i> Ein riesengroßes Dankeschön!</h2>
 <p class="mb-2">Die Bilder in unserem Slider stammen von leidenschaftlichen Fotografinnen und Fotografen, die ihre Arbeit kostenlos auf Pexels teilen. Ohne ihren Blick für Licht, Farben und Momente wäre unsere Startseite nur halb so schön. Vielen, vielen Dank an {thanks}!</p>
 <p class="mb-0">Schaut gern auf ihren Profilen vorbei und lasst dort ein Dankeschön da.</p></section>

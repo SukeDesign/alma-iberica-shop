@@ -14,7 +14,7 @@
        Ändert sich die Supabase-URL, hier connect-src UND assets/js/supabase-config.js anpassen. -->
   <!-- Referrer-Policy: keine Herkunftsangabe an andere Seiten (Supabase, externe Links) -->
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self' https://ufpfhyhezxyyobyabunx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://ufpfhyhezxyyobyabunx.supabase.co; media-src 'self'; connect-src 'self' https://ufpfhyhezxyyobyabunx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#7F1D23">
   <!-- GEO / Local SEO: Standort Essen (Werte aus build.py → BRAND) -->
   <meta name="geo.region" content="DE-NW">
@@ -220,7 +220,7 @@
         <li class="nav-item" role="presentation" data-need="bestellungen" hidden><button class="nav-link" id="tab-ord" data-bs-toggle="tab" data-bs-target="#pane-ord" type="button" role="tab" aria-controls="pane-ord" aria-selected="false">Bestellungen</button></li>
         <li class="nav-item" role="presentation" data-need="produkte" hidden><button class="nav-link" id="tab-prod" data-bs-toggle="tab" data-bs-target="#pane-prod" type="button" role="tab" aria-controls="pane-prod" aria-selected="false">Produkte</button></li>
         <li class="nav-item" role="presentation" data-need="bestand" hidden><button class="nav-link" id="tab-low" data-bs-toggle="tab" data-bs-target="#pane-low" type="button" role="tab" aria-controls="pane-low" aria-selected="false">Bestand</button></li>
-        <li class="nav-item" role="presentation" data-need="bewertungen" hidden><button class="nav-link" id="tab-rev" data-bs-toggle="tab" data-bs-target="#pane-rev" type="button" role="tab" aria-controls="pane-rev" aria-selected="false">Bewertungen</button></li>
+        <li class="nav-item" role="presentation" data-need="produkte" hidden><button class="nav-link" id="tab-img" data-bs-toggle="tab" data-bs-target="#pane-img" type="button" role="tab" aria-controls="pane-img" aria-selected="false">Bilder</button></li>
         <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-cat" data-bs-toggle="tab" data-bs-target="#pane-cat" type="button" role="tab" aria-controls="pane-cat" aria-selected="false">Kategorien</button></li>
         <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-reg" data-bs-toggle="tab" data-bs-target="#pane-reg" type="button" role="tab" aria-controls="pane-reg" aria-selected="false">Regionen</button></li>
         <li class="nav-item" role="presentation" data-need="admin" hidden><button class="nav-link" id="tab-disc" data-bs-toggle="tab" data-bs-target="#pane-disc" type="button" role="tab" aria-controls="pane-disc" aria-selected="false">Rabatte</button></li>
@@ -237,7 +237,7 @@
         <div class="tab-pane fade" id="pane-ord" role="tabpanel" aria-labelledby="tab-ord" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-prod" role="tabpanel" aria-labelledby="tab-prod" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-low" role="tabpanel" aria-labelledby="tab-low" tabindex="0"></div>
-        <div class="tab-pane fade" id="pane-rev" role="tabpanel" aria-labelledby="tab-rev" tabindex="0"></div>
+        <div class="tab-pane fade" id="pane-img" role="tabpanel" aria-labelledby="tab-img" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-cat" role="tabpanel" aria-labelledby="tab-cat" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-reg" role="tabpanel" aria-labelledby="tab-reg" tabindex="0"></div>
         <div class="tab-pane fade" id="pane-disc" role="tabpanel" aria-labelledby="tab-disc" tabindex="0"></div>

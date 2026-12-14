@@ -25,7 +25,44 @@
   var IMG_V = '?v=2';   // wie in alma.js
   // KI-Kennzeichnung je Bild (aus build.py, Liste window.AI_IMAGES)
   var AI_IMG = {}; (window.AI_IMAGES || []).forEach(function (x) { AI_IMG[x.img] = x.ai; });
-  function imgSrc(name, small) { return 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
+  // Hochgeladene Bilder (Verwaltung, Reiter „Bilder“): Datei im öffentlichen Speicher, Alt-Text und Bildnachweis in der Tabelle images.
+  // window.AI_UPLOADS = { kurzname: { url, small, alt } } liest auch alma.js (Warenkorb, Suche, Schnellansicht).
+  var UPLOADS = window.AI_UPLOADS = window.AI_UPLOADS || {};
+  function imgSrc(name, small) { var u = UPLOADS[name]; return u ? (small ? u.small : u.url) : 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
+  function imgAlt(name, fallback) { var u = UPLOADS[name]; return u && u.alt ? u.alt : fallback; }
+  function storageUrl(path) { return CFG.url.replace(/\/$/, '') + '/storage/v1/object/public/product-images/' + path; }
+  // Seite „Bildnachweis“ (credits.html): Nachweis der hochgeladenen Bilder unter die feste Liste hängen (nur textContent)
+  function creditCell(label, text, href) {
+    var td = document.createElement('td'); td.setAttribute('data-label', label);
+    if (href && /^https:\/\//.test(href)) {
+      var a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
+      var v = document.createElement('span'); v.className = 'visually-hidden'; v.textContent = ' (öffnet in neuem Tab)'; a.appendChild(v); td.appendChild(a);
+    } else { td.textContent = text; }
+    return td;
+  }
+  function applyCredits(rows) {
+    var tb = $('[data-credits-db]'); if (!tb) { return; }
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr'), th = document.createElement('th');
+      th.scope = 'row'; th.textContent = r.alt; tr.appendChild(th);
+      var origin = r.credit_open ? '[Herkunft noch offen]' : (r.origin_note || '–');
+      if (r.ai_generated) { origin += ' Im Shop als „KI-generiert“ gekennzeichnet.'; }
+      tr.appendChild(creditCell('Herkunft', origin));
+      tr.appendChild(creditCell('Urheber/in', r.author || '[noch offen]'));
+      tr.appendChild(creditCell('Lizenz', r.license || '[noch offen]', r.source_url));
+      tb.appendChild(tr);
+    });
+  }
+  function applyImages(rows) {
+    applyCredits(rows);
+    rows.forEach(function (r) {
+      var key = String(r.path).replace(/\.webp$/, '');
+      UPLOADS[key] = { url: storageUrl(r.path), small: storageUrl(r.path_small || r.path), alt: r.alt || '' };
+      AI_IMG[key] = !!r.ai_generated;
+    });
+    // products.js kennt die KI-Kennzeichnung nur für Dateien aus dem Projekt
+    PRODUCTS.forEach(function (p) { if (UPLOADS[p.img]) { p.ai = !!AI_IMG[p.img]; } });
+  }
   var TIMEOUT_MS = 5000;
   var state = 'loading';   // loading | ok | error
 
@@ -94,7 +131,7 @@
     setText(card, '.p-base', p.base + ' · inkl. MwSt., zzgl. Versand');
     var img = $('.p-media img', card);
     if (img) {
-      img.alt = p.name;
+      img.alt = imgAlt(p.img, p.name);
       if (p.img) {
         img.src = imgSrc(p.img);
         // Badge „KI-generiert“ passend zum gewählten Bild
@@ -239,7 +276,8 @@
   }
 
   /* ---------- Daten anwenden ---------- */
-  function apply(rows, cats, regs) {
+  function apply(rows, cats, regs, imgs) {
+    if (imgs) { applyImages(imgs); }
     if (cats) { applyCategories(cats); }
     if (regs) { applyRegions(regs); }
     var byId = {};
@@ -294,7 +332,7 @@
         if (d.allergens) { setText(pdp, '[data-pdp-allergens]', d.allergens); }
         if (d.weight) { setText(pdp, '[data-pdp-weight]', d.weight.replace('.', ',')); }
         if (d.img) {
-          var pim = $('[data-pdp-img]'); if (pim) { pim.src = imgSrc(d.img); pim.alt = d.name; }
+          var pim = $('[data-pdp-img]'); if (pim) { pim.src = imgSrc(d.img); pim.alt = imgAlt(d.img, d.name); }
           var aib = $('[data-ai-badge]'); if (aib) { aib.hidden = !AI_IMG[d.img]; }
           var th = $('[data-thumb]'); if (th) { th.dataset.thumb = d.img; var ti = $('img', th); if (ti) { ti.src = imgSrc(d.img, true); } }
         }
@@ -325,9 +363,12 @@
     .then(function (r) { return r.error || !r.data || !r.data.length ? null : r.data; }, function () { return null; });
   var regQuery = client.from('regions').select('id,name,country')
     .then(function (r) { return r.error || !r.data || !r.data.length ? null : r.data; }, function () { return null; });
+  // Hochgeladene Bilder: Fehler oder leer → null (dann gibt es nur die Bilder aus dem Projekt)
+  var imgQuery = client.from('images').select('path,path_small,alt,author,license,source_url,origin_note,ai_generated,credit_open').order('created_at')
+    .then(function (r) { return r.error || !r.data || !r.data.length ? null : r.data; }, function () { return null; });
   function orNull(p) { return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok(null); }, TIMEOUT_MS); })]); }
   Promise.race([query, timeout]).then(function (res) {
     if (res.error || !res.data || !res.data.length) { throw (res.error || new Error('keine Daten')); }
-    return Promise.all([orNull(catQuery), orNull(regQuery)]).then(function (x) { apply(res.data, x[0], x[1]); });
+    return Promise.all([orNull(catQuery), orNull(regQuery), orNull(imgQuery)]).then(function (x) { apply(res.data, x[0], x[1], x[2]); });
   }).catch(function () { showError(); });
 })();
