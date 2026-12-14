@@ -270,7 +270,7 @@ table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospac
 </article>
 <article class="tcard g-katalog" id="t-products" style="--i:2">
   <header><h3>Produkte und Geschenkkörbe <code>products</code></h3><span class="tag">Katalog</span></header>
-  <p>Das Herzstück: alle Artikel des Shops, <strong>auch die Geschenkkörbe</strong> (<code>is_bundle</code> = wahr). Die Spalten sind nach Aufgabe gruppiert (Stammdaten, Preis, Lager, Texte …), damit sie später im CMS als eigene Felder pflegbar sind.</p>
+  <p>Das Herzstück: alle Artikel des Shops, <strong>auch die Geschenkkörbe</strong> (<code>is_bundle</code> = wahr). Die Spalten sind nach Aufgabe gruppiert (Stammdaten, Preis, Lager, Texte …), damit sie in der Verwaltung als eigene Felder pflegbar sind.</p>
   <p class="bez"><strong>Beziehungen:</strong> Gehört zu einer Kategorie und optional zu einer Region; hat Bilder und Bewertungen, steckt in Bestellpositionen und – bei Körben – in <code>bundle_items</code>.</p>
   
   <details><summary><span>Alle Spalten (18)</span></summary>
@@ -491,7 +491,6 @@ table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospac
   <h2>Noch offen</h2>
   <p class="lead">Diese Punkte sind noch nicht entschieden. Wer sie berührt, bitte vorher im Team klären.</p>
   <ul class="open">
-    <li><strong>CMS:</strong> Winter CMS oder WordPress? Davon hängt ab, wer die Daten hält (Supabase/PostgreSQL oder die CMS-Datenbank). Produkte, Bestellungen, Rabatte, Bewertungen und Lager sollen nur an einer Stelle gepflegt werden.</li>
     <li><strong>Versandwerte</strong> (69 €, 5,90 €, 4,90 €): bewusst später in eine Tabelle <code>shop_settings</code>.</li>
     <li><strong>Echte Bewertungen:</strong> wann fallen die Demo-Spalten <code>rating</code> / <code>rating_count</code> weg? Sollen Kunden später direkt im Shop bewerten?</li>
     <li><strong>Gäste:</strong> sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein.</li>

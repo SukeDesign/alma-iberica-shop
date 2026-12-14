@@ -9,7 +9,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 
 | Was | Heute | Künftig |
 |---|---|---|
-| Produkte | fest in `build.py` (`PRODUCTS`, 18 Stück), daraus entstehen alle Seiten | einmal in der Datenbank pflegen (später im CMS) |
+| Produkte | fest in `build.py` (`PRODUCTS`, 18 Stück), daraus entstehen alle Seiten | einmal in der Datenbank pflegen (in der Verwaltung, kein CMS) |
 | Bilder | Dateien in `assets/img`, Herkunft in `IMAGE_CREDITS` (`build.py`) | Tabelle `images` (Pfad, Alt-Text, Bildnachweis) |
 | Geschenkkörbe | nur Teaser auf `gifts.html`, im Warenkorb ohne Produkt-ID (`x-…`) | echte Produkte vom Typ „Set“ |
 | Warenkorb | Browser (`ai_cart`) | bleibt im Browser, bis bestellt wird |
@@ -42,7 +42,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Gäste | Daten werden gespeichert und für die Steuererklärung aufbewahrt | `orders`, siehe Abschnitt 11 |
 | Wie bestellt ein Gast, ohne dass Tabellen offen sind? | **Nur über die Funktion `place_order`**; Besucher bekommen kein Schreibrecht auf Tabellen. Missbrauchsschutz durch Limits (4.10a) | `orders.subtotal_cents`, `orders.terms_accepted_at`; Funktionen `place_order`, `admin_cancel_order` |
 | Bestellnummer | fortlaufend **ab 1**, Anzeige 5-stellig mit führenden Nullen (`#00012`) | `orders.id` startet bei 1; nur die Anzeige füllt mit Nullen auf |
-| CMS | noch offen, wahrscheinlich Winter CMS oder WordPress | siehe Abschnitt 7 |
+| CMS | **Entschieden (14.12.2026): kein CMS** (weder Winter CMS noch WordPress). Der Shop-Inhaber pflegt alles über die Verwaltung im Konto (Rolle `admin`, dazu `mitarbeiter` mit einzeln vergebenen Rechten). Die Daten bleiben an einer Stelle: Supabase / PostgreSQL | Abschnitt 7; Rollen und Rechte 4.13 |
 | Mitarbeiter | **Dritte Rolle `mitarbeiter`** mit einzeln vergebenen Rechten. Die Person registriert sich normal, der Admin macht das Konto in der Verwaltung zum Mitarbeiter (kein geheimer Schlüssel nötig). Admins werden nur im SQL Editor ernannt | `profiles.role`, Tabelle `staff_permissions` (4.13), Funktion `admin_set_staff` |
 | Wer hat was geändert? | **Änderungsprotokoll** für alle Änderungen von Admins und Mitarbeitern; nur der Admin liest es | Tabelle `audit_log` (4.14) |
 
@@ -97,7 +97,7 @@ Werte wie `REGIONS` in `build.py`: alentejo, douro, minho, setubal, azoren (Port
 
 ### 4.3 `products` (Produkte und Sets)
 
-Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschnitt 7).
+Die Felder sind bewusst nach Aufgabe gruppiert (wichtig für die Eingabemasken der Verwaltung, siehe Abschnitt 7).
 
 | Gruppe | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|---|
@@ -124,7 +124,7 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig fürs CMS, siehe Abschni
 | Bewertung (Demo) | `rating` | numeric(2,1) | 0 bis 5, darf leer sein; **Demo-Wert**, später aus `reviews` berechnet | `4.8` |
 | | `rating_count` | integer | mindestens 0, Standard 0; **Demo-Wert**, später aus `reviews` berechnet | `212` |
 
-**Reihenfolge der Spalten:** Die Tabelle oben ist nach Aufgabe gruppiert (fürs CMS). In der Datenbank (`schema.sql`) steht die Reihenfolge der Spalten anders: `id`, `stock`, `name`, `brand`, `is_bundle`, `active`, `price_cents`, `category_id`, `region_id`, `amount`, `unit`, `reorder_level`, `cool`, `allergens`, `bio`, `trad`, `badges`, `rating`, `rating_count`, `description`, `created_at`, `img` (nachträglich angefügt). Das ist nur Optik, der Code nutzt Spaltennamen.
+**Reihenfolge der Spalten:** Die Tabelle oben ist nach Aufgabe gruppiert (für die Verwaltung). In der Datenbank (`schema.sql`) steht die Reihenfolge der Spalten anders: `id`, `stock`, `name`, `brand`, `is_bundle`, `active`, `price_cents`, `category_id`, `region_id`, `amount`, `unit`, `reorder_level`, `cool`, `allergens`, `bio`, `trad`, `badges`, `rating`, `rating_count`, `description`, `created_at`, `img` (nachträglich angefügt). Das ist nur Optik, der Code nutzt Spaltennamen.
 
 Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel).
 **Bild (`img`):** Ein Hauptbild pro Produkt. Die Verwaltung wählt es aus einer Liste: Bilder aus dem Projekt (erzeugt von `build.py` aus `assets/img`, Nachweis in `IMAGE_CREDITS`) und **hochgeladene Bilder** (Reiter „Bilder“, Tabelle `images` 4.5; `img` = Kurzname, also `path` ohne `.webp`). Ist `img` leer, bleibt das Bild aus `build.py`. Mehrere Bilder pro Produkt (Galerie) und Bildnachweise in der Datenbank kommen später über `images` / `product_images` (4.5, 4.6); dann wird `img` dorthin übernommen und entfällt.
@@ -807,22 +807,20 @@ erDiagram
 
 Lesehilfe: Am Kasten steht das Höchstens, davor das Mindestens. Beispiel: „Eine Bestellung hat eine oder viele Positionen; jede Position gehört zu genau einer Bestellung.“ Und: „Ein Profil hat keine oder viele Bestellungen; eine Bestellung gehört zu keinem oder einem Profil (Gast).“
 
-## 7. Fürs CMS: Felder sauber trennen
+## 7. Felder sauber trennen (Verwaltung statt CMS)
 
-Weil das Theme später in ein CMS kommt, ist die Frage berechtigt: **Ja, die Felder eines Produkts sollten getrennt und einzeln pflegbar sein.** Ein CMS bildet jedes Feld als eigenes Eingabefeld ab, und das Theme liest jedes Feld einzeln für die Produktseite. Deshalb gilt im Modell:
+**Die Felder eines Produkts sind getrennt und einzeln pflegbar.** Die Verwaltung bildet jedes Feld als eigenes Eingabefeld ab, und der Shop liest jedes Feld einzeln für die Produktseite. Deshalb gilt im Modell:
 
 1. **Ein Feld = eine Information.** Kein „Allergene und Herkunft“ in einem Textblock, kein jsonb-Sammelfeld. Aus dem früheren `details` wurde `allergens`; die Herkunft kommt aus `regions.country`.
 2. **Typisierte Felder statt Freitext:** Preis als Zahl (Cent), Kühlpflicht als Ja/Nein, Kategorie und Region als Auswahl aus Tabellen, Badges als Mehrfachauswahl.
-3. **Feldgruppen** (siehe 4.3): Stammdaten, Zuordnung, Preis und Einheit, Lager, Versand, Texte, Fakten, Auszeichnung, Bewertung. So lässt sich im CMS pro Gruppe ein Reiter oder Block bilden.
+3. **Feldgruppen** (siehe 4.3): Stammdaten, Zuordnung, Preis und Einheit, Lager, Versand, Texte, Fakten, Auszeichnung, Bewertung. So lässt sich in der Verwaltung pro Gruppe ein Reiter oder Block bilden.
 4. **Inhalt, Medien und Daten getrennt:** Texte (`description`), Bilder (`images`) und Zahlen (Preis, Bestand) liegen an getrennten Stellen. Ein Redakteur ändert Texte, ohne Preise zu sehen, und das Lager ändert die Verwaltung.
 5. **Nichts Berechnetes speichern:** Grundpreis, Herkunftsland und Verfügbarkeit von Sets werden vom Theme bzw. der Datenbank berechnet.
 6. **Schlüssel stabil:** `products.id` ist zugleich der URL-Name (Slug) und ändert sich nicht.
 
 Beispiel Produktseite: Titel = `name`, Preis = `price_cents`, Grundpreis = berechnet, Bild = Hauptbild aus `product_images`, Beschreibung = `description`, Allergene = `allergens`, Herkunft = `regions.name` und `regions.country`, Lagerstatus = aus `stock` (Text, nie nur Farbe).
 
-Noch offen: **Welches CMS** genau? Im Gespräch sind **Winter CMS** oder **WordPress**. Beide bringen ihr eigenes Datenmodell mit (nach unserem Kenntnisstand: Winter CMS über Plugins mit eigenen Tabellen und Backend-Formularen; WordPress über Beiträge bzw. eigene Beitragstypen mit Zusatzfeldern, mit WooCommerce zusätzlich eigene Produkt- und Bestelltabellen; das vor der Entscheidung prüfen). Dieses Modell ist deshalb der **fachliche Bauplan**: Welche Felder, Regeln und Beziehungen braucht der Shop? Je nach CMS wird er dort nachgebaut oder abgebildet.
-
-Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kurs (Supabase / PostgreSQL) oder die des CMS (meist MySQL / MariaDB)? Produkte, Bestellungen, Rabatte, Bewertungen und Lagerbestand sollten nur an **einer** Stelle gepflegt werden, nie doppelt.
+**Entschieden (14.12.2026): Es kommt kein CMS** (weder Winter CMS noch WordPress). Der Shop-Inhaber kann über das Admin- und das Mitarbeiter-Konto schon alles bearbeiten (Produkte, Bilder, Bestand, Bestellungen, Kategorien, Regionen, Rabatte, Galo-Wissen; Rechte siehe 4.13). Die Datenbank (Supabase / PostgreSQL) ist die **einzige Stelle**, an der Produkte, Bestellungen, Rabatte, Bewertungen und Lagerbestand gepflegt werden, nie doppelt. Die getrennten Felder aus der Liste oben bleiben trotzdem richtig: Sie machen die Eingabemasken der Verwaltung einfach und die Daten sauber.
 
 ## 8. Normalisierung (kurz begründet)
 
@@ -838,7 +836,7 @@ Vor der Entscheidung klären: **Wer hält die Daten?** Die Datenbank aus dem Kur
 |---|---|
 | Warenkorb | Browser (`ai_cart`), erst die Bestellung kommt in die Datenbank |
 | Einwilligung zur Statistik | Browser (`ai_consent` = `{stat, v}`), ohne Kennung |
-| Bilddateien | Dateien im Projekt (oder später Speicher des CMS); in der Datenbank nur Pfad, Alt-Text und Nachweis |
+| Bilddateien | Dateien im Projekt oder Supabase Storage (Bucket `product-images`); in der Datenbank nur Pfad, Alt-Text und Nachweis |
 | Passwörter | nur beim Login-Dienst, als Hashwert |
 | Zahlungsdaten (Kartennummer, PayPal-Zugang) | **nie** in Shop oder Datenbank; sie liegen bei Stripe (Checkout, 4.10b). In `orders` nur Status, Zahlart, Zeitpunkt und die Sitzungsnummer |
 | Wunschliste, zuletzt angesehen | Browser (`ai_wish`, `ai_recent`), **keine Tabelle** (so entschieden) |
@@ -1025,7 +1023,7 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 
 ## 14. Noch offen
 
-1. **CMS:** Winter CMS oder WordPress? Davon hängt ab, wer die Daten hält (siehe Abschnitt 7).
+1. *(entfällt: CMS-Frage am 14.12.2026 entschieden, kein CMS; Abschnitt 2 und 7)*
 2. **Versandwerte** (69 €, 5,90 €, 4,90 €) in eine Tabelle `shop_settings`? Bewusst **später**.
 3. **Echte Bewertungen:** Wann werden die Demo-Spalten `rating` / `rating_count` entfernt? Sollen Kunden später auch direkt im Shop bewerten (dann `customer_id` und Bezug zur Bestellung)?
 4. **Gäste:** Sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein; die Daten sind gespeichert. Auch die Bestätigungs-E-Mail ist noch nicht gebaut (braucht einen Mail-Dienst).
