@@ -1,13 +1,13 @@
 ﻿"""Erzeugt die Hero-Slider-Bilder (16:9) aus einem Quellordner.
 Aufruf: python tools/make_slider.py [Quellordner]
-Ausgabe: assets/img/slider/slide-N-{320,480,640,1280}.webp (640x360 = Basisformat).
+Ausgabe: assets/img/slider/slide-N-{320,480,640,800,1280}.webp (640x360 = Basisformat).
 Reihenfolge = Reihenfolge in SLIDES (PastÃ©is de Nata 'N' im Wechsel mit Landschaft/Deko).
 Pro Eintrag: (Dateiname, vertikaler Bildausschnitt 0=oben .. 1=unten)."""
 import sys, os
 from PIL import Image, ImageOps
 SRC = sys.argv[1] if len(sys.argv) > 1 else r"C:\Users\suked\Downloads\slider"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "img", "slider")
-WIDTHS = (320, 480, 640, 1280)
+WIDTHS = (320, 480, 640, 800, 1280)
 SLIDES = [
     ("pexels-jacqueline-goncalves-2155137161-34334096.jpg", .5),  # N  Pasteis auf Holzbrett
     ("pexels-rainer-rohtla-2157494180-34753108.jpg", .6),         #    Tram 25

@@ -16,7 +16,9 @@ Ebenso erzeugt: `assets/js/products.js` (nicht von Hand ändern).
 python build.py                       # alle Seiten + products.js neu erzeugen (Windows: python, nicht python3)
 python -m http.server 8123            # lokaler Server (auch in .claude/launch.json als "alma-shop" konfiguriert)
 python tools/make_images.py           # Platzhalterbilder erzeugen (braucht Pillow)
+python tools/make_extra_sizes.py      # slide-N-800.webp und geschenkkorb-gross-m.webp (aus den größeren Dateien, Pillow)
 ```
+**Ladezeit Startseite (PageSpeed, 14.12.2026):** Die Hero-Folien 2 bis 9 tragen `data-src`/`data-srcset` (Platzhalter-`src`); `alma.js` (`loadSlide`) lädt die nächste Folie erst 1,5 s nach dem Laden der Seite, die gewählte sofort. Vorher lud der Browser alle 9 Bilder (ca. 1 MB) gleichzeitig mit dem LCP-Bild, weil sie übereinander liegen und `loading="lazy"` sie als sichtbar ansieht. Neue Folie: gleiches Muster, sonst wird der LCP wieder schlechter. Handys bekommen die 800er-Größe (nicht 1280). Kachelbilder auf `index.html` nutzen dieselbe Adresse (`?v=2`) wie die Produktkarten, sonst lädt der Browser jedes Bild doppelt.
 Die Seiten laufen auch per Doppelklick auf `index.html` (Bootstrap liegt lokal; Internet nur für die Datenbank). Es gibt keinen Linter und keine automatischen Tests; nur ein Prüfskript für den Chat-Filter (`node tools/test-chat-filter.ts`, Node 22.6+). Nach dem Bauen auf die Meldung `WARN ungelöste Platzhalter` achten.
 
 ## Struktur

@@ -970,8 +970,21 @@
       heroBtn.setAttribute('aria-label', on ? 'Animation anhalten' : 'Animation fortsetzen');
       heroBtn.firstElementChild.className = 'bi ' + (on ? 'bi-pause-fill' : 'bi-play-fill');
     };
+    /* Folien 2 bis 9 laden erst nach dem Seitenstart (Ladezeit): Die Bilder tragen data-src/data-srcset
+       (ohne JavaScript sind sie ohnehin unsichtbar). Die jeweils nächste Folie wird früh genug geholt,
+       die gewählte sofort. */
+    var loadSlide = function (k) {
+      var im = slides[k] && slides[k].querySelector('img[data-srcset]');
+      if (!im) { return; }
+      im.srcset = im.getAttribute('data-srcset'); im.src = im.getAttribute('data-src');
+      im.removeAttribute('data-srcset'); im.removeAttribute('data-src');
+    };
+    var pageReady = false;
+    var onReady = function () { setTimeout(function () { pageReady = true; loadSlide(cur + 1); }, 1500); };
+    if (document.readyState === 'complete') { onReady(); } else { window.addEventListener('load', onReady); }
     var show = function (i) {
       cur = i;
+      loadSlide(i); if (pageReady) { loadSlide(i + 1); }
       slides.forEach(function (s, k) { s.classList.toggle('is-active', k === i); s.setAttribute('aria-hidden', String(k !== i)); });
       dots.forEach(function (d, k) { if (k === i) { d.setAttribute('aria-current', 'true'); } else { d.removeAttribute('aria-current'); } });
     };
