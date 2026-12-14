@@ -337,6 +337,7 @@ def render(f, body):
                  extra_head=m["extra_head"] + ('<link rel="stylesheet" href="assets/dist/galo.min.css">' if galo else ""),
                  galo_widget=part("galo") if galo else "",
                  galo_script='<script src="assets/dist/galo.min.js" defer></script>' if galo else "",
+                 account_script='<script src="assets/dist/account.min.js" defer></script>' if f == "account.html" else "",
                  demo_notice=DEMO_NOTICE)
     if m.get("pdp"):
         vars_.update(pdp_vars(m["pdp"]))
