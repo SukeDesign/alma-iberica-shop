@@ -445,7 +445,7 @@ def static_body(f):
         # Banner, Datenschutzseite und Technik müssen dasselbe sagen. Anker: #kontaktformular-daten, #zahlung, #widerruf,
         # #chatbot, #statistik (werden von Banner, Kontaktformular und Chat verlinkt).
         inner = f'''
-<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> Kurzfassung für diesen Demo-Shop (Stand 11.12.2026), keine Rechtsberatung. Bitte nur erfundene Angaben eingeben. Angaben in [eckigen Klammern] sind noch zu ergänzen.</p>
+<p class="alert alert-info"><i class="bi bi-info-circle" aria-hidden="true"></i> Kurzfassung für diesen Demo-Shop (Stand 14.12.2026), keine Rechtsberatung. Bitte nur erfundene Angaben eingeben. Angaben in [eckigen Klammern] sind noch zu ergänzen.</p>
 
 <section class="buy-box buy-box-grey mb-4" aria-labelledby="dp-kurz">
 <h2 class="h5" id="dp-kurz"><i class="bi bi-shield-check" aria-hidden="true"></i> Das Wichtigste in Kürze</h2>
@@ -458,11 +458,27 @@ def static_body(f):
 </ul>
 </section>
 
+<section class="mb-4" aria-labelledby="dp-uebersicht">
+<h2 class="h5" id="dp-uebersicht"><i class="bi bi-table" aria-hidden="true"></i> Übersicht: Wer verarbeitet was?</h2>
+<p>Die Karten darunter erklären jede Verarbeitung ausführlicher. Angaben in [eckigen Klammern] sind noch zu ergänzen.</p>
+<div class="table-responsive"><table class="table table-stack align-middle small"><caption class="visually-hidden">Verarbeitungen mit Zweck, Rechtsgrundlage, Empfänger, Drittland und Speicherdauer</caption><thead><tr><th scope="col">Verarbeitung</th><th scope="col">Zweck</th><th scope="col">Rechtsgrundlage</th><th scope="col">Empfänger</th><th scope="col">Drittland</th><th scope="col">Speicherdauer</th></tr></thead><tbody>
+<tr><th scope="row">Seite aufrufen (Hosting)</th><td data-label="Zweck">Seite ausliefern, Sicherheit</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. f DSGVO</td><td data-label="Empfänger">GitHub Pages (GitHub)</td><td data-label="Drittland">USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Kurz in den technischen Protokollen des Anbieters. [PLATZHALTER – Frist nach Angabe des Anbieters]</td></tr>
+<tr><th scope="row">Browser-Speicher (Warenkorb, Lieblinge, Datenschutz-Wahl, Anmeldung)</th><td data-label="Zweck">Funktionen, die Sie nutzen</td><td data-label="Rechtsgrundlage">§ 25 Abs. 2 Nr. 2 TDDDG (technisch erforderlich)</td><td data-label="Empfänger">Keiner, die Daten bleiben in Ihrem Browser</td><td data-label="Drittland">Nein</td><td data-label="Speicherdauer">Bis Sie sie löschen; Anmeldung bis zur Abmeldung; offene Zahlung und Chat-Verlauf bis zum Schließen des Tabs</td></tr>
+<tr><th scope="row">Konto und Bestellung</th><td data-label="Zweck">Vertrag, Lieferung, Konto</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. b DSGVO; Aufbewahrung lit. c</td><td data-label="Empfänger">Supabase (Datenbank, Anmeldung); Versanddienstleister [PLATZHALTER – eintragen]</td><td data-label="Drittland">Supabase: Daten in Frankfurt (EU). Versanddienstleister: [PLATZHALTER]</td><td data-label="Speicherdauer">Bestelldaten 10 Jahre; Konto bis Sie es löschen</td></tr>
+<tr><th scope="row">Zahlung</th><td data-label="Zweck">Zahlung abwickeln</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. b DSGVO</td><td data-label="Empfänger">Stripe Payments Europe (Irland); je nach Ihrer Wahl PayPal oder Google Pay</td><td data-label="Drittland">Stripe verarbeitet auch in den USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Bei uns wie die Bestelldaten, 10 Jahre (Ergebnis der Zahlung). Bei Stripe, PayPal und Google Pay nach deren Regeln</td></tr>
+<tr><th scope="row">Kontaktformular</th><td data-label="Zweck">Ihre Anfrage beantworten</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. f DSGVO, bei Vertragsfragen lit. b</td><td data-label="Empfänger">Resend (E-Mail); Supabase (Datenbank); Anthropic (nur der Nachrichtentext, nur wenn ein Mitarbeiter einen Antwortentwurf von der KI anfordert)</td><td data-label="Drittland">Resend und Anthropic: USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Datenbank 90 Tage, Postfach 6 Monate. Der KI-Entwurf wird nicht gespeichert</td></tr>
+<tr><th scope="row">Widerruf</th><td data-label="Zweck">Widerruf nachweisen und bestätigen</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB</td><td data-label="Empfänger">Supabase (Datenbank); Resend (Bestätigung per E-Mail)</td><td data-label="Drittland">Resend: USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">10 Jahre, wie die Bestelldaten</td></tr>
+<tr><th scope="row">Chat mit Galo, ohne Haken</th><td data-label="Zweck">Ihre Frage beantworten</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. f DSGVO</td><td data-label="Empfänger">Supabase (Funktion); Anthropic (KI Claude)</td><td data-label="Drittland">Anthropic: USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Keine Speicherung der Frage; der Verlauf liegt nur in Ihrem Tab. Ein Tageszähler ohne Inhalt 30 Tage</td></tr>
+<tr><th scope="row">Chat mit Galo, mit Haken</th><td data-label="Zweck">Fragen speichern, damit Galo besser wird</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)</td><td data-label="Empfänger">Supabase (Datenbank); sehen kann es nur der Administrator</td><td data-label="Drittland">Daten in Frankfurt (EU)</td><td data-label="Speicherdauer">30 Tage</td></tr>
+<tr><th scope="row">Statistik (nur nach „Annehmen“)</th><td data-label="Zweck">Nutzung des Shops auswerten</td><td data-label="Rechtsgrundlage">Einwilligung: § 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO</td><td data-label="Empfänger">Supabase (Datenbank); sehen kann es nur der Administrator</td><td data-label="Drittland">Daten in Frankfurt (EU)</td><td data-label="Speicherdauer">30 Tage</td></tr>
+</tbody></table></div>
+</section>
+
 <div class="row g-4">
 
 <div class="col-md-6"><section class="buy-box h-100" aria-labelledby="dp-wer">
 <h2 class="h5" id="dp-wer"><i class="bi bi-person-badge" aria-hidden="true"></i> Wer ist verantwortlich?</h2>
-<p>{BRAND["brand"]}<br>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}<br>E-Mail: <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a><br>Telefon: {BRAND["phone"]}</p>
+<p>[PLATZHALTER – Firmenname und Rechtsform, wie im Impressum]<br>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}<br>E-Mail: <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a><br>Telefon: {BRAND["phone"]}</p>
 <p class="mb-0">Hier erreichen Sie uns auch bei allen Fragen zu Ihren Daten.</p>
 </section></div>
 
