@@ -750,6 +750,22 @@ def write_min_assets():
         if old not in made: os.remove(os.path.join(dist, old)); print("entfernt:", old)
     print("%d CSS/JS-Dateien verkleinert: %d KiB -> %d KiB" % (len(made), round(big / 1024), round(small / 1024)))
 
+def check_icon_subset():
+    """Warnt, wenn der Shop ein Symbol benutzt (Klasse bi-<name>), das in der kleinen Icon-Schrift fehlt."""
+    lst = P("assets", "vendor", "bootstrap-icons", "fonts", "subset-icons.txt")
+    have = set(open(lst, encoding="utf-8").read().split()) if os.path.exists(lst) else set()
+    vendor = open(P("assets", "vendor", "bootstrap-icons", "bootstrap-icons.min.css"), encoding="utf-8").read()
+    known = set(re.findall(r"\.bi-([a-z0-9-]+)::before", vendor))
+    used = set()
+    for sub in (("src", "pages"), ("src", "partials"), ("assets", "js")):
+        d = P(*sub)
+        for f in os.listdir(d):
+            if f.endswith((".html", ".js")) and os.path.isfile(os.path.join(d, f)):
+                used |= set(re.findall(r"\bbi-([a-z0-9-]+)", open(os.path.join(d, f), encoding="utf-8").read()))
+    used |= set(re.findall(r"\bbi-([a-z0-9-]+)", open(P("build.py"), encoding="utf-8").read()))
+    miss = sorted((used & known) - have)
+    if miss: print("WARN Symbole fehlen in der Icon-Schrift (python tools/make_icon_subset.py ausführen):", ", ".join(miss))
+
 if __name__ == "__main__":
     # products.js (gemeinsame Datenquelle für Suche, Quick-View, Warenkorb)
     data = [dict(id=p["id"], name=p["name"], brand=p["brand"], cat=p["cat"], price=p["price"], base=base(p), img=p["img"], desc=p["desc"], cool=p["cool"], stock=p["stock"], ai=p["img"] in AI_IMGS, url=product_file(p)) for p in PRODUCTS]
@@ -767,4 +783,5 @@ if __name__ == "__main__":
     print(n, "Seiten erzeugt")
     write_seo_files()
     check_image_credits()
+    check_icon_subset()
     write_min_assets()
