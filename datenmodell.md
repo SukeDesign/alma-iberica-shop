@@ -25,7 +25,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 |---|---|---|
 | Gastbestellung ohne Konto? | **Ja** | `orders.customer_id` darf leer sein; E-Mail steht in der Bestellung |
 | Lieferadresse je Bestellung? | **Ja**; die Adresse im Profil darf später überschrieben werden | Name und Adresse werden in `orders` festgehalten (Wert zum Kaufzeitpunkt) |
-| Bewertungen? | **Eigene Tabelle** mit Titel, Text, Autor und Link zur Bewertungsplattform; die Demo-Werte bleiben vorerst als Zwischenspeicher | `reviews` (4.12); `products.rating` und `rating_count` nur Demo |
+| Bewertungen? | **Eigene Tabelle** mit Titel, Text, Autor und Link zur Bewertungsplattform. **Entschieden (14.12.2026):** Kunden bewerten nicht im Shop; echte Bewertungen kommen später über eine Schnittstelle von einem Bewertungsportal. Die Demo-Spalten `rating` / `rating_count` sind im Shop ausgeblendet und **bleiben in der Datenbank** | `reviews` (4.12); `products.rating` und `rating_count` |
 | Maximale Menge | 1–99 wie im Shop (Erklärung siehe 4.9) | Prüfregel `quantity` 1 bis 99 |
 | Geschenkkörbe | **eigene Produkte** (z. B. Lisboa, Porto, Faro) mit unterschiedlichem Inhalt | `products.is_bundle` + Tabelle `bundle_items` |
 | Lagerbestand | **sinkt bei jeder Bestellung**; die Verwaltung soll wissen, wann nachbestellt wird | Bestellung ändert `stock`; Spalte `reorder_level` (Meldebestand) |
@@ -39,7 +39,7 @@ Alle Personen, Adressen, E-Mail-Adressen, Bewertungen und Preise sind erfundene 
 | Importservice | keine Tabelle; nur der Text im Shop ändert sich („Wir überprüfen, ob es möglich ist.“) | – |
 | Lagerverlauf | `reorder_level` reicht | kein `stock_movements` |
 | Versandwerte in einer Tabelle | **später** | bleiben vorerst in `build.py` |
-| Gäste | Daten werden gespeichert und für die Steuererklärung aufbewahrt | `orders`, siehe Abschnitt 11 |
+| Gäste | Daten werden gespeichert. **Entschieden (14.12.2026):** Gäste können ihre Bestellung nicht einsehen; sie bekommen nur eine E-Mail mit Bestellnummer, Bestellung und Versandzeit (noch nicht gebaut). Aufbewahrung der Bestelldaten: **1 Jahr** | `orders`, siehe Abschnitt 11 |
 | Wie bestellt ein Gast, ohne dass Tabellen offen sind? | **Nur über die Funktion `place_order`**; Besucher bekommen kein Schreibrecht auf Tabellen. Missbrauchsschutz durch Limits (4.10a) | `orders.subtotal_cents`, `orders.terms_accepted_at`; Funktionen `place_order`, `admin_cancel_order` |
 | Bestellnummer | fortlaufend **ab 1**, Anzeige 5-stellig mit führenden Nullen (`#00012`) | `orders.id` startet bei 1; nur die Anzeige füllt mit Nullen auf |
 | CMS | **Entschieden (14.12.2026): kein CMS** (weder Winter CMS noch WordPress). Der Shop-Inhaber pflegt alles über die Verwaltung im Konto (Rolle `admin`, dazu `mitarbeiter` mit einzeln vergebenen Rechten). Die Daten bleiben an einer Stelle: Supabase / PostgreSQL | Abschnitt 7; Rollen und Rechte 4.13 |
@@ -121,15 +121,15 @@ Die Felder sind bewusst nach Aufgabe gruppiert (wichtig für die Eingabemasken d
 | Fakten | `allergens` | text | Standard: „keine“ | Fisch (Dorsch) |
 | | `bio`, `trad` | boolean | Standard: falsch | `trad` = wahr |
 | Auszeichnung | `badges` | text[] | Standard: leer; erlaubt: `bestseller`, `new`, `import` (das Badge „Kühlpflichtig“ kommt aus `cool`) | `{import}` |
-| Bewertung (Demo) | `rating` | numeric(2,1) | 0 bis 5, darf leer sein; **Demo-Wert**, später aus `reviews` berechnet | `4.8` |
-| | `rating_count` | integer | mindestens 0, Standard 0; **Demo-Wert**, später aus `reviews` berechnet | `212` |
+| Bewertung (Demo) | `rating` | numeric(2,1) | 0 bis 5, darf leer sein; **Demo-Wert**, im Shop ausgeblendet, bleibt in der Datenbank | `4.8` |
+| | `rating_count` | integer | mindestens 0, Standard 0; **Demo-Wert**, im Shop ausgeblendet, bleibt in der Datenbank | `212` |
 
 **Reihenfolge der Spalten:** Die Tabelle oben ist nach Aufgabe gruppiert (für die Verwaltung). In der Datenbank (`schema.sql`) steht die Reihenfolge der Spalten anders: `id`, `stock`, `name`, `brand`, `is_bundle`, `active`, `price_cents`, `category_id`, `region_id`, `amount`, `unit`, `reorder_level`, `cool`, `allergens`, `bio`, `trad`, `badges`, `rating`, `rating_count`, `description`, `created_at`, `img` (nachträglich angefügt). Das ist nur Optik, der Code nutzt Spaltennamen.
 
 Zusätzliche Regel: `stock` ist Pflicht, wenn `is_bundle` falsch ist (Prüfregel).
 **Bild (`img`):** Ein Hauptbild pro Produkt. Die Verwaltung wählt es aus einer Liste: Bilder aus dem Projekt (erzeugt von `build.py` aus `assets/img`, Nachweis in `IMAGE_CREDITS`) und **hochgeladene Bilder** (Reiter „Bilder“, Tabelle `images` 4.5; `img` = Kurzname, also `path` ohne `.webp`). Ist `img` leer, bleibt das Bild aus `build.py`. Mehrere Bilder pro Produkt (Galerie) und Bildnachweise in der Datenbank kommen später über `images` / `product_images` (4.5, 4.6); dann wird `img` dorthin übernommen und entfällt.
 Nicht gespeichert, weil berechnet: **Grundpreis** (`price_cents / amount * 1000`) und **Herkunftsland** (aus der Region).
-Bewertungen: Die einzelnen Bewertungen stehen in `reviews` (4.12). `rating` und `rating_count` sind nur Demo-Werte, damit im Shop schon Sterne erscheinen. Sobald echte Bewertungen importiert sind, entfallen beide Spalten und werden als Durchschnitt und Anzahl der freigegebenen Bewertungen berechnet (keine doppelte Speicherung).
+Bewertungen: Die einzelnen Bewertungen stehen in `reviews` (4.12). `rating` und `rating_count` sind nur Demo-Werte. Sie sind im Shop zurzeit **ausgeblendet** und bleiben in der Datenbank (Entscheidung 14.12.2026). Echte Bewertungen kommen später über eine Schnittstelle von einem Bewertungsportal; erst dann entscheidet sich, ob Durchschnitt und Anzahl aus `reviews` berechnet werden (keine doppelte Speicherung).
 
 ### 4.4 `bundle_items` (Inhalt der Geschenkkörbe)
 
@@ -384,7 +384,7 @@ Es gibt drei Stufen: 5 %, 10 % und 15 %. Der Admin weist sie einzelnen Kunden zu
 
 Bewertungen werden von einer Bewertungsplattform übernommen; jede Zeile verweist mit einem Link auf die Originalbewertung.
 
-**Zurzeit nicht in Gebrauch (14.12.2026):** Es gibt keine echten Bewertungen. Die Tabelle ist vorbereitet, wird aber **nicht ausgeführt**: Der Shop liest sie nicht, der Reiter „Bewertungen“ in der Verwaltung ist ausgeblendet, und die Sterne im Shop kommen aus den Demo-Werten `products.rating` und `products.rating_count`. Erst wenn echte Bewertungen vorliegen, wird sie angebunden (siehe „Noch offen“, Punkt 3).
+**Zurzeit nicht in Gebrauch (14.12.2026):** Es gibt keine echten Bewertungen. Die Tabelle ist vorbereitet, wird aber **nicht ausgeführt**: Der Shop liest sie nicht, der Reiter „Bewertungen“ in der Verwaltung ist ausgeblendet, und die Sterne im Shop kommen aus den Demo-Werten `products.rating` und `products.rating_count`. Erst wenn echte Bewertungen über die Schnittstelle zu einem Bewertungsportal vorliegen, wird sie angebunden. Die Demo-Spalten bleiben bis dahin in der Datenbank (Entscheidung 14.12.2026).
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
@@ -400,7 +400,7 @@ Bewertungen werden von einer Bewertungsplattform übernommen; jede Zeile verweis
 | `published` | boolean | Standard: falsch; der Admin gibt frei, erst dann ist sie im Shop sichtbar | wahr |
 | `created_at` | timestamptz | Standard: jetzt | automatisch |
 
-Aus den freigegebenen Bewertungen werden Durchschnitt und Anzahl pro Produkt berechnet (Sterne im Shop). Bewertungen schreiben im Shop nicht die Kunden selbst; sie werden importiert und vom Admin freigegeben. Sollen Kunden später im Shop bewerten, kommen `customer_id` und ein Bezug zur Bestellung dazu.
+Aus den freigegebenen Bewertungen werden Durchschnitt und Anzahl pro Produkt berechnet (Sterne im Shop). Bewertungen schreiben im Shop nicht die Kunden selbst; sie werden über eine Schnittstelle von einem Bewertungsportal geholt und vom Admin freigegeben. Eine Bewertung direkt im Shop ist nicht vorgesehen (Entscheidung 14.12.2026).
 
 ### 4.13 `staff_permissions` (Rechte der Mitarbeiter)
 
@@ -429,7 +429,7 @@ Ein Konto im Login-Dienst richtig **sperren** kann die Website nicht (das bräuc
 
 ### 4.14 `audit_log` (Änderungsprotokoll)
 
-Hält fest, **wer wann was** in der Verwaltung geändert hat. Die Zeilen schreiben Trigger in der Datenbank, nie der Browser. Niemand darf Zeilen ändern oder löschen (außer im SQL Editor).
+Hält fest, **wer wann was** in der Verwaltung geändert hat. Die Zeilen schreiben Trigger in der Datenbank, nie der Browser. Niemand darf Zeilen ändern oder löschen (außer im SQL Editor). **Aufbewahrung: 1 Jahr** (Entscheidung 14.12.2026; ein automatischer Aufräum-Job ist noch nicht gebaut).
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
@@ -598,7 +598,7 @@ Seit 19.06.2026 muss bei online geschlossenen Verträgen eine Funktion „Vertra
 
 **Rechte:** `service_role` darf `insert`, `update (mail_sent, shop_notified)` und `select (id, created_at, order_id)` (nur um die Zeile zurückzugeben und zu zählen, höchstens 10 Widerrufe je Bestellung). RLS an, keine Regel für `anon` oder `authenticated`.
 
-**Aufbewahrung:** Der Widerruf gehört zur Bestellung (Nachweis). Keine automatische Löschung; die Frist legt die Steuerberatung zusammen mit der Aufbewahrung der Bestelldaten fest (offen, siehe `docs/rechtstexte-plan.md`).
+**Aufbewahrung:** Der Widerruf gehört zur Bestellung (Nachweis). Aufbewahrung wie die Bestelldaten: 1 Jahr (Entscheidung 14.12.2026); ein automatischer Löschjob ist noch nicht gebaut (siehe `docs/rechtstexte-plan.md`).
 
 **Lesen:** im Supabase Dashboard (Table Editor) und in der Verwaltung im Reiter „Bestellungen“ (Recht `bestellungen`, Admin immer): Bei einer Bestellung mit Widerruf steht neben dem Namen die Marke „Widerruf eingegangen“ (bzw. „Widerruf bearbeitet“); unter „Details“ stehen Zeitpunkt, Umfang, Artikel und ob die Bestätigung gesendet wurde. Gelesen wird nur über die Funktion `staff_withdrawal_list()` (prüft `has_permission('bestellungen')`, höchstens 500, **ohne E-Mail-Adresse**), den Status auf `bearbeitet` setzt `staff_withdrawal_done(p_id)` (gleiche Prüfung). Kein Tabellenrecht für `authenticated`. Der Shop erhält zusätzlich die E-Mail. Der Status der Bestellung ändert sich durch einen Widerruf **nicht** (Storno bucht den Bestand zurück, das geschieht erst, wenn die Ware zurück ist).
 
@@ -828,7 +828,7 @@ Beispiel Produktseite: Titel = `name`, Preis = `price_cents`, Grundpreis = berec
 2. **2. Normalform:** Alles in `order_items`, `bundle_items` und `product_images` hängt vom ganzen Schlüssel ab; Produktname und Marke stehen nur in `products`.
 3. **3. Normalform:** Kategorienamen und Regionsnamen stehen nur in `categories` bzw. `regions` (nicht in jedem Produkt); das Herkunftsland hängt an der Region, nicht am Produkt; Bildnachweise stehen einmal in `images`.
 4. **Bewusst festgehalten (Wert zum Kaufzeitpunkt):** Preis, Rabatt, Versand und Summe sowie Name und Adresse in `orders` bzw. `order_items`, damit alte Bestellungen richtig bleiben.
-5. **Bewusste Ausnahmen:** `badges` als Liste (text[]), weil nur drei feste Werte; `rating` und `rating_count` als gespeicherte Demo-Werte (später aus `reviews` berechnet). Status und Rabatt im Profil sind getrennt, damit der Admin sie frei zuweisen kann.
+5. **Bewusste Ausnahmen:** `badges` als Liste (text[]), weil nur drei feste Werte; `rating` und `rating_count` als gespeicherte Demo-Werte (im Shop ausgeblendet, bleiben in der Datenbank). Status und Rabatt im Profil sind getrennt, damit der Admin sie frei zuweisen kann.
 
 ## 9. Was nicht in die Datenbank gehört
 
@@ -885,15 +885,15 @@ Beispiel Produktseite: Titel = `name`, Preis = `price_cents`, Grundpreis = berec
 
 - **Datenminimierung:** nur Spalten, die der Shop braucht; kein Geburtsdatum, keine Telefonnummer.
 - **Gäste:** nur E-Mail, Name und Lieferadresse (bei Abholung ohne Adresse), nichts darüber hinaus. Die Daten werden in `orders` gespeichert, dazu der Zeitpunkt der Zustimmung (`terms_accepted_at`). Die Bestell-Funktion gibt nur Bestellnummer und Summe zurück, keine personenbezogenen Daten.
-- **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben für die Steuererklärung gespeichert; es gibt keine automatische Löschung. Wird ein Profil gelöscht (der Kunde selbst über `delete_my_account`, 4.7), wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Wie lange genau, klärt eine Steuerberatung (gesetzliche Aufbewahrungsfristen; keine Rechtsberatung). Die Datenschutzerklärung muss das nennen.
+- **Aufbewahrung:** Bestellungen mit Name und Adresse (auch von Gästen) bleiben **1 Jahr** gespeichert (Entscheidung 14.12.2026); ein automatischer Löschjob ist noch nicht gebaut. Wird ein Profil gelöscht (der Kunde selbst über `delete_my_account`, 4.7), wird nur `customer_id` geleert, die Bestellungen bleiben. Zugriff haben nur Admins. Gesetzliche Aufbewahrungsfristen für Buchungsbelege (Steuer- und Handelsrecht) sind eventuell länger: von einer Fachperson prüfen lassen (keine Rechtsberatung). Die Datenschutzerklärung muss die Frist nennen.
 - **Statistik (`events`):** nur nach Einwilligung (§ 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO), ohne Name, E-Mail, IP-Adresse, Konto-ID, Bestellnummer und Eingaben; nur der Pfad der Seite; zufällige Sitzungsnummer; Löschen nach 30 Tagen; lesen nur der Admin. Details: `implementierungsplan.md`.
 - **Chatbot (`chat_messages`):** Der Text einer Frage geht zur Antwort an Anthropic (USA), deshalb weist der Chat vorher darauf hin und bittet, keine Namen, E-Mail-Adressen oder Bestellnummern zu schreiben. Gespeichert wird nur mit Haken des Besuchers, anonym (keine IP, kein Konto, keine Seite), nach einem Filter für E-Mail, Telefon, IBAN, Adressen und „ich heiße …“; der Filter ist nicht perfekt. Gespeichert werden außerdem Modell und Token-Zahlen der Antwort. Unabhängig vom Haken zählt `chat_token_usage` ohne Inhalt Anfragen und Tokens je Tag. Lesen kann die gespeicherten Fragen nur der Betreiber (Admin) im geschützten Verwaltungsbereich. Löschen nach 30 Tagen; einzelne Fragen sind nicht auf Anfrage löschbar, weil sie niemandem zuzuordnen sind. Vertrag zur Auftragsverarbeitung und Drittlandübermittlung mit Anthropic sind zu prüfen (keine Rechtsberatung). Details: `implementierungsplan-chatbot.md`.
-- **Widerruf (`withdrawals`):** Name, E-Mail-Adresse, Bestellnummer und ggf. die genannten Artikel werden als Beleg über den Eingang gespeichert (Rechtsgrundlage: Vertragsabwicklung und rechtliche Pflicht, Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB). Keine IP, kein Konto, kein Grund. Aufbewahrung wie die Bestelldaten (Frist offen). Die Datenschutzerklärung nennt das.
+- **Widerruf (`withdrawals`):** Name, E-Mail-Adresse, Bestellnummer und ggf. die genannten Artikel werden als Beleg über den Eingang gespeichert (Rechtsgrundlage: Vertragsabwicklung und rechtliche Pflicht, Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB). Keine IP, kein Konto, kein Grund. Aufbewahrung wie die Bestelldaten (1 Jahr). Die Datenschutzerklärung nennt das.
 - **Kontaktformular (`contact_messages`):** Name, E-Mail-Adresse und Nachricht werden zusätzlich zur E-Mail gespeichert, damit keine Anfrage verloren geht (Rechtsgrundlage: Beantwortung der Anfrage, Art. 6 Abs. 1 lit. f bzw. b DSGVO). Keine IP, kein Konto. Nur die Edge Function trägt ein, lesen kann nur der Betreiber im Dashboard. Löschen nach 90 Tagen (Annahme). Die Datenschutzerklärung nennt das.
 - **Bewertungen:** Vom Bewertenden wird nur der Anzeigename gespeichert (z. B. „Ana M.“), wie ihn die Plattform ohnehin zeigt; keine E-Mail-Adresse.
 - **Voreinstellung:** neue Profile haben die Rolle `kunde`.
 - **Mitarbeiter:** sehen nur, was ihr Recht verlangt. Kundendaten (Name, Adresse, E-Mail) sieht nur, wer das Recht `bestellungen` hat, weil sie für den Versand gebraucht werden; die Liste aller Profile sieht nur der Admin.
-- **Änderungsprotokoll:** speichert nur die Konto-ID der handelnden Person, Zeitpunkt und geänderte Werte, **keine** Namen, Adressen oder E-Mail-Adressen von Kunden. Lesen darf es nur der Admin. Wie lange es aufbewahrt wird, ist noch offen (Abschnitt 14). Mitarbeiter werden in der Verwaltung darauf hingewiesen, dass ihre Änderungen protokolliert werden.
+- **Änderungsprotokoll:** speichert nur die Konto-ID der handelnden Person, Zeitpunkt und geänderte Werte, **keine** Namen, Adressen oder E-Mail-Adressen von Kunden. Lesen darf es nur der Admin. Aufbewahrung: **1 Jahr** (Entscheidung 14.12.2026). Mitarbeiter werden intern darüber informiert, dass alle ihre Änderungen protokolliert werden, und in der Verwaltung darauf hingewiesen.
 - **Sicherheit:** Passwörter nur als Hashwert beim Login-Dienst; Zugriff nur über Regeln in der Datenbank.
 - **Testdaten:** nur erfundene Personen, E-Mail-Adressen mit `example.org`.
 
@@ -993,7 +993,7 @@ Mia ist am 01.12.2026 umgezogen und hat ihre Adresse im Profil überschrieben (v
 | 2 | azeite-alentejo | 5 | Mein Alltagsöl | Fruchtig und leicht pfeffrig. | Jonas M. | Beispiel-Bewertungsportal | https://example.org/bewertungen/102 | 2026-11-22 | wahr |
 | 3 | pasteis-de-nata | 4 | Fast wie in Belém | Nach 12 Minuten herrlich knusprig, die Packung dürfte größer sein. | Lena P. | Beispiel-Bewertungsportal | https://example.org/bewertungen/103 | 2026-11-25 | falsch (noch nicht freigegeben) |
 
-Diese drei Zeilen stimmen bewusst nicht mit den Demo-Werten `rating` / `rating_count` in 12.2 überein; die Demo-Werte entfallen, sobald echte Bewertungen importiert sind.
+Diese drei Zeilen stimmen bewusst nicht mit den Demo-Werten `rating` / `rating_count` in 12.2 überein; die Demo-Werte sind im Shop ausgeblendet und bleiben in der Datenbank.
 
 ### 12.8 Bestellungen mit geprüften Summen
 
@@ -1025,15 +1025,15 @@ Rechenweg (siehe 4.10): Rabatt = Warenwert × Prozent ÷ 100 (ganze Cent), Versa
 
 1. *(entfällt: CMS-Frage am 14.12.2026 entschieden, kein CMS; Abschnitt 2 und 7)*
 2. **Versandwerte** (69 €, 5,90 €, 4,90 €) in eine Tabelle `shop_settings`? Bewusst **später**.
-3. **Echte Bewertungen:** Wann werden die Demo-Spalten `rating` / `rating_count` entfernt? Sollen Kunden später auch direkt im Shop bewerten (dann `customer_id` und Bezug zur Bestellung)?
-4. **Gäste:** Sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein; die Daten sind gespeichert. Auch die Bestätigungs-E-Mail ist noch nicht gebaut (braucht einen Mail-Dienst).
+3. *(entfällt: am 14.12.2026 entschieden. Demo-Spalten `rating` / `rating_count` sind im Shop ausgeblendet und bleiben in der Datenbank; Kunden bewerten nicht im Shop, echte Bewertungen kommen über eine Schnittstelle von einem Bewertungsportal; Abschnitt 2 und 4.12)*
+4. **Gäste:** Entschieden (14.12.2026): Sie können ihre Bestellung **nicht** einsehen. Sie bekommen nur eine E-Mail mit Bestellnummer, Bestellung und Versandzeit. Offen bleibt nur der Bau dieser Bestätigungs-E-Mail (braucht einen Mail-Dienst mit eigener Domain, z. B. Resend).
 4a. **Missbrauchsschutz im echten Shop:** Bot-Prüfung (Captcha; externer Dienst, Datenschutz und Content-Security-Policy anpassen). Die Bezahlung vor der Bestätigung ist mit Stripe Checkout umgesetzt (4.10b, Testmodus). Im Kurs reichen sonst die Limits der Funktion.
 4b. **Bezahlung im Livebetrieb:** Wechsel von Test- auf Livemodus (Firmen- und Bankdaten bei Stripe, Livekeys als Supabase-Secrets, Webhook neu anlegen), Rückerstattungen, Rechnung/Beleg per E-Mail, PayPal und Google Pay im Livemodus freischalten.
 4b. **Versandwerte doppelt:** 69 €, 5,90 € und 4,90 € stehen in `place_order` und in `build.py`. Bis zur Tabelle `shop_settings` beide Stellen gleich halten.
-5. **Aufbewahrungsdauer** der Bestelldaten mit einer Steuerberatung klären (keine Rechtsberatung) und in der Datenschutzerklärung nennen.
+5. **Aufbewahrungsdauer** der Bestelldaten: entschieden **1 Jahr** (14.12.2026). Offen: Löschjob bauen (`pg_cron`) und die Datenschutzerklärung (`build.py` nennt noch 10 Jahre) angleichen; die gesetzlichen Fristen für Buchungsbelege von einer Fachperson prüfen lassen (keine Rechtsberatung).
 6. **Bestellnummer:** fortlaufend ab 1 verrät die Anzahl der Bestellungen. Später evtl. eine zweite, öffentliche Nummer.
 7. **Rabatt:** Der Status steigt inzwischen automatisch (4.7). Offen: Soll der Rabatt **dem Kundenstatus folgen** (z. B. VIP = 15 %, nach Gesamtumsatz) statt vom Admin einzeln zugewiesen zu werden, oder bleibt es bei der Zuweisung (oder beides)? Dazu ein einmaliger **Willkommensrabatt von 5 %** auf die nächste Bestellung für neu registrierte Kunden. Einzelheiten und Fragen: Überlegung in 4.11. Außerdem: Gilt der Rabatt auch auf reduzierte Aktionspreise?
-8. **Änderungsprotokoll:** Wie lange werden Einträge aufbewahrt (z. B. 1 Jahr, dann löschen)? Wie werden Mitarbeiter informiert? (Datenschutz/Arbeitsrecht, keine Rechtsberatung.)
-9. **Neues aus der Verwaltung im Shop:** Neu angelegte Produkte, Kategorien und Regionen stehen in der Datenbank, erscheinen aber noch **nicht** als Karte, Filter oder Produktseite im Shop (die kommen aus `build.py`, `db.js` überschreibt nur vorhandene). Das ist ein eigener späterer Schritt.
+8. **Änderungsprotokoll:** Entschieden (14.12.2026): Einträge 1 Jahr aufbewahren, Mitarbeiter werden intern informiert, dass alles protokolliert wird. Offen: Löschjob bauen (Datenschutz/Arbeitsrecht, keine Rechtsberatung).
+9. *(entfällt: umgesetzt. Neu angelegte Produkte, Kategorien und Regionen erscheinen im Shop: `db.js` baut Produktkarten (aktiv und Bild gewählt), Kategorie- und Regionsfilter aus der Datenbank, Stand 14.12.2026. Eigene statische Seite je neuem Produkt gibt es erst, wenn es in `PRODUCTS` (`build.py`) steht.)*
 10. **Chatbot Galo:** (a) Der Hahn ist KI-generiert (im Bildnachweis; das Werkzeug wird bewusst nicht genannt); bei einem richtigen Shop Nutzungsbedingungen und Rechte prüfen; (b) Galo-Fakten nur mit Quelle (derzeit portugalismo.de); (c) Auftragsverarbeitung (DPA laut Anthropic Teil der Commercial Terms) und Übermittlung in die USA rechtlich prüfen, erst bei einem richtigen Shop; Persönliches wird schon vor dem Senden an Anthropic aus Frage und Verlauf gefiltert; (d) Ausgabenlimit in der Anthropic Console ist gesetzt; (e) Reiter „Chat“ mit der Tabelle „Galo-Wissen“ in der Verwaltung: gewünscht und umgesetzt am 10.12.2026 (Tag 54); Folgeschritte: Tabelle `shop_settings` (Versand- und Gutscheinwerte nicht mehr als Text im Wissen), Cloudflare Turnstile.
 11. **Rechtsseiten aktualisieren:** AGB, Datenschutzerklärung, Impressum, Widerruf, Versand u. a. sind noch Platzhalter und müssen zum aktuellen Stand von Shop und Datenmodell passen (z. B. Rabatte und Kundenstatus, Konto löschen, Statistik, Chatbot, Zahlung, Kontakt- und Widerrufsformular). Von einer Fachperson prüfen lassen (keine Rechtsberatung).

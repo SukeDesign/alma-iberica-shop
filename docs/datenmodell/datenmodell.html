@@ -492,13 +492,11 @@ table.mini thead th{text-transform:none;letter-spacing:0;font-family:ui-monospac
   <p class="lead">Diese Punkte sind noch nicht entschieden. Wer sie berührt, bitte vorher im Team klären.</p>
   <ul class="open">
     <li><strong>Versandwerte</strong> (69 €, 5,90 €, 4,90 €): bewusst später in eine Tabelle <code>shop_settings</code>.</li>
-    <li><strong>Echte Bewertungen:</strong> wann fallen die Demo-Spalten <code>rating</code> / <code>rating_count</code> weg? Sollen Kunden später direkt im Shop bewerten?</li>
-    <li><strong>Gäste:</strong> sollen sie ihre Bestellung später einsehen können (z. B. per Link in der E-Mail)? Vorerst nein.</li>
-    <li><strong>Aufbewahrungsdauer</strong> der Bestelldaten mit einer Steuerberatung klären und in der Datenschutzerklärung nennen (keine Rechtsberatung).</li>
+    <li><strong>Bestätigungs-E-Mail für Gäste:</strong> Gäste sehen ihre Bestellung nicht im Shop (entschieden). Sie bekommen nur eine E-Mail mit Bestellnummer, Bestellung und Versandzeit; sie ist noch nicht gebaut.</li>
+    <li><strong>Aufbewahrungsdauer:</strong> Bestelldaten 1 Jahr (entschieden). Offen: Löschjob bauen und die Datenschutzerklärung angleichen; gesetzliche Fristen für Buchungsbelege von einer Fachperson prüfen lassen (keine Rechtsberatung).</li>
     <li><strong>Bestellnummer</strong> ab 1 verrät die Anzahl der Bestellungen; später evtl. eine zweite, öffentliche Nummer.</li>
     <li><strong>Rabatt:</strong> Der Status steigt inzwischen automatisch. Offen: soll der Rabatt dem Kundenstatus folgen (z. B. VIP = 15 %, nach Gesamtumsatz) statt vom Admin einzeln zugewiesen zu werden, oder beides? Dazu ein einmaliger Willkommensrabatt von 5 % auf die nächste Bestellung für neu registrierte Kunden (Einzelheiten in der Karte „Rabattstufen“). Gilt der Rabatt auch auf reduzierte Aktionspreise?</li>
-    <li><strong>Änderungsprotokoll:</strong> wie lange werden Einträge aufbewahrt, und wie werden Mitarbeiter informiert? (keine Rechtsberatung)</li>
-    <li><strong>Neues aus der Verwaltung im Shop:</strong> neu angelegte Produkte, Kategorien und Regionen stehen in der Datenbank, erscheinen aber noch nicht als Karte oder Filter im Shop.</li>
+    <li><strong>Änderungsprotokoll:</strong> Einträge 1 Jahr aufbewahren, Mitarbeiter werden intern informiert (entschieden). Offen: Löschjob bauen.</li>
     <li><strong>Chatbot Galo:</strong> Der Hahn ist KI-generiert (im Bildnachweis, das Werkzeug wird bewusst nicht genannt); Galo-Fakten nur mit Quelle; Auftragsverarbeitung und Drittlandübermittlung (Anthropic, USA) rechtlich prüfen, erst bei einem richtigen Shop (Persönliches wird schon vor dem Senden aus Frage und Verlauf gefiltert); Ausgabenlimit in der Anthropic Console ist gesetzt. Die Kosten im Reiter „Chat“ sind eine Schätzung (Token mal Preis); die Preise in <code>chat_cost_usd</code> vor dem Livegang gegen die Preisliste prüfen.</li>
     <li><strong>Rechtsseiten aktualisieren:</strong> AGB, Datenschutzerklärung, Impressum, Widerruf, Versand u. a. sind noch Platzhalter und müssen zum aktuellen Stand von Shop und Datenmodell passen (z. B. Rabatte und Kundenstatus, Konto löschen, Statistik, Chatbot, Zahlung, Kontakt- und Widerrufsformular). Von einer Fachperson prüfen lassen (keine Rechtsberatung).</li>
   </ul>
