@@ -8,6 +8,8 @@ Statischer Prototyp eines Online-Shops für iberische Feinkost (Portugal/Spanien
 
 Ebenso erzeugt: `assets/js/products.js` (nicht von Hand ändern).
 
+**Verkleinerte CSS/JS (`assets/dist/`, ERZEUGT):** `build.py` (`write_min_assets`, Verfahren in `tools/minify.py`, ohne Zusatzpakete) schreibt von jeder Datei in `assets/css/` und `assets/js/` (ohne `vendor/`) eine Kopie `assets/dist/<name>.min.css|js`; die Seiten laden nur diese (`head.html`, `footer.html`, `GALO_PAGES`-Platzhalter in `build.py`). **Bearbeiten nur in `assets/css` und `assets/js`**, danach `python build.py` (sonst sieht man die Änderung nicht). Neue CSS/JS-Datei: Quelle anlegen, in `head.html`/`footer.html` als `assets/dist/<name>.min.…` einbinden. Nur Leerraum und Kommentare entfallen, nichts wird umbenannt; Fehlermeldungen im Browser zeigen auf die verkleinerte Zeile (zum Suchen im Quelltext nach dem Text suchen). Selbsttest: `python tools/minify.py` (Syntaxprüfung mit Node).
+
 ## Befehle
 
 ```bash
@@ -23,6 +25,8 @@ Die Seiten laufen auch per Doppelklick auf `index.html` (Bootstrap liegt lokal; 
 build.py                 Generator: BRAND-Konfig, PRODUCTS, Kategorien, Seiten-Meta, Statik-Seiten, FAQ
 src/partials/            head.html, header.html, footer.html (auf jeder Seite)
 src/pages/               Inhalt je Seite: index, shop, product, cart, checkout, search, geschenke, account
+assets/dist/            GENERIERT: verkleinerte Kopien von assets/css und assets/js (die Seiten laden diese)
+tools/minify.py          Verkleinerer für CSS/JS (von build.py benutzt)
 assets/css/alma.css      eigenes Theme (Tokens in :root, ca. 370 Zeilen)
 assets/js/alma.js        gesamte Logik in einer IIFE (ca. 750 Zeilen)
 assets/js/products.js    GENERIERT: window.AI_PRODUCTS / AI_CATS (Rückfall, solange die Datenbank nicht geantwortet hat)

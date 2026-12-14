@@ -334,9 +334,9 @@ def render(f, body):
                  og_alt=_html.escape(m.get("og_alt", "Alma Ibérica – iberische Feinkost, Wein und Bacalhau aus Essen"), quote=True),
                  p_static=" data-static" if m.get("static") else "",
                  body_class=(m["body_class"] + " has-galo").strip() if galo else m["body_class"],
-                 extra_head=m["extra_head"] + ('<link rel="stylesheet" href="assets/css/galo.css">' if galo else ""),
+                 extra_head=m["extra_head"] + ('<link rel="stylesheet" href="assets/dist/galo.min.css">' if galo else ""),
                  galo_widget=part("galo") if galo else "",
-                 galo_script='<script src="assets/js/galo.js" defer></script>' if galo else "",
+                 galo_script='<script src="assets/dist/galo.min.js" defer></script>' if galo else "",
                  demo_notice=DEMO_NOTICE)
     if m.get("pdp"):
         vars_.update(pdp_vars(m["pdp"]))
@@ -729,6 +729,25 @@ def write_seo_files():
 """
     open(P("llms.txt"), "w", encoding="utf-8").write(llms)
 
+def write_min_assets():
+    """Verkleinerte Kopien von assets/css/*.css und assets/js/*.js nach assets/dist/ (Seiten laden nur diese).
+    Quellen bleiben unverändert; nie in assets/dist von Hand ändern. Verfahren: tools/minify.py."""
+    from tools.minify import minify_js, minify_css
+    dist = P("assets", "dist"); os.makedirs(dist, exist_ok=True)
+    made, big, small = set(), 0, 0
+    for sub, ext, fn in (("js", ".js", minify_js), ("css", ".css", minify_css)):
+        d = P("assets", sub)
+        for f in sorted(os.listdir(d)):
+            if not f.endswith(ext) or not os.path.isfile(os.path.join(d, f)): continue
+            raw = open(os.path.join(d, f), "rb").read()
+            mini = ("/* erzeugt von build.py aus assets/%s/%s - nicht von Hand aendern */\n" % (sub, f)) + fn(raw.decode("utf-8"))
+            name = f[:-len(ext)] + ".min" + ext
+            open(os.path.join(dist, name), "w", encoding="utf-8", newline="\n").write(mini)
+            made.add(name); big += len(raw); small += len(mini.encode("utf-8"))
+    for old in os.listdir(dist):
+        if old not in made: os.remove(os.path.join(dist, old)); print("entfernt:", old)
+    print("%d CSS/JS-Dateien verkleinert: %d KiB -> %d KiB" % (len(made), round(big / 1024), round(small / 1024)))
+
 if __name__ == "__main__":
     # products.js (gemeinsame Datenquelle für Suche, Quick-View, Warenkorb)
     data = [dict(id=p["id"], name=p["name"], brand=p["brand"], cat=p["cat"], price=p["price"], base=base(p), img=p["img"], desc=p["desc"], cool=p["cool"], stock=p["stock"], ai=p["img"] in AI_IMGS, url=product_file(p)) for p in PRODUCTS]
@@ -746,3 +765,4 @@ if __name__ == "__main__":
     print(n, "Seiten erzeugt")
     write_seo_files()
     check_image_credits()
+    write_min_assets()
