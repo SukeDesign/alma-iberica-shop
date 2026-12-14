@@ -658,3 +658,13 @@ body.ab-t1-b .ab-b-only { display: revert; }
 .p-ship { font-size: .8125rem; white-space: nowrap; }
 /* Kühlware zahlt auch ab 69 € den Kühlaufschlag: dort kein Hinweis „frei ab“ (stimmt sonst nicht) */
 .p-card[data-cool="1"] .p-ship { display: none; }
+
+/* Icon-Schrift (Bootstrap Icons): Vendor-Datei bleibt unverändert und steht auf font-display:block.
+   Diese spätere Definition derselben Schrift überschreibt das: Text erscheint sofort (swap), die Schrift
+   wird in head.html vorgeladen (preload, gleiche Adresse), damit der Wechsel kaum auffällt. */
+@font-face {
+  font-family: "bootstrap-icons";
+  font-display: swap;
+  src: url("../vendor/bootstrap-icons/fonts/bootstrap-icons.woff2") format("woff2"),
+       url("../vendor/bootstrap-icons/fonts/bootstrap-icons.woff") format("woff");
+}
