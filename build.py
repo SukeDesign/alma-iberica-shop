@@ -43,10 +43,6 @@ BRAND = {
     "letter_detail_de": "Porto 0,95 € plus Karte, Druck und Umschlag (zusammen 1,95 €)",
 }
 BATCH = 8  # Produkte pro "Mehr laden"
-# Demo-Hinweis (Platzhalter {{demo_notice}} oben im <main> von index, shop und product)
-DEMO_NOTICE = ('<div class="alert alert-info rounded-0 border-0 mb-0 py-2 small text-center" role="note">'
-               '<i class="bi bi-info-circle" aria-hidden="true"></i> <strong>Demo-Shop:</strong> '
-               'Alma Ibérica ist ein Prototyp mit erfundenen Daten. Die Bezahlung läuft im Testmodus, es wird nichts geliefert.</div>')
 # Sterne und Bewertungszahl der Demo-Produkte (rating/count unten) sind erfunden. Solange es keine echten,
 # geprüften Kundenbewertungen gibt, bleibt das False: Karten, Produktseite und JSON-LD zeigen dann keine Bewertung
 # (erfundene Bewertungen sind unzulässig, § 5b UWG / Anhang Nr. 23b/23c). Erst True, wenn echte Bewertungen
@@ -338,8 +334,7 @@ def render(f, body):
                  galo_widget=part("galo") if galo else "",
                  galo_script='<script src="assets/dist/galo-aussprache.min.js" defer></script>\n<script src="assets/dist/galo.min.js" defer></script>' if galo else "",
                  account_script='<script src="assets/dist/account.min.js" defer></script>' if f == "account.html" else "",
-                 checkout_script='<script src="assets/dist/checkout-prefill.min.js" defer></script>' if f == "checkout.html" else "",
-                 demo_notice=DEMO_NOTICE)
+                 checkout_script='<script src="assets/dist/checkout-prefill.min.js" defer></script>' if f == "checkout.html" else "")
     if m.get("pdp"):
         vars_.update(pdp_vars(m["pdp"]))
         body = body.replace("{{cards:related}}", "{{cards:" + vars_["p_related"] + "}}")
