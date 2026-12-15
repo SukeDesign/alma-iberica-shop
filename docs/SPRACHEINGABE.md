@@ -11,7 +11,7 @@ Galo hat zwei Eingabearten, umschaltbar mit „Tippen“ / „Sprechen“ über 
 | **Textmodus** (Standard) | Tastatur | als Text |
 | **Sprachmodus** | Mikrofon (Sprache wird im Browser in Text umgewandelt), Tastatur geht weiter | als Text **und** vorgelesen (abschaltbar mit „Stumm“) |
 
-**Eiserne Regel: Es wird nie Audio gespeichert.** Es gibt keine Audiodatei, kein Blob, keine Base64-Audiodaten, keine Audio-Adresse, keine Tabelle `chat_media` und keinen Speicher-Bucket für Audio. Erkennung (Sprache → Text) und Vorlesen (Text → Sprache) macht der Browser (Web Speech API); die Seite und die Datenbank sehen nur Text. **Stand 15.12.2026 (Entscheidung der Nutzerin): Der Chat zeigt keinen Datenschutz-Hinweis und keinen Haken mehr, und es wird gar nichts gespeichert** (Abschnitt 6). Die Information steht nur auf der Datenschutzseite. Falls je wieder gespeichert wird, dann nur das **Transkript**.
+**Eiserne Regel: Es wird nie Audio gespeichert.** Es gibt keine Audiodatei, kein Blob, keine Base64-Audiodaten, keine Audio-Adresse, keine Tabelle `chat_media` und keinen Speicher-Bucket für Audio. Erkennung (Sprache → Text) und Vorlesen (Text → Sprache) macht der Browser (Web Speech API); die Seite und die Datenbank sehen nur Text. **Stand 15.12.2026 (Entscheidung der Nutzerin): Der Chat zeigt keinen eigenen Datenschutz-Hinweis und keinen Haken. Gespeichert wird nur, wenn der Besucher im Datenschutz-Banner „Annehmen“ gewählt hat** (Abschnitt 6), und dann nur das **Transkript**.
 
 Kosten: **keine**. Kein neues Konto, kein neuer Dienst, keine Bibliothek.
 
@@ -63,34 +63,37 @@ Abbruch (Text wird verworfen, nichts gesendet): Esc beim Zuhören, Chat schließ
 
 ## 6. Datenbank, Speichern und Löschen
 
-> **Stand 15.12.2026: Im Chat wird nichts gespeichert.** Auf Wunsch der Nutzerin gibt es im Chat keinen Datenschutz-Hinweis, keinen Haken, keinen Knopf „Datenschutz & Speichern“ und keinen Knopf „Verlauf löschen“ mehr. Der Browser schickt immer `log: false` und keine Chat-Nummer; die Funktion `chat` schreibt deshalb nie in `chat_messages` (nur Tageszähler ohne Inhalt). Der Verlauf liegt nur im `sessionStorage` des Tabs. Alles Folgende beschreibt die **vorbereitete** Technik für den Fall, dass später wieder gespeichert wird. Dafür braucht es dann vorher wieder einen Hinweis und eine Einwilligung (nicht vorausgewählt); die letzte Fassung mit Haken liegt im Commit `1430db3` (`git show 1430db3:assets/js/galo.js`, `git show 1430db3:src/partials/galo.html`).
+> **Stand 15.12.2026 (Entscheidung der Nutzerin): Gespeichert wird, sobald der Besucher im Datenschutz-Banner „Annehmen“ wählt.** Im Chat gibt es keinen eigenen Datenschutz-Hinweis, keinen Haken, keinen Knopf „Datenschutz & Speichern“ und keinen Knopf „Verlauf löschen“. `galo.js` liest `ai_consent` (`{stat: true, v: 5}`, geschrieben von `alma.js`): bei „Annehmen“ schickt der Browser `log: true`, eine zufällige Chat-Nummer (`ai_chat_cid`, nur sessionStorage) und `consent_v`; sonst `log: false` und keine Nummer, die Funktion `chat` schreibt dann nichts in `chat_messages` (nur Tageszähler ohne Inhalt). Der Banner-Text nennt die Chat-Speicherung (`footer.html`), die Datenschutzseite ebenso. Die letzte Fassung mit eigenem Haken im Chat liegt im Commit `1430db3`.
+>
+> **Einspielen, damit das Speichern klappt (Reihenfolge):** (1) `schema.sql` im SQL Editor ausführen, (2) Funktion `chat` neu hochladen. Ohne das scheitert das Speichern an den neuen Spalten (die Antwort im Chat kommt trotzdem).
 
 `chat_messages` hat eine Zeile je Frage mit Antwort (`datenmodell.md` 4.16). Vorbereitet (`schema.sql`, Abschnitt nach `chat_messages_guard`):
 
 | Spalte | Regel |
 |---|---|
 | `modality` | `text` oder `voice`, Standard `text` (Prüfregel). Nur eine Auswertungshilfe, vom Browser gemeldet |
-| `consent_v` | 1 bis 99; Fassung des Hinweistexts mit Haken (`PREF_V` in `galo.js`, derzeit 3) |
+| `consent_v` | 1 bis 99; Fassung des **Banners**, in dem „Annehmen“ gewählt wurde (`ai_consent.v`, `CONSENT_V` in `galo.js`, derzeit 5) |
 
-**Zuordnung zur Aufgabenstellung:** `session_id` = `conv_id` (zufällige Nummer des Tabs), `language` = `lang`, `role` + `content` = `question` (Besucher) und `answer` (Galo) in **einer** Zeile, `consent_id` = `consent_v`, `created_at` unverändert. Die Zeile je Frage und `conv_id` blieben, weil die Verwaltung (`admin_chat`, Statistik, Kosten) darauf aufbaut. Ein Umbau auf eine Zeile je Nachricht wäre möglich, würde aber diese Auswertungen und die Verwaltungsseite neu schreiben. `consent_v` ist bewusst **keine** feste Kennung der Person (sonst ließen sich Chats über Tabs hinweg verknüpfen); es belegt, welchem Text zugestimmt wurde.
+**Zuordnung zur Aufgabenstellung:** `session_id` = `conv_id` (zufällige Nummer des Tabs), `language` = `lang`, `role` + `content` = `question` (Besucher) und `answer` (Galo) in **einer** Zeile, `consent_id` = `consent_v`, `created_at` unverändert. Die Zeile je Frage und `conv_id` blieben, weil die Verwaltung (`admin_chat`, Statistik, Kosten) darauf aufbaut. Ein Umbau auf eine Zeile je Nachricht wäre möglich, würde aber diese Auswertungen und die Verwaltungsseite neu schreiben. `consent_v` ist bewusst **keine** feste Kennung der Person (sonst ließen sich Chats über Tabs hinweg verknüpfen); es belegt, welchem Banner-Text zugestimmt wurde.
 
-**Einwilligung (derzeit entfernt):** Die letzte Fassung zeigte beim ersten Öffnen einen Hinweis mit dem Haken „Meine Fragen ohne Namen 30 Tage als Text speichern (auch gesprochene, nie als Aufnahme) …“, nicht vorausgewählt; ohne Haken `log = false`, keine Chat-Nummer, keine Zeile. Ohne diese Abfrage darf **nicht** gespeichert werden.
+**Einwilligung:** ein einziges „Annehmen“ im Banner gilt für Statistik **und** Chat-Speicherung (bewusste Entscheidung der Nutzerin; zwei Zwecke, eine Einwilligung: bei einem richtigen Shop rechtlich prüfen, getrennte Einwilligungen wären der sichere Weg). „Ablehnen“ oder keine Wahl: nichts wird gezählt oder gespeichert, der Chat läuft trotzdem (auch im Sprachmodus). Ändert sich der Banner-Text, **`v` in `alma.js`, `track.js` und `CONSENT_V` in `galo.js` gleichzeitig erhöhen** (alle werden neu gefragt) und die Datenschutzseite mitändern.
 
-**Eigenen Verlauf löschen (derzeit ohne Knopf):** Die Datenbankfunktion `chat_delete_conversation(p_conv_id)` (Rolle `anon`/`authenticated`, löscht nur Zeilen mit dieser Chat-Nummer, gibt nur die Anzahl zurück) bleibt bereit; die letzte Fassung des Knopfs rief sie mit der Chat-Nummer des Tabs auf.
+**Löschen:** Wer im Banner („Datenschutz-Einstellungen“ im Fuß) **Ablehnen** wählt (Widerruf), löst das Ereignis `ai:consent-changed` aus; `galo.js` ruft dann `deleteStored()` auf: `POST /rest/v1/rpc/chat_delete_conversation` mit der Chat-Nummer des Tabs (Funktion in `schema.sql`, Rolle `anon`/`authenticated`, löscht nur Zeilen dieser Nummer, gibt nur die Anzahl zurück) und vergisst die Nummer. Fragen aus früheren, geschlossenen Tabs lassen sich nicht einzeln löschen (die Nummer gibt es nicht mehr); sie verschwinden nach 30 Tagen. Einen eigenen „Verlauf löschen“-Knopf im Chat gibt es nicht mehr.
 
 ## 7. Dateien und Stellen
 
 | Datei | Was |
 |---|---|
 | `src/partials/galo.html` | `#galoModes` (Umschalter `#galoModeText` / `#galoModeVoice`, `#galoMute`), `#galoVoiceState`, `#galoMic` (kein Hinweis-Panel mehr) |
-| `assets/js/galo.js` | Abschnitt „Textmodus und Sprachmodus“: `setMode`, `startVoice`, `stopVoice`, `speakAnswer`, `stopSpeaking`, `pickVoice`, `chunkText`, `renderVoice`, `VOICE_TEXT`; außerdem `ask(mod)`, `request(question, modality)` |
+| `src/partials/footer.html`, `assets/js/alma.js`, `assets/js/track.js` | Banner mit Chat-Speicherung im Text, Version 5 (`ai_consent`) |
+| `assets/js/galo.js` | Abschnitt „Textmodus und Sprachmodus“: `setMode`, `startVoice`, `stopVoice`, `speakAnswer`, `stopSpeaking`, `pickVoice`, `chunkText`, `renderVoice`, `VOICE_TEXT`; außerdem `ask(mod)`, `request(question, modality)`, `chatConsent()`, `convId()`, `deleteStored()` |
 | `assets/css/galo.css` | `.galo-modebar`, `.galo-mode`, `.galo-mute`, `.galo-mic` samt Zuständen |
 | `supabase/functions/chat/index.ts` | liest `modality` und `consent_v`, speichert sie; `Cache-Control: no-store` |
 | `supabase/schema.sql`, `datenmodell.md` | Spalten `modality`, `consent_v`, Funktion `chat_delete_conversation` |
 | `build.py` | Datenschutzseite `#chatbot` und `#spracheingabe`, „Wer noch Daten bekommt“ |
 | `assets/dist/*.min.*`, `privacy.html` | **erzeugt** durch `python build.py` |
 
-**Einspielen:** Für den Betrieb im Moment genügt `python build.py` und die Seiten hochladen (nichts in der Datenbank nötig, weil nichts gespeichert wird). Nur für späteres Speichern, in dieser Reihenfolge: (1) `schema.sql` im SQL Editor ausführen, (2) Funktion `chat` neu hochladen (`index.ts`; `filter.ts` und `wissen.ts` unverändert), (3) Hinweis und Einwilligung im Chat wieder einbauen.
+**Einspielen (in dieser Reihenfolge):** (1) `schema.sql` im SQL Editor ausführen, (2) Funktion `chat` neu hochladen (`index.ts`; `filter.ts` und `wissen.ts` unverändert), (3) `python build.py`, Seiten hochladen. Ohne 1 und 2 funktioniert der Chat, aber es wird nichts gespeichert.
 
 ## 8. Browser und Voraussetzungen
 
@@ -111,13 +114,13 @@ Auf dem Gerät erkannt wird nur, wenn das deutsche Sprachpaket **schon installie
 | Wer | Was | Wie lange |
 |---|---|---|
 | Browser-Hersteller (Google, Microsoft, Apple) | Aufnahme; bei Online-Stimmen der vorgelesene Text, in eigener Verantwortung | nach deren Regeln |
-| Wir (Seite, Supabase) | **keine Aufnahme**, der erkannte Text geht wie eine getippte Frage durch die Funktion, **wird aber nicht gespeichert**; nur Tageszähler ohne Inhalt | nichts / 30 Tage (Zähler) |
+| Wir (Seite, Supabase) | **keine Aufnahme**; der erkannte Text geht wie eine getippte Frage durch die Funktion und wird **nur nach „Annehmen“ im Banner** gespeichert (mit `modality`, `consent_v`); sonst nur Tageszähler ohne Inhalt | 30 Tage |
 | Anthropic | der erkannte Text (nach `filterPersonal()`) | siehe `#chatbot` |
 
-- **Im Chat steht kein Datenschutz-Hinweis mehr** (Entscheidung der Nutzerin, 15.12.2026). Die Information steht nur auf der Datenschutzseite (`#chatbot`, `#spracheingabe`), im Fuß jeder Seite verlinkt. Solange aufgenommen wird, steht in der Statuszeile nur „Ich höre zu …“. Der Klick auf das Mikrofon ist die Handlung für die Aufnahme. **Rechtlich offen (bei einem richtigen Shop prüfen):** Die Information vor der ersten Frage (Weitergabe an Anthropic, USA, und an den Browser-Hersteller) fehlt im Chat selbst.
-- Nicht an den Statistik-Banner gekoppelt (anderer Zweck).
+- **Im Chat steht kein eigener Datenschutz-Hinweis mehr** (Entscheidung der Nutzerin, 15.12.2026). Die Information steht im Banner (nennt die Chat-Speicherung) und auf der Datenschutzseite (`#chatbot`, `#spracheingabe`, `#statistik`), im Fuß jeder Seite verlinkt. Solange aufgenommen wird, steht in der Statuszeile nur „Ich höre zu …“. Der Klick auf das Mikrofon ist die Handlung für die Aufnahme. **Rechtlich offen (bei einem richtigen Shop prüfen):** Die Information vor der ersten Frage (Weitergabe an Anthropic, USA, und an den Browser-Hersteller) fehlt im Chat selbst, und das eine „Annehmen“ deckt zwei Zwecke ab.
+- Chat-Speichern **ist** an das „Annehmen“ im Statistik-Banner gekoppelt (Entscheidung der Nutzerin); die Aufnahme selbst ist es nicht (sie startet mit dem Klick aufs Mikrofon).
 - **Der Filter ist nicht perfekt:** Gesprochene E-Mail-Adressen oder Straßen laufen durch denselben Filter wie getippte. Namen erkennt er nicht sicher.
-- Datenschutzerklärung: `#chatbot` und `#spracheingabe` (`build.py`); sie sagt „Wir speichern Ihre Fragen und Galos Antworten nicht“. **Wird wieder gespeichert, muss der Text dort mitgeändert werden.** Platzhalter für die Übermittlung in die USA und die Hinweise der Browser-Hersteller stehen im Text. Keine Rechtsberatung.
+- Datenschutzerklärung: `#chatbot`, `#spracheingabe`, `#statistik` und die Tabelle (`build.py`); sie sagt „Ohne Ihr ‚Annehmen‘ im Banner speichern wir keine Frage“. **Ändert sich das Verhalten, den Text dort mitändern.** Platzhalter für die Übermittlung in die USA und die Hinweise der Browser-Hersteller stehen im Text. Keine Rechtsberatung.
 
 ## 10. Barrierefreiheit (WCAG 2.2 AA)
 
@@ -133,11 +136,11 @@ Echte Buttons, mindestens 44 px, Fokusring 3 px; `aria-pressed` bei Umschalter, 
 
 ## 12. Testfälle
 
-Im Standardbrowser über `python -m http.server 8123` (nicht per Doppelklick), nur erfundene Beispiele sprechen. Es muss nichts in der Datenbank eingespielt werden (es wird nichts gespeichert).
+Im Standardbrowser über `python -m http.server 8123` (nicht per Doppelklick), nur erfundene Beispiele sprechen. Für die Tests S13 bis S16 vorher `schema.sql` einspielen und die Funktion `chat` neu hochladen (Abschnitt 6).
 
 | Nr | Schritt | Erwartung |
 |---|---|---|
-| S1 | Chat öffnen | Galos Begrüßung sofort, **kein** Datenschutz-Panel, kein Haken, keine Schaltflächen „Datenschutz & Speichern“ / „Verlauf löschen“; oben nur ✕ |
+| S1 | Chat öffnen | Galos Begrüßung sofort, **kein** Datenschutz-Panel, kein Haken, keine Schaltflächen „Datenschutz & Speichern“ / „Verlauf löschen“; oben nur ✕. Banner mit „Darf Alma Ibérica mitzählen und Chat-Fragen speichern?“ |
 | S2 | Textmodus (Standard): Frage tippen | Antwort als Text, kein Mikrofon, kein Vorlesen |
 | S3 | „Sprechen“ in Chrome/Edge | Mikrofon und „Stumm“-Knopf erscheinen, keine Statuszeile im Ruhezustand |
 | S4 | Mikrofon tippen, Mikrofon erlauben | „Ich höre zu …“, Text erscheint live im Feld |
@@ -149,10 +152,11 @@ Im Standardbrowser über `python -m http.server 8123` (nicht per Doppelklick), n
 | S10 | Nichts sagen | „Ich habe nichts gehört …“ |
 | S11 | Firefox Desktop, „Sprechen“ | Hinweis „Spracheingabe geht in diesem Browser nicht …“, Textmodus bleibt, Tippen geht |
 | S12 | Im Sprachmodus tippen | funktioniert |
-| S13 | Je eine getippte und gesprochene Frage stellen | in `chat_messages` (Supabase Dashboard) entsteht **keine** neue Zeile |
-| S14 | Neuer Tab | Verlauf leer (nur `sessionStorage`) |
+| S13 | Banner **nicht** beantwortet oder „Ablehnen“, getippte und gesprochene Frage | in `chat_messages` (Supabase Dashboard) **keine** neue Zeile; Netzwerk-Tab: Anfrage mit `log: false`, ohne `conv_id` |
+| S14 | Banner „Annehmen“, je eine getippte und gesprochene Frage | zwei Zeilen: `modality` = `text` bzw. `voice`, `consent_v` = 5, gleiche `conv_id`; keine Audio-Spalte oder -Adresse |
+| S16 | Danach unten „Datenschutz-Einstellungen“ → „Ablehnen“ | die Zeilen dieses Chats sind gelöscht; neue Fragen werden nicht mehr gespeichert |
 | S15 | Filter | `node tools/test-chat-filter.ts` läuft durch (der Filter greift in der Funktion vor Anthropic, auch bei gesprochenem Text) |
-| S18 | Netzwerk-Tab: Anfrage an `chat` | Request nur JSON mit Text und `log: false`, ohne Chat-Nummer; Antwort mit `Cache-Control: no-store`; keine Audio-Anfrage |
+| S18 | Netzwerk-Tab: Anfrage an `chat` | Request nur JSON mit Text (`log`, `conv_id`, `modality`, `consent_v`; nach Annehmen `log: true`); Antwort mit `Cache-Control: no-store`; keine Audio-Anfrage |
 | S19 | Tastatur, Bildschirmleser, Handy 375 px | alle Knöpfe per Tab, Zustände werden angesagt, nichts läuft über |
 | S20 | Fehler beim Vorlesen simulieren (anderes Gerät ohne Stimme) | Hinweis, Antwort bleibt als Text |
 | S21 | `privacy.html#spracheingabe` | Abschnitt sichtbar, Vorlesen und „nie Aufnahme“ erwähnt |

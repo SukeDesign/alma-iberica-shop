@@ -902,23 +902,23 @@
   }
 
   /* ---------- Einwilligung zur Statistik ----------
-     ai_consent = { stat: true/false, v: 4 } (nur die Entscheidung, ohne Kennung; unbedingt erforderlich,
-     damit der Banner nicht bei jedem Aufruf neu kommt). Version 3 = aktueller Bannertext (mit A/B-Tests); ältere Werte
+     ai_consent = { stat: true/false, v: 5 } (nur die Entscheidung, ohne Kennung; unbedingt erforderlich,
+     damit der Banner nicht bei jedem Aufruf neu kommt). Version 5 = aktueller Bannertext (mit A/B-Tests und Chat-Speicherung); ältere Werte
      fragen noch einmal. Jede Änderung meldet ai:consent-changed (track.js hört darauf). */
   var bar = $('#cookieBar');
   if (bar) {
-    var current = function () { var c = store('ai_consent'); return (c && c.v === 4) ? c : null; };
+    var current = function () { var c = store('ai_consent'); return (c && c.v === 5) ? c : null; };
     var statusEl = $('#cookieStatus');
     var showStatus = function () {
       var c = current();
-      statusEl.textContent = c ? (c.stat ? 'Aktuell: Sie haben die Statistik angenommen.' : 'Aktuell: Sie haben die Statistik abgelehnt.') : '';
+      statusEl.textContent = c ? (c.stat ? 'Aktuell: Sie haben Statistik und Chat-Speicherung angenommen.' : 'Aktuell: Sie haben Statistik und Chat-Speicherung abgelehnt.') : '';
     };
     var consent = function (stat) {
-      store('ai_consent', { stat: !!stat, v: 4 });
+      store('ai_consent', { stat: !!stat, v: 5 });
       if (!stat) { try { sessionStorage.removeItem('ai_sid'); sessionStorage.removeItem('ai_ab'); } catch (e) { /* ignorieren */ } }
       bar.hidden = true;
       document.dispatchEvent(new CustomEvent('ai:consent-changed', { detail: { stat: !!stat } }));
-      toast(stat ? 'Danke, die Statistik ist an.' : 'Alles klar, es wird nichts gezählt.');
+      toast(stat ? 'Danke, Statistik und Chat-Speicherung sind an.' : 'Alles klar, es wird nichts gezählt oder gespeichert.');
     };
     if (!current()) { bar.hidden = false; }
     $$('[data-cookie]').forEach(function (b) { b.addEventListener('click', function () { consent(b.dataset.cookie === 'accept'); }); });

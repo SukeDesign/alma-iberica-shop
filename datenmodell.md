@@ -477,7 +477,7 @@ Zählt, wie der Shop genutzt wird (Messplan in `implementierungsplan.md`). Eine 
 
 ### 4.16 `chat_messages` (Fragen an den Chatbot Galo)
 
-Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, welches Wissen fehlt (Plan: `implementierungsplan-chatbot.md`). Eine Zeile = eine Frage mit der Antwort. Gespeichert wird **nur, wenn der Besucher im Chat den Haken gesetzt hat**; ohne Haken entsteht keine Zeile. Der Browser schreibt nie direkt in die Tabelle: Nur die Edge Function `chat` (Rolle `service_role`) trägt ein, nach dem Wegfiltern von Persönlichem.
+Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, welches Wissen fehlt (Plan: `implementierungsplan-chatbot.md`). Eine Zeile = eine Frage mit der Antwort. Gespeichert wird **nur, wenn der Besucher im Datenschutz-Banner „Annehmen“ gewählt hat** (seit 15.12.2026 gilt das „Annehmen“ für Statistik und Chat zusammen; früher ein eigener Haken im Chat); ohne „Annehmen“ entsteht keine Zeile. Der Browser schreibt nie direkt in die Tabelle: Nur die Edge Function `chat` (Rolle `service_role`) trägt ein, nach dem Wegfiltern von Persönlichem.
 
 | Spalte | Datentyp | Regel | Beispiel |
 |---|---|---|---|
@@ -498,7 +498,7 @@ Sammelt anonym, was Besucher den Chatbot fragen, damit sich erkennen lässt, wel
 | `cache_read_tokens` | integer | optional, nicht negativ; aus dem Cache gelesen (`usage.cache_read_input_tokens`) | `3100` |
 | `duration_ms` | integer | optional, 0 bis 600000; Antwortzeit in Millisekunden: von der Anfrage an die Funktion `chat` bis kurz vor dem Speichern (inklusive Wartezeit auf Claude). Leer bei Zeilen vor dem 14.12.2026 | `1840` |
 | `modality` | text | Pflicht, Standard `text`; erlaubt: `text`, `voice`. `voice`, wenn die Frage per Spracheingabe kam (der Browser hat sie in Text umgewandelt), `text` bei Tastatur. Der Browser meldet den Wert, er ist nur eine Auswertungshilfe. **Es gibt nie ein Audio dazu** (15.12.2026) | `voice` |
-| `consent_v` | smallint | optional, 1 bis 99; Fassung des Hinweistextes mit Haken, dem der Besucher zugestimmt hat (`PREF_V` in `galo.js`). Belegt, **welchem Text** zugestimmt wurde; bewusst keine feste Kennung der Person (15.12.2026) | `3` |
+| `consent_v` | smallint | optional, 1 bis 99; Fassung des **Banners**, in dem der Besucher „Annehmen“ gewählt hat (`ai_consent.v`, `CONSENT_V` in `galo.js`, derzeit 5). Belegt, **welchem Text** zugestimmt wurde; bewusst keine feste Kennung der Person (15.12.2026) | `5` |
 
 **Spracheingabe und Sprachausgabe (15.12.2026):** Es werden ausschließlich **Transkripte** gespeichert, also der erkannte Text. Es gibt keine Tabelle für Audio, keinen Speicher-Bucket für Audio, keine Audio-Spalte und keine Audio-Adresse. Die Erkennung (Sprache in Text) und das Vorlesen (Text in Sprache) macht der Browser; die Seite und die Datenbank bekommen nie ein Audio. **Spaltennamen im Vergleich zur Aufgabenstellung:** `session_id` = `conv_id`, `language` = `lang`, `role` + `content` = `question` (Besucher) und `answer` (Galo) in **einer** Zeile je Frage, `consent_id` = `consent_v`. Die Zeile je Frage blieb, weil Verwaltung (`admin_chat`), Statistik und Kosten darauf aufbauen.
 
@@ -506,7 +506,7 @@ Die **Kosten** werden nicht gespeichert, sondern beim Anzeigen aus den Tokens be
 
 **Nie in dieser Tabelle:** IP-Adresse, User-Agent, Konto-ID, E-Mail, Name, Bestellnummer, Seite, Zahlungsdaten. Der Filter ist **nicht perfekt**; deshalb der Hinweis im Chat, keine Namen oder Adressen zu schreiben.
 
-**Aufbewahrung:** 30 Tage. Ein Aufräum-Job der Datenbank (`pg_cron`, `chat_cleanup`, täglich 03:20 Uhr) löscht ältere Zeilen. **Eigenen Verlauf löschen (15.12.2026):** Im Chat löscht „Verlauf löschen“ (unter „Datenschutz & Speichern“) auch die gespeicherten Fragen **dieses Chats**: der Browser ruft die Funktion `chat_delete_conversation(p_conv_id uuid)` auf (Rolle `anon` und `authenticated` dürfen ausführen, Ergebnis ist nur die Anzahl der gelöschten Zeilen). Wer die zufällige Chat-Nummer (`conv_id`) kennt, kann den Chat löschen; die Nummer steht nur im `sessionStorage` des Tabs und ist nicht erratbar (UUID). Fragen aus früheren, schon geschlossenen Tabs lassen sich nicht einzeln löschen, weil niemand sie einer Person zuordnen kann; sie verschwinden nach 30 Tagen.
+**Aufbewahrung:** 30 Tage. Ein Aufräum-Job der Datenbank (`pg_cron`, `chat_cleanup`, täglich 03:20 Uhr) löscht ältere Zeilen. **Löschen (15.12.2026):** Wer im Banner „Datenschutz-Einstellungen“ → „Ablehnen“ wählt (Widerruf), löscht damit die gespeicherten Fragen **dieses Chats**: der Browser ruft die Funktion `chat_delete_conversation(p_conv_id uuid)` auf (Rolle `anon` und `authenticated` dürfen ausführen, Ergebnis ist nur die Anzahl der gelöschten Zeilen). Wer die zufällige Chat-Nummer (`conv_id`) kennt, kann den Chat löschen; die Nummer steht nur im `sessionStorage` des Tabs und ist nicht erratbar (UUID). Fragen aus früheren, schon geschlossenen Tabs lassen sich nicht einzeln löschen, weil niemand sie einer Person zuordnen kann; sie verschwinden nach 30 Tagen.
 
 **Speicherbremse:** Ein Trigger nimmt nichts mehr an, sobald die Tabelle größer als 50 MB ist (wie bei `events`). Die Antwort des Chatbots läuft dann trotzdem weiter.
 

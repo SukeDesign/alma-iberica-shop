@@ -6,11 +6,13 @@
    - Der Schlüssel zu Claude (Anthropic) liegt NIE hier, sondern nur als Secret der Edge Function.
      Der Browser nutzt nur den öffentlichen Publishable Key (window.AI_SUPABASE, supabase-config.js).
    - Antworten kommen NUR per textContent in die Seite, nie als HTML (innerHTML wird hier nicht benutzt).
-   - Seit 15.12.2026 (Wunsch der Nutzerin) gibt es im Chat KEINEN Datenschutz-Hinweis und keinen Haken zum Speichern mehr.
-     Der Browser schickt immer log = false und keine Chat-Nummer: Die Funktion speichert keine Fragen. Die Information zu
-     Anthropic, Sprache und Zählern steht auf der Datenschutzseite (privacy.html#chatbot, im Fuß jeder Seite verlinkt).
-     Soll je wieder gespeichert werden, braucht es vorher wieder Hinweis und Einwilligung (docs/SPRACHEINGABE.md, Abschnitt 6).
-   - Browser-Speicher: sessionStorage ai_chat_log (Verlauf, nur dieser Tab), ai_chat_mode, ai_chat_mute.
+   - Seit 15.12.2026 (Wunsch der Nutzerin) gibt es im Chat KEINEN Datenschutz-Hinweis und keinen eigenen Haken mehr.
+     Gespeichert wird nur nach „Annehmen“ im Datenschutz-Banner (ai_consent.stat, Abschnitt „Einwilligung“ unten): dann
+     schickt der Browser log = true, eine zufällige Chat-Nummer und consent_v. Sonst log = false und keine Nummer: Die Funktion
+     speichert nichts. Widerruf im Banner löscht die gespeicherten Fragen dieses Chats (deleteStored). Die Information steht
+     im Banner und auf der Datenschutzseite (privacy.html#chatbot).
+   - Browser-Speicher: sessionStorage ai_chat_log (Verlauf, nur dieser Tab), ai_chat_cid (Chat-Nummer, nur nach Annehmen),
+     ai_chat_mode, ai_chat_mute.
    - Barrierefreiheit: echte Buttons, Esc schließt, Fokus kehrt zum Knopf zurück, Verlauf als role="log";
      angesagt wird der vollständige Text sofort (das Tippen ist für Bildschirmleser versteckt).
    - Kundenstatus (Plan Abschnitt 13): Fragen wie „Was fehlt mir bis Premium?“ (nur wenn angemeldet; es gibt bewusst
@@ -57,6 +59,54 @@
   function sDel(kind, key) { var s = store(kind); try { if (s) { s.removeItem(key); } } catch (e) { /* egal */ } }
   function readJSON(kind, key) { var raw = sGet(kind, key); if (!raw) { return null; } try { return JSON.parse(raw); } catch (e) { return null; } }
   function reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+
+  /* ---------- Einwilligung (Datenschutz-Banner) und Chat-Nummer ----------
+     Chat-Fragen werden NUR gespeichert, wenn der Besucher im Banner „Annehmen“ gewählt hat (ai_consent = {stat: true, v: 5},
+     geschrieben von alma.js). Ohne Annehmen oder nach Ablehnen schickt der Browser log = false und keine Chat-Nummer: nichts
+     wird gespeichert. Die Chat-Nummer ist zufällig, steht nur im sessionStorage dieses Tabs und sagt nichts über die Person.
+     Wird die Einwilligung widerrufen („Datenschutz-Einstellungen“ → Ablehnen), löscht deleteStored() die gespeicherten
+     Fragen dieses Chats. */
+  var CID_KEY = 'ai_chat_cid', CONSENT_V = 5;   // CONSENT_V = Fassung des Banners (alma.js und track.js müssen dieselbe Zahl haben)
+  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function chatConsent() {
+    var c = readJSON('local', 'ai_consent');
+    return !!(c && c.v === CONSENT_V && c.stat === true);
+  }
+  function newUuid() {
+    var c = window.crypto;
+    if (c && c.randomUUID) { return c.randomUUID(); }
+    if (!(c && c.getRandomValues)) { return ''; }   // lieber keine Nummer als eine schwache Zufallszahl
+    var b = new Uint8Array(16); c.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function convId() {
+    if (!chatConsent()) { return ''; }
+    var id = sGet('session', CID_KEY);
+    if (!id || !UUID_RE.test(id)) { id = newUuid(); if (id) { sSet('session', CID_KEY, id); } }
+    return id;
+  }
+  /* Gespeicherte Fragen dieses Chats löschen: Datenbankfunktion chat_delete_conversation mit der Chat-Nummer des Tabs.
+     Sie löscht nur Zeilen mit dieser Nummer und gibt nur die Anzahl zurück. Ohne Chat-Nummer ist nichts zu löschen. */
+  function deleteStored() {
+    var cid = sGet('session', CID_KEY), C = window.AI_SUPABASE;
+    if (!cid || !UUID_RE.test(cid)) { return Promise.resolve(true); }
+    if (!C || !C.url || !C.key || !window.fetch) { return Promise.resolve(false); }
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) { ctrl.abort(); } }, 15000);
+    return fetch(C.url + '/rest/v1/rpc/chat_delete_conversation', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', apikey: C.key },
+      body: JSON.stringify({ p_conv_id: cid }),
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { clearTimeout(timer); return r.ok; }, function () { clearTimeout(timer); return false; });
+  }
+  document.addEventListener('ai:consent-changed', function (e) {
+    if (e && e.detail && e.detail.stat) { return; }                        // angenommen: ab jetzt wird gespeichert
+    deleteStored().then(function () { sDel('session', CID_KEY); });        // abgelehnt oder widerrufen: Gespeichertes dieses Chats löschen
+  });
 
   /* ---------- Verlauf (nur dieser Tab) ---------- */
   var transcript = (function () {
@@ -214,9 +264,11 @@
     if (!C || !C.url || !window.fetch) { return Promise.reject(new Error('config')); }
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) { ctrl.abort(); } }, TIMEOUT_MS);
-    // log: false = die Funktion speichert nichts (es gibt im Chat keine Einwilligung zum Speichern mehr, 15.12.2026).
-    // modality: nur „gesprochen oder getippt“ (der Text ist schon da, nie ein Audio). Keine Chat-Nummer, kein Haken.
-    var body = { question: question, history: historyForApi(), log: false, website: '', modality: modality === 'voice' ? 'voice' : 'text' };
+    // log: nur nach „Annehmen“ im Banner (chatConsent), sonst false = die Funktion speichert nichts und es gibt keine Chat-Nummer.
+    // modality: nur „gesprochen oder getippt“ (der Text ist schon da, nie ein Audio). consent_v: Fassung des Banners.
+    var consent = chatConsent(), cid = convId();
+    var body = { question: question, history: historyForApi(), log: consent && !!cid, website: '', modality: modality === 'voice' ? 'voice' : 'text' };
+    if (body.log) { body.conv_id = cid; body.consent_v = CONSENT_V; }
     return fetch(C.url + '/functions/v1/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: C.key },
