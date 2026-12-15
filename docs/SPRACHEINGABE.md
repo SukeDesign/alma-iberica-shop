@@ -87,6 +87,7 @@ Abbruch (Text verworfen, nichts gesendet): Esc beim Zuhören, Chat schließen, T
 | `src/partials/galo.html` | `#galoMic` (Mikrofon neben „Senden“, immer sichtbar), `#galoVoiceState` (Statuszeile) |
 | `src/partials/footer.html`, `assets/js/alma.js`, `assets/js/track.js` | Banner mit Chat-Speicherung im Text, Version 5 (`ai_consent`) |
 | `assets/js/galo.js` | Abschnitt „Audio-Version“: `startVoice`, `stopVoice`, `speakAnswer`, `stopSpeaking`, `pickVoice`, `chunkText`, `renderVoice`, `VOICE_TEXT`, `BOY`; außerdem `ask(mod)`, `request(question, modality)`, `chatConsent()`, `convId()`, `deleteStored()` |
+| `assets/js/galo-aussprache.js` | Aussprache-Korrektur portugiesischer Produktnamen im erkannten Text (`buildTerms`, `fix`, `best`); Prüfskript `tools/test-aussprache.ts` |
 | `assets/css/galo.css` | `.galo-mic` samt Zuständen, `.galo-voice-state` |
 | `supabase/functions/chat/index.ts` | liest `modality` und `consent_v`, speichert sie; `Cache-Control: no-store` |
 | `supabase/schema.sql`, `datenmodell.md` | Spalten `modality`, `consent_v`, Funktion `chat_delete_conversation` |
@@ -128,7 +129,8 @@ Echter Button, 44 × 44 px, Fokusring 3 px; `aria-pressed` und wechselndes `aria
 
 ## 11. Grenzen und Erweiterungen
 
-- Erkennung nicht perfekt (Produktnamen wie „Bacalhau“, Dialekt). Text wird sofort gesendet (Entscheidung der Nutzerin). Wer das ändern will: in `onend` statt `ask('voice')` nur `input.value = text; input.focus();`.
+- **Portugiesische Wörter (Stand 15.12.2026):** Die Erkennung läuft auf Deutsch und hört „Chouriço“ oder „Pastéis de Nata“ falsch. Das Modell des Browsers lässt sich nicht trainieren, deshalb korrigiert `assets/js/galo-aussprache.js` den erkannten **Text**: Lautschlüssel (sch/ch/x/j/ç = s, ou = o, ei/ai = a, v/w = f, d = t, b = p, lh/nh = lj/nj), gewichteter Abstand zum Wortschatz des Shops (Produktnamen und Marken aus `window.AI_PRODUCTS`, dazu die Liste `EXTRA` im Skript) und Ersetzen nur bei kleinem Abstand. `galo.js` holt dafür bis zu 4 Alternativen (`maxAlternatives`) und nimmt die mit den meisten Treffern (`pickAlt`). Neue Produkte kommen von selbst dazu; Zusatzbegriffe in `EXTRA` eintragen; echte deutsche Wörter, die fälschlich umgeschrieben werden, in `STOP`. Prüfen: `node tools/test-aussprache.ts`. Zusätzlich steht in den festen Regeln der Funktion `chat` (`wissen.ts`), dass Claude falsch geschriebene Wörter aus der Spracheingabe auf die Produktliste deutet (Funktion `chat` neu hochladen). Kein Audio, nur Text. Grenze: Was die Erkennung gar nicht ähnlich schreibt, wird nicht gefunden.
+- Erkennung nicht perfekt (Dialekt, Lärm). Text wird sofort gesendet (Entscheidung der Nutzerin). Wer das ändern will: in `onend` statt `ask('voice')` nur `input.value = text; input.focus();`.
 - Sprache der Erkennung fest `de-DE` (`VOICE_LANG`); Galo antwortet in der Sprache der Frage, vorgelesen mit der passenden Stimme.
 - Stimme anpassen: `BOY` und die Namenslisten `MALE`/`FEMALE` in `galo.js`. Soll Galo in der Audio-Version auch frecher **formulieren**: Baustein im Bereich `stil` in „Galo-Wissen“ (Reiter Chat) anpassen, nicht im Code.
 - Komplett lokale Erkennung (kein Audio an Dritte): `startVoice()` ersetzen, CSP anpassen, Datenschutztext ändern. Schnittstelle zum Rest bleibt: Text in `input.value` und `ask('voice')`.

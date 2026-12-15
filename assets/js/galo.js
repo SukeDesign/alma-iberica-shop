@@ -544,14 +544,25 @@
     if (busy) { flashVoice(VOICE_TEXT.warte); return; }
     var r;
     try { r = new SR(); } catch (e) { flashVoice(VOICE_TEXT.fehler); return; }
-    r.lang = VOICE_LANG; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.lang = VOICE_LANG; r.interimResults = true; r.continuous = false;
+    // Portugiesische Wörter (Chouriço, Pastéis de Nata) hört die deutsche Erkennung falsch: mehrere Alternativen holen
+    // und mit dem Shop-Wortschatz abgleichen (galo-aussprache.js, nur Text, kein Audio)
+    var AU = window.GaloAussprache, terms = null;
+    if (AU) { try { terms = AU.buildTerms(window.AI_PRODUCTS || []); } catch (e) { terms = null; } }
+    r.maxAlternatives = terms ? 4 : 1;
     // Nur auf dem Gerät erkennen, wenn das deutsche Sprachpaket schon installiert ist (wir laden nie eines nach)
     if (localOk) { try { r.processLocally = true; } catch (e) { /* ältere Browser */ } }
     voiceText = ''; voiceDiscard = false; voiceError = false; voiceErrText = '';
     input.value = '';
+    function pickAlt(res) {   // beste Alternative: die mit den meisten Treffern im Shop-Wortschatz, sonst die erste des Browsers
+      var alts = [], k;
+      for (k = 0; k < res.length; k++) { alts.push(res[k].transcript || ''); }
+      if (terms) { try { return AU.best(alts, terms); } catch (e) { /* Korrektur kaputt: Originaltext nehmen */ } }
+      return alts[0] || '';
+    }
     r.onresult = function (ev) {
       var t = '', i;
-      for (i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript + ' '; }
+      for (i = 0; i < ev.results.length; i++) { t += pickAlt(ev.results[i]) + ' '; }
       voiceText = t.replace(/\s+/g, ' ').trim().slice(0, 500);
       input.value = voiceText;   // erkannter Text live im Feld (kein Senden, bis die Erkennung endet)
     };
