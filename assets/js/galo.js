@@ -17,6 +17,12 @@
      keinen Knopf) holen den EIGENEN Stand direkt aus der Datenbank (Funktion my_status_progress, Anmeldung des Kunden)
      und zeigen ihn selbst an. Das läuft am Chat vorbei: nichts geht an die Funktion chat oder an Claude, nichts kommt
      in den Verlauf (ai_chat_log) oder nach chat_messages, und das Anmelde-Token geht nie an chat (request() unten).
+   - Spracheingabe (Abschnitt „Spracheingabe“ unten, Doku: docs/SPRACHEINGABE.md): Mikrofonknopf, der die Browser-Funktion
+     SpeechRecognition nutzt. Der Browser macht die Erkennung (je nach Browser bei Google, Microsoft oder Apple, teils nur auf
+     dem Gerät); wir bekommen NIE ein Audio, nur den erkannten Text. Vor der ersten Aufnahme in einem Tab steht ein Hinweis
+     (sessionStorage ai_chat_voice = '1' nach „Verstanden, los“). Der Text geht danach über ask() wie jede getippte Frage:
+     nichts an request(), an der Funktion chat oder an chat_messages ist anders. Ohne Browser-Unterstützung oder ohne https/localhost
+     bleibt der Knopf unsichtbar.
    ========================================================================= */
 (function () {
   'use strict';
@@ -28,6 +34,8 @@
       intro = $('galoIntro'), save = $('galoSave'), introOk = $('galoIntroOk'), clearBtn = $('galoClear'),
       logEl = $('galoLog'), form = $('galoForm'), input = $('galoQ'), svg = $('galo-svg');
   if (!bubble || !toggle || !closeBtn || !privBtn || !intro || !save || !introOk || !clearBtn || !logEl || !form || !input || !svg) { return; }
+  // Spracheingabe (optional: fehlt eines davon, bleibt nur die Sprachfunktion aus, der Chat läuft normal)
+  var mic = $('galoMic'), voiceState = $('galoVoiceState'), voiceBox = $('galoVoice'), voiceOkBtn = $('galoVoiceOk'), voiceCancel = $('galoVoiceCancel');
 
   var PREF_KEY = 'ai_chat', LOG_KEY = 'ai_chat_log', CID_KEY = 'ai_chat_cid', PREF_V = 2;   // PREF_V erhöhen, wenn sich der Hinweistext ändert
   var MAX_HISTORY = 8, MAX_STORED = 40, TIMEOUT_MS = 30000, LIVELY_MS = 5000;
@@ -405,10 +413,120 @@
     hideIntro(); ensureGreeting(); focusInput();
   });
   privBtn.addEventListener('click', function () {
+    if (voiceBox && !voiceBox.hidden) { hideVoiceNotice(); }   // Sprach-Hinweis zuerst schließen (sonst bleiben Verlauf und Eingabe versteckt)
     if (!pref) { save.focus(); return; }                 // erste Entscheidung steht noch aus: Hinweis bleibt offen
     if (intro.hidden) { showIntro(true); save.focus(); }
     else { hideIntro(); focusInput(); }
   });
+
+  /* ---------- Spracheingabe (Doku: docs/SPRACHEINGABE.md) ----------
+     Zustände: ruhig → (Hinweis, nur beim ersten Mal in diesem Tab) → hört zu → Text im Feld → ask() → ruhig.
+     Abbruch (Esc, Chat schließen, Tab verborgen) verwirft den Text, es wird nichts gesendet. */
+  var VOICE_KEY = 'ai_chat_voice', VOICE_MS = 15000, VOICE_LANG = 'de-DE';
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var voiceOk = !!(SR && window.isSecureContext && mic && voiceState && voiceBox && voiceOkBtn && voiceCancel);
+  var rec = null, listening = false, voiceTimer = null, flashTimer = null, voiceText = '', voiceDiscard = false, voiceError = false, localOk = false;
+  var VOICE_TEXT = {
+    zuhoeren: 'Ich höre zu …',
+    warte: 'Einen Moment, ich antworte noch.',
+    nichts: 'Ich habe nichts gehört. Versuch es noch mal oder tippe deine Frage.',
+    erlaubnis: 'Bitte erlaube das Mikrofon im Browser oder tippe deine Frage.',
+    netz: 'Die Spracherkennung ist gerade nicht erreichbar. Bitte tippe deine Frage.',
+    sprache: 'Deutsch wird hier gerade nicht erkannt. Bitte tippe deine Frage.',
+    mikro: 'Ich finde kein Mikrofon. Bitte tippe deine Frage.',
+    fehler: 'Das hat nicht geklappt. Versuch es noch mal oder tippe deine Frage.'
+  };
+
+  function setVoiceState(text) { voiceState.textContent = text || ''; voiceState.hidden = !text; }
+  function flashVoice(text) {   // kurze Meldung, verschwindet von selbst
+    setVoiceState(text);
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { if (!listening) { setVoiceState(''); } }, 4000);
+  }
+  function setListening(on) {
+    listening = on;
+    mic.setAttribute('aria-pressed', on ? 'true' : 'false');
+    mic.setAttribute('aria-label', on ? 'Aufnahme beenden und senden' : 'Frage einsprechen');
+    root.classList.toggle('is-listening', on);
+  }
+  function showVoiceNotice() {
+    voiceBox.hidden = false; logEl.hidden = true; form.hidden = true; setVoiceState('');
+    voiceOkBtn.focus();
+  }
+  function hideVoiceNotice() { voiceBox.hidden = true; logEl.hidden = false; form.hidden = false; }
+
+  /* Beenden: discard = true verwirft den Text (Esc, Schließen, Tab verborgen), false = senden, was erkannt wurde */
+  function stopVoice(discard) {
+    if (!rec) { return; }
+    voiceDiscard = !!discard;
+    try { if (discard) { rec.abort(); } else { rec.stop(); } } catch (e) { /* schon beendet */ }
+  }
+
+  function startVoice() {
+    if (!voiceOk || listening) { return; }
+    if (busy) { flashVoice(VOICE_TEXT.warte); return; }
+    var r;
+    try { r = new SR(); } catch (e) { flashVoice(VOICE_TEXT.fehler); return; }
+    r.lang = VOICE_LANG; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    // Nur auf dem Gerät erkennen, wenn das deutsche Sprachpaket schon installiert ist (wir laden nie eines nach)
+    if (localOk) { try { r.processLocally = true; } catch (e) { /* ältere Browser */ } }
+    voiceText = ''; voiceDiscard = false; voiceError = false;
+    input.value = '';
+    r.onresult = function (ev) {
+      var t = '', i;
+      for (i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript + ' '; }
+      voiceText = t.replace(/\s+/g, ' ').trim().slice(0, 500);
+      input.value = voiceText;   // Zwischenstand live im Feld (kein Senden, bis die Erkennung endet)
+    };
+    r.onerror = function (ev) {
+      var code = ev && ev.error;
+      if (code === 'aborted') { return; }
+      voiceError = true;
+      if (code === 'not-allowed' || code === 'service-not-allowed') { setVoiceState(VOICE_TEXT.erlaubnis); }
+      else if (code === 'no-speech') { setVoiceState(VOICE_TEXT.nichts); }
+      else if (code === 'network') { setVoiceState(VOICE_TEXT.netz); }
+      else if (code === 'language-not-supported') { localOk = false; setVoiceState(VOICE_TEXT.sprache); }
+      else if (code === 'audio-capture') { setVoiceState(VOICE_TEXT.mikro); }
+      else { setVoiceState(VOICE_TEXT.fehler); }
+    };
+    r.onend = function () {
+      clearTimeout(voiceTimer);
+      var text = voiceText, ok = !voiceDiscard && !voiceError && text;
+      rec = null; setListening(false);
+      if (!voiceError) { setVoiceState(''); }
+      if (voiceDiscard) { input.value = ''; return; }
+      if (!ok) { if (!voiceError) { input.value = ''; flashVoice(VOICE_TEXT.nichts); } return; }
+      if (busy) { flashVoice(VOICE_TEXT.warte); return; }   // der Text bleibt im Feld, der Kunde sendet selbst
+      input.value = text;
+      ask();   // ab hier wie jede getippte Frage (Filter, Antwort, Verlauf)
+    };
+    rec = r;
+    try { r.start(); } catch (e) { rec = null; flashVoice(VOICE_TEXT.fehler); return; }
+    setListening(true);
+    setVoiceState(VOICE_TEXT.zuhoeren);
+    clearTimeout(voiceTimer);
+    voiceTimer = setTimeout(function () { stopVoice(false); }, VOICE_MS);   // Sicherheitsnetz: nie länger als 15 s offen
+  }
+
+  if (voiceOk) {
+    mic.hidden = false;
+    try {   // nur anfragen, ob das Sprachpaket schon da ist; lädt nichts herunter
+      if (typeof SR.available === 'function') {
+        SR.available({ langs: [VOICE_LANG], processLocally: true }).then(function (s) { localOk = (s === 'available'); }, function () { /* egal */ });
+      }
+    } catch (e) { /* ältere Browser */ }
+    mic.addEventListener('click', function () {
+      if (listening) { stopVoice(false); return; }
+      if (sGet('session', VOICE_KEY) === '1') { startVoice(); } else { showVoiceNotice(); }
+    });
+    voiceBox.addEventListener('submit', function (e) {
+      e.preventDefault();
+      sSet('session', VOICE_KEY, '1');   // nur dieser Tab, weg beim Schließen
+      hideVoiceNotice(); mic.focus(); startVoice();
+    });
+    voiceCancel.addEventListener('click', function () { hideVoiceNotice(); mic.focus(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { stopVoice(true); } });
+  }
 
   /* ---------- Öffnen und Schließen ---------- */
   var livelyTimer = null;
@@ -431,12 +549,20 @@
     if (!pref) { showIntro(false); save.focus(); }
     else { hideIntro(); ensureGreeting(); focusInput(); }
   }
-  function closeChat() { setOpen(false); toggle.focus(); }
+  function closeChat() {
+    stopVoice(true);   // Aufnahme beenden, Text verwerfen
+    if (voiceBox && !voiceBox.hidden) { hideVoiceNotice(); }
+    if (voiceState) { setVoiceState(''); }
+    setOpen(false); toggle.focus();
+  }
 
   toggle.addEventListener('click', function () { if (isOpen()) { closeChat(); } else { openChat(); } });
   closeBtn.addEventListener('click', closeChat);
   root.addEventListener('keydown', function (e) {
-    if ((e.key === 'Escape' || e.key === 'Esc') && isOpen()) { e.preventDefault(); closeChat(); }
+    if ((e.key === 'Escape' || e.key === 'Esc') && isOpen()) {
+      e.preventDefault();
+      if (listening) { stopVoice(true); } else { closeChat(); }   // beim Zuhören bricht Esc nur die Aufnahme ab
+    }
   });
   form.addEventListener('submit', function (e) { e.preventDefault(); ask(); });
 

@@ -125,7 +125,7 @@ Im Browser:
 | `ai_chat_log` (sessionStorage) | Verlauf dieses Chats (nur dieser Tab, weg beim Schließen) | sobald gechattet wird |
 | `ai_chat_cid` (sessionStorage) | zufällige Chat-Nummer (`conv_id`), sagt nichts über die Person | **nur** bei Haken |
 
-Der Kundenstatus (Abschnitt 13) hat **einen eigenen Weg am Chat vorbei**; dort steht der Datenfluss.
+Der Kundenstatus (Abschnitt 13) hat **einen eigenen Weg am Chat vorbei**; dort steht der Datenfluss. Die Spracheingabe (Abschnitt 15) ändert diesen Datenfluss nicht: der erkannte Text wird wie getippter Text gesendet; zusätzlich gibt es `ai_chat_voice` (sessionStorage, `'1'` nach dem Hinweis zur Sprache).
 
 ## 7. Schutz vor Missbrauch und Kosten
 
@@ -346,6 +346,24 @@ NICHT in ai_chat_log, NICHT in chat_messages.
 
 **Nicht Teil davon (Bonus 3):** E-Mail-Versand der Antwort. Wer das will: eigener Plan (Brevo oder Resend, Schlüssel nur als Secret, nur nach Freigabe).
 
+## 15. Spracheingabe (15.12.2026)
+
+Technische Beschreibung: `docs/SPRACHEINGABE.md`. Hier nur Ziel, Regeln und Tests.
+
+**Ziel:** Kunden sprechen ihre Frage ein; der erkannte Text wird **sofort** als Frage gesendet und wie jede getippte beantwortet. Kostenlos, ohne neuen Dienst.
+
+**Technik:** Browser-Funktion `SpeechRecognition` (Chrome, Edge, Safari). Kein Audio kommt zu uns; die Seite bekommt nur Text. Die Funktion `chat` und die Datenbank bleiben unverändert (nichts hochladen, kein SQL).
+
+**Regeln:**
+- Das Audio verarbeitet der Browser-Hersteller (Google, Microsoft, Apple) in eigener Verantwortung, selten nur das Gerät. Darauf weisen ein **Hinweis vor der ersten Aufnahme** in jedem Tab (`ai_chat_voice` im sessionStorage) und der Abschnitt `#spracheingabe` der Datenschutzseite hin. Nichts vorausgewählt.
+- Wir speichern **keine Aufnahme** und merken uns nicht, ob gesprochen oder getippt wurde (kein neues Feld, keine Statistik).
+- Der Text läuft durch `ask()`, also durch dieselben Filter und Bremsen wie getippter Text. Nur bei vorhandenem Sprachpaket wird auf dem Gerät erkannt (`processLocally`); die Seite lädt nie ein Paket nach.
+- Abbruch (Esc, Schließen, Tab verborgen) verwirft den Text. Zeitlimit 15 s.
+- Ändert sich der Hinweistext, muss `#spracheingabe` in `build.py` mitgeändert werden.
+- Bewusst offen (wie Anthropic): Übermittlung in die USA und Hinweise der Browser-Hersteller rechtlich prüfen.
+
+**Tests 54 bis 72:** Fälle S1 bis S19 in `docs/SPRACHEINGABE.md` Abschnitt 11 (54 = S1 … 72 = S19).
+
 ## Änderungen am Plan
 
 | Datum | Änderung |
@@ -360,4 +378,5 @@ NICHT in ai_chat_log, NICHT in chat_messages.
 | 10.12.2026 | Entscheidung der Nutzerin: **kein Knopf „Mein Kundenstatus“** im Chat. Die Karte erscheint nur, wenn ein angemeldeter Kunde danach fragt; wer nicht angemeldet ist, bekommt die allgemeinen Regeln von Galo. Wissensbausteine, FAQ, Datenschutztext und Tests 33, 34, 40, 44 angepasst; `seed.sql` ersetzt die kurz eingespielte Fassung mit Knopf (Nachtrag 3) |
 | 10.12.2026 | Neuer Marker `[[kontakt]]`: Galo zeigt unter der Antwort einen Link zum Kontaktformular wie bei Produkten (Antwortfeld `contact`, fester Link `contact.html`). **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |
 | 10.12.2026 | Neuer Marker `[[konto]]`: Galo zeigt unter der Antwort einen Link „Zu Mein Konto“ (Antwortfeld `account`, fester Link `account.html`), z. B. bei „Wo sehe ich meine Bestellungen?“. Galo sieht weiter kein Konto. **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |
+| 15.12.2026 | **Spracheingabe** (Abschnitt 15, `docs/SPRACHEINGABE.md`): Mikrofonknopf mit der Browser-Funktion `SpeechRecognition`, Hinweis vor der ersten Aufnahme (sessionStorage), sofortiges Senden (Entscheidung der Nutzerin), Datenschutzabschnitt `#spracheingabe`, nichts an `chat` und Datenbank geändert (nichts hochladen) |
 | 10.12.2026 | **Antwortentwurf zu Kontaktanfragen** (Abschnitt 14, Tag 54 Bonus 2): neuer Reiter „Anfragen“ (`admin_contact_list`), Knopf „Antwort vorschlagen“ (Edge Function `draft_reply`, Admin-Check, E-Mail-Adresse nie an Claude), Tests 45 bis 53. Später: Name geht nicht mehr an Claude. **Neue Funktion `draft_reply` hochladen, `schema.sql` ausführen** |

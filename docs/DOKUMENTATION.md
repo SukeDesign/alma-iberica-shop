@@ -64,7 +64,7 @@ Die `.html`-Dateien im Hauptordner sind **erzeugt**. Änderungen immer in `src/`
 | Quick-View / Einwilligungs-Banner | `.modal`, `.cookie-bar` (Buttons `.cookie-actions`: Ablehnen/Annehmen gleich groß) |
 | Statistik (Verwaltung) | `.stat-card`, `.funnel-row` |
 | Chat und Galo-Wissen (Verwaltung, nur Admin) | `.chat-conv` (aufklappbares Gespräch), `.chat-msg` mit `.chat-q`/`.chat-a`, `.chat-cost` (Kostenzeile), `.kw-off` (ausgeschalteter Baustein) |
-| Chatbot Galo (nur Start, Shop und Produktseite) | `.galo-chat` mit `.galo-bubble`, `.galo-mascot` (Hahn-Knopf), `.galo-log`, `.galo-composer`, `.galo-products` |
+| Chatbot Galo (nur Start, Shop und Produktseite) | `.galo-chat` mit `.galo-bubble`, `.galo-mascot` (Hahn-Knopf), `.galo-log`, `.galo-composer`, `.galo-products`, `.galo-mic` (Spracheingabe, siehe `docs/SPRACHEINGABE.md`) |
 | Toast | `.toast` in `#toastRegion` (aria-live) |
 | Skeleton | `.skeleton` |
 | Tabelle → Karten (mobil) | `.table .table-stack` |

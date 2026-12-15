@@ -473,10 +473,24 @@
         <a href="privacy.html#chatbot">Chat-Datenschutz</a>
       </div>
     </form>
+    <!-- Spracheingabe (docs/SPRACHEINGABE.md): Hinweis vor der ersten Aufnahme in diesem Tab. Nichts vorausgewählt. -->
+    <form class="galo-intro galo-voice" id="galoVoice" hidden>
+      <p class="galo-intro-text">Spracheingabe: Dein Browser wandelt deine Stimme in Text um. Je nach Browser macht das Google (Chrome), Microsoft (Edge) oder Apple (Safari), manchmal nur dein Gerät. Wir bekommen und speichern keine Aufnahme, nur den erkannten Text.</p>
+      <p class="galo-intro-text">Der Text geht sofort als Frage an Galo (Claude, Anthropic, USA). Bitte keine Namen, Adressen oder Bestellnummern sprechen.</p>
+      <div class="galo-intro-actions">
+        <button type="submit" class="galo-btn" id="galoVoiceOk">Verstanden, los</button>
+        <button type="button" class="galo-btn galo-btn-light" id="galoVoiceCancel">Abbrechen</button>
+        <a href="privacy.html#spracheingabe">Datenschutz zur Sprache</a>
+      </div>
+    </form>
     <div class="galo-log" id="galoLog" role="log" aria-live="polite" aria-label="Gespräch mit Galo" tabindex="0"></div>
+    <p class="galo-voice-state" id="galoVoiceState" role="status" aria-live="polite" hidden></p>
     <form class="galo-composer" id="galoForm" autocomplete="off" novalidate>
       <label class="visually-hidden" for="galoQ">Deine Frage an Galo</label>
       <input class="galo-input" id="galoQ" type="text" maxlength="500" placeholder="Frag mich was" enterkeyhint="send">
+      <button type="button" class="galo-mic" id="galoMic" aria-pressed="false" aria-label="Frage einsprechen" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+      </button>
       <button type="submit" class="galo-send" aria-label="Frage senden">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14"/><path d="M12 5l7 7-7 7"/></svg>
       </button>

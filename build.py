@@ -626,7 +626,7 @@ def static_body(f):
 
 <div class="col-12"><section class="buy-box h-100" aria-labelledby="chatbot">
 <h2 class="h5" id="chatbot"><i class="bi bi-chat-dots" aria-hidden="true"></i> Chat mit Galo (KI-Assistent)</h2>
-<p><strong>Galo ist ein KI-Assistent und keine Person.</strong> Er antwortet mit unserem Shop-Wissen (Produkte, Versand, Galo selbst) und kann sich irren. Den Chat gibt es auf der Startseite, im Shop und auf der Produktseite.</p>
+<p><strong>Galo ist ein KI-Assistent und keine Person.</strong> Er antwortet mit unserem Shop-Wissen (Produkte, Versand, Galo selbst) und kann sich irren. Den Chat gibt es auf der Startseite, im Shop und auf der Produktseite. Ihre Frage können Sie auch einsprechen (siehe „Spracheingabe“).</p>
 <div class="row g-4">
 <div class="col-lg-4"><h3 class="h6 dp-sub">Ihre Frage</h3>
 <p>Ihre Frage und die letzten 8 Nachrichten gehen an unsere Funktion bei Supabase (EU, Frankfurt). Dort entfernt ein Programm E-Mail-Adressen, Telefonnummern, IBAN, Internetadressen, Straßen mit Hausnummer, Bestellnummern und Namen nach „ich heiße …“. Der Text geht dann mit unserem Shop-Wissen an die KI Claude von Anthropic (USA). Ihre IP-Adresse geben wir nicht weiter.</p>
@@ -639,6 +639,16 @@ def static_body(f):
 <p>Die Chat-Nummer kennt nur Ihr Browser-Tab. Ohne sie können wir Ihre Fragen nicht Ihnen zuordnen und deshalb nicht einzeln löschen; spätestens nach 30 Tagen sind sie weg. Den Verlauf in Ihrem Tab löschen Sie im Chat unter „Datenschutz &amp; Speichern“.</p>
 <p>Ohne Inhalt zählen wir pro Tag, wie viele Fragen gestellt und wie viel KI-Verbrauch anfällt (Kosten, 30 Tage).</p>
 <p class="mb-0">Fragen Sie angemeldet nach Ihrem Kundenstatus, liest Ihr Browser Ihren eigenen Stand direkt aus der Datenbank. Das geht weder an die KI noch in den gespeicherten Verlauf.</p></div>
+</div>
+<h3 class="h6 dp-sub mt-4" id="spracheingabe">Spracheingabe (freiwillig)</h3>
+<div class="row g-4">
+<div class="col-lg-6">
+<p><strong>Sie können Ihre Frage einsprechen, müssen es aber nicht.</strong> Das Mikrofon im Chat erscheint nur, wenn Ihr Browser die Spracherkennung anbietet. Vor der ersten Aufnahme in einem Browser-Tab zeigen wir einen Hinweis; mit „Verstanden, los“ starten Sie die Aufnahme. Ohne diesen Klick wird nichts aufgenommen.</p>
+<p>Die Umwandlung in Text macht Ihr Browser, nicht wir. Je nach Browser verarbeitet sie Google (Chrome), Microsoft (Edge) oder Apple (Safari), manchmal nur Ihr Gerät. Dabei geht Ihre Aufnahme an den jeweiligen Hersteller, der dafür in eigener Verantwortung handelt; es gelten dessen Datenschutzhinweise. [PLATZHALTER – Übermittlung in die USA und Hinweise der Browser-Hersteller rechtlich prüfen]</p>
+<p class="mb-0">Wir erhalten und speichern <strong>keine Aufnahme</strong>.</p></div>
+<div class="col-lg-6">
+<p>Wir erhalten nur den erkannten Text. Er wird sofort als Frage an Galo gesendet und genauso behandelt wie eine getippte Frage: Persönliches wird entfernt, der Text geht an Claude (Anthropic, USA), und er wird nur mit Ihrem Haken 30 Tage gespeichert (siehe oben). Wir merken uns nicht, ob eine Frage gesprochen oder getippt wurde. Bitte sprechen Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern.</p>
+<p class="mb-0">Grundlage: Ihre Einwilligung durch den Klick auf „Verstanden, los“ (Art. 6 Abs. 1 lit. a DSGVO). Sie merkt sich nur dieser Tab und gilt, bis Sie ihn schließen. Mit Esc, mit dem Schließen des Chats oder mit dem Tippen statt Sprechen hören Sie jederzeit auf; das Mikrofon können Sie in den Einstellungen Ihres Browsers für diese Seite wieder sperren.</p></div>
 </div>
 </section></div>
 
@@ -655,6 +665,7 @@ def static_body(f):
 <h2 class="h5" id="dp-partner"><i class="bi bi-diagram-3" aria-hidden="true"></i> Wer noch Daten bekommt</h2>
 <p>Diese Anbieter verarbeiten Daten in unserem Auftrag: Supabase (Datenbank, Anmeldung, Funktionen; Frankfurt), Stripe (Zahlung), Resend (E-Mail), Anthropic (Chat-KI) und der Anbieter, der die Seite ausliefert.</p>
 <p>Stripe, Resend und Anthropic sitzen in den USA oder verarbeiten dort. Für solche Übermittlungen verlangt die EU besondere Schutzmaßnahmen, zum Beispiel Standardvertragsklauseln.</p>
+<p>Nutzen Sie die Spracheingabe im Chat, verarbeitet der Hersteller Ihres Browsers (z. B. Google, Microsoft, Apple) Ihre Aufnahme in eigener Verantwortung, nicht in unserem Auftrag (siehe <a href="#spracheingabe">Spracheingabe</a>).</p>
 <p>Für die Zustellung geben wir Name und Anschrift an das Versandunternehmen weiter. [PLATZHALTER – Versanddienstleister eintragen]</p>
 <p class="mb-0">Links zu WhatsApp und Google Maps verbinden Sie erst mit dem Anbieter, wenn Sie darauf klicken.</p>
 </section></div>
