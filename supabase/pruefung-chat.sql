@@ -86,6 +86,17 @@ select column_name, data_type, is_nullable
  where table_schema = 'public' and table_name = 'chat_messages'
  order by ordinal_position;
 
+-- 6b. Sprachmodus (15.12.2026): soll modality (text, not null, Standard 'text') und consent_v (smallint) zeigen,
+--     und es darf KEINE Audio-Spalte geben (die Abfrage soll 0 Zeilen liefern)
+select column_name, data_type, column_default from information_schema.columns
+ where table_schema = 'public' and table_name = 'chat_messages' and column_name in ('modality', 'consent_v');
+select column_name from information_schema.columns
+ where table_schema = 'public' and column_name ~* '(audio|voice_blob|media)';       -- soll: leer
+select to_regclass('public.chat_media') as chat_media_tabelle;                    -- soll: leer (null)
+-- Löschfunktion: anon und authenticated dürfen ausführen, sonst niemand (soll: anon true, authenticated true)
+select has_function_privilege('anon', 'public.chat_delete_conversation(uuid)', 'execute') as anon,
+       has_function_privilege('authenticated', 'public.chat_delete_conversation(uuid)', 'execute') as authenticated;
+
 -- 7. Aufräum-Job: soll auch chat_token_usage löschen (30 Tage)
 select jobname, schedule, command from cron.job where jobname = 'chat_cleanup';
 

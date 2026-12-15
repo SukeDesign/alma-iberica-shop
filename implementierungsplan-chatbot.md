@@ -86,7 +86,7 @@ Zwei verschiedene Dinge, bewusst getrennt:
 
 - Die Entscheidung steht im Browser (`localStorage`, `ai_chat` = `{log: true/false, v: 1}`), ohne Kennung. Ändert sich der Hinweistext, wird `v` erhöht (alle werden neu gefragt).
 - Der Haken lässt sich im Chat jederzeit ändern. Danach wird nichts mehr gespeichert.
-- Die Datenschutzseite bekommt einen Abschnitt `#chatbot` (Anthropic, USA; Zweck; Speicherdauer; Filter nicht perfekt; Einzellöschung nicht möglich, weil niemand eine Frage einer Person zuordnen kann).
+- Die Datenschutzseite bekommt einen Abschnitt `#chatbot` (Anthropic, USA; Zweck; Speicherdauer; Filter nicht perfekt; Einzellöschung nur für den Chat des eigenen Tabs über „Verlauf löschen“ (seit 15.12.2026), ältere Chats nicht, weil niemand sie einer Person zuordnen kann).
 - Rechtsgrundlagen, Auftragsverarbeitung und Drittlandübermittlung bleiben `[PLATZHALTER]` und sind vor einem Livegang zu prüfen.
 - Die Statistik-Einwilligung (Banner) bleibt unabhängig davon.
 
@@ -346,23 +346,24 @@ NICHT in ai_chat_log, NICHT in chat_messages.
 
 **Nicht Teil davon (Bonus 3):** E-Mail-Versand der Antwort. Wer das will: eigener Plan (Brevo oder Resend, Schlüssel nur als Secret, nur nach Freigabe).
 
-## 15. Spracheingabe (15.12.2026)
+## 15. Textmodus und Sprachmodus (15.12.2026)
 
 Technische Beschreibung: `docs/SPRACHEINGABE.md`. Hier nur Ziel, Regeln und Tests.
 
-**Ziel:** Kunden sprechen ihre Frage ein; der erkannte Text wird **sofort** als Frage gesendet und wie jede getippte beantwortet. Kostenlos, ohne neuen Dienst.
+**Ziel:** Drei Wege: normaler Text-Chat, Spracheingabe (Speech-to-Text) und Sprachausgabe (Text-to-Speech). Kostenlos, ohne neuen Dienst, **ohne jede gespeicherte Audiodatei**.
 
-**Technik:** Browser-Funktion `SpeechRecognition` (Chrome, Edge, Safari). Kein Audio kommt zu uns; die Seite bekommt nur Text. Die Funktion `chat` und die Datenbank bleiben unverändert (nichts hochladen, kein SQL).
+**Architektur:** Sprachmodus: Mikrofon → Browser-Erkennung → Text → LLM (Funktion `chat`) → Text → Browser-Vorlesen. Textmodus: Eingabe → LLM → Textanzeige. In der Datenbank stehen ausschließlich Transkripte.
 
 **Regeln:**
-- Das Audio verarbeitet der Browser-Hersteller (Google, Microsoft, Apple) in eigener Verantwortung, selten nur das Gerät. Darauf weisen eine **Hinweiszeile während der Aufnahme** (`#galoVoiceState`) und der Abschnitt `#spracheingabe` der Datenschutzseite hin. Kein Extra-Bildschirm vorher (Entscheidung der Nutzerin am 15.12.2026, kurze Wege): der Klick auf das Mikrofon startet die Aufnahme und ist die Handlung der Einwilligung. Nicht an den Statistik-Banner gekoppelt (anderer Zweck).
-- Wir speichern **keine Aufnahme** und merken uns nicht, ob gesprochen oder getippt wurde (kein neues Feld, keine Statistik).
-- Der Text läuft durch `ask()`, also durch dieselben Filter und Bremsen wie getippter Text. Nur bei vorhandenem Sprachpaket wird auf dem Gerät erkannt (`processLocally`); die Seite lädt nie ein Paket nach.
-- Abbruch (Esc, Schließen, Tab verborgen) verwirft den Text. Zeitlimit 15 s.
-- Ändert sich der Hinweistext, muss `#spracheingabe` in `build.py` mitgeändert werden.
+- Es gibt kein Audio bei uns: keine Datei, kein Blob, kein Base64, keine Audio-Adresse, keine Tabelle `chat_media`, keinen Storage-Bucket für Audio. Erkennung und Vorlesen macht der Browser (Web Speech API, je nach Browser Google, Microsoft oder Apple, teils auf dem Gerät).
+- `chat_messages` bekommt `modality` (`voice`/`text`) und `consent_v` (Fassung des Hinweises mit Haken); die Zeile je Frage und `conv_id` bleiben (Zuordnung zu `session_id`, `language`, `role`, `content`, `consent_id` siehe `docs/SPRACHEINGABE.md` Abschnitt 6).
+- Einwilligung vor dem ersten Chat: Hinweis mit Haken (nicht vorausgewählt, `PREF_V` = 3, Text nennt Sprache und „nie als Aufnahme“). Ohne Haken läuft der Chat, aber nichts wird gespeichert.
+- „Verlauf löschen“ löscht auch die gespeicherten Fragen dieses Chats (`chat_delete_conversation`).
+- Aufnahme: Klick aufs Mikrofon, höchstens 15 s, live angezeigter Text, Abbruch verwirft. Vorlesen: bevorzugt Stimmen auf dem Gerät, „Stumm“-Knopf, Statuskarte wird nie vorgelesen.
+- Fehler (Mikrofon, Browser ohne Unterstützung, Vorlesen) werden abgefangen; der Textmodus ist immer der Rückfall.
 - Bewusst offen (wie Anthropic): Übermittlung in die USA und Hinweise der Browser-Hersteller rechtlich prüfen.
 
-**Tests 54 bis 72:** Fälle S1 bis S19 in `docs/SPRACHEINGABE.md` Abschnitt 11 (54 = S1 … 72 = S19).
+**Tests 54 bis 74:** Fälle S1 bis S21 in `docs/SPRACHEINGABE.md` Abschnitt 12 (54 = S1 … 74 = S21).
 
 ## Änderungen am Plan
 
@@ -379,5 +380,6 @@ Technische Beschreibung: `docs/SPRACHEINGABE.md`. Hier nur Ziel, Regeln und Test
 | 10.12.2026 | Neuer Marker `[[kontakt]]`: Galo zeigt unter der Antwort einen Link zum Kontaktformular wie bei Produkten (Antwortfeld `contact`, fester Link `contact.html`). **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |
 | 10.12.2026 | Neuer Marker `[[konto]]`: Galo zeigt unter der Antwort einen Link „Zu Mein Konto“ (Antwortfeld `account`, fester Link `account.html`), z. B. bei „Wo sehe ich meine Bestellungen?“. Galo sieht weiter kein Konto. **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |
 | 15.12.2026 | **Spracheingabe** (Abschnitt 15, `docs/SPRACHEINGABE.md`): Mikrofonknopf mit der Browser-Funktion `SpeechRecognition`, Hinweis vor der ersten Aufnahme (sessionStorage), sofortiges Senden (Entscheidung der Nutzerin), Datenschutzabschnitt `#spracheingabe`, nichts an `chat` und Datenbank geändert (nichts hochladen) |
+| 15.12.2026 | **Textmodus und Sprachmodus** (Abschnitt 15): Umschalter „Tippen/Sprechen“, Sprachausgabe (speechSynthesis) mit „Stumm“, Zustände bereit/hört zu/verarbeitet/spricht, klarer Hinweis ohne Browser-Unterstützung; `chat_messages.modality` und `consent_v` (Zuordnung zur Aufgabenstellung in `docs/SPRACHEINGABE.md`), `PREF_V` 3, „Verlauf löschen“ löscht auch die gespeicherten Fragen (`chat_delete_conversation`); Datenschutzseite angepasst; nie Audio. **`schema.sql` ausführen, Funktion `chat` neu hochladen** |
 | 15.12.2026 | Spracheingabe gekürzt (Wunsch der Nutzerin): Hinweis-Bildschirm vor der ersten Aufnahme entfernt, der Mikrofonklick startet sofort, der Hinweis steht als Zeile in der Statuszeile, solange aufgenommen wird; `ai_chat_voice` entfällt |
 | 10.12.2026 | **Antwortentwurf zu Kontaktanfragen** (Abschnitt 14, Tag 54 Bonus 2): neuer Reiter „Anfragen“ (`admin_contact_list`), Knopf „Antwort vorschlagen“ (Edge Function `draft_reply`, Admin-Check, E-Mail-Adresse nie an Claude), Tests 45 bis 53. Später: Name geht nicht mehr an Claude. **Neue Funktion `draft_reply` hochladen, `schema.sql` ausführen** |

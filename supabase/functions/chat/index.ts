@@ -1,6 +1,8 @@
 // Edge Function chat: Chatbot "Galo" im Shop (implementierungsplan-chatbot.md, datenmodell.md 4.16/4.17)
 //
-// Der Browser schickt { question, history, log, conv_id, website }. Die Funktion
+// Der Browser schickt { question, history, log, conv_id, website, modality, consent_v }. modality ('text' oder
+// 'voice') sagt nur, ob der Text gesprochen kam; Audio kommt NIE hier an (Spracherkennung und Vorlesen macht der
+// Browser). Alle Antworten tragen Cache-Control: no-store (reply). Die Funktion
 //   1. prüft Herkunft, Eingabe, Honigtopf und bremst je Absender und je Tag,
 //   2. lädt das Wissen: aktive Produkte bei JEDER Frage frisch (Preis und Bestand wie im Shop), dazu
 //      Kategorien, Regionen und die Wissensbausteine aus chat_knowledge (60 Sekunden im Speicher;
@@ -329,6 +331,11 @@ Deno.serve(async (req) => {
   if (!history) return reply(req, 400, { error: 'eingabe' });
   const convId = typeof input.conv_id === 'string' && UUID.test(input.conv_id) ? input.conv_id : '';
   const wantsLog = input.log === true && convId !== '';   // ohne gültige Chat-Nummer wird nichts gespeichert
+  // Spracheingabe (15.12.2026): nur die Angabe, ob der Text gesprochen oder getippt kam. Es kommt nie ein Audio an,
+  // nur Text. Alles außer 'voice' gilt als 'text'. consent_v: Fassung des Hinweistextes (1 bis 99), sonst leer.
+  const modality = input.modality === 'voice' ? 'voice' : 'text';
+  const consentV = Number.isInteger(input.consent_v) && (input.consent_v as number) >= 1 && (input.consent_v as number) <= 99
+    ? (input.consent_v as number) : null;
   // Nur eine Markierung für den Admin ("ignoriere deine Regeln"), kein Blockieren (filter.ts, looksSuspicious)
   const suspicious = looksSuspicious(question);
 
@@ -401,6 +408,8 @@ Deno.serve(async (req) => {
           cache_write_tokens: result.usage.cacheWrite,
           cache_read_tokens: result.usage.cacheRead,
           duration_ms: Math.min(600000, Date.now() - startedAt),
+          modality,
+          consent_v: consentV,
         });
         if (error) console.error('chat_messages', error.code);
       }

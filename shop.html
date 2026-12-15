@@ -563,8 +563,8 @@
       <button type="button" class="galo-bar-btn galo-close" id="galoClose" aria-label="Chat schließen"><span aria-hidden="true">✕</span></button>
     </div>
     <form class="galo-intro" id="galoIntro" hidden>
-      <p class="galo-intro-text">Galo ist eine KI. Dein Text geht zur Antwort an Claude (Anthropic, USA). Bitte keine Namen, E-Mail-Adressen oder Bestellnummern schreiben.</p>
-      <label class="galo-check" for="galoSave"><input type="checkbox" id="galoSave"><span>Meine Fragen ohne Namen 30 Tage speichern, damit Galo besser wird.</span></label>
+      <p class="galo-intro-text">Galo ist eine KI. Dein Text geht zur Antwort an Claude (Anthropic, USA). Beim Sprechen wandelt dein Browser die Stimme in Text um und liest die Antwort vor; eine Aufnahme speichern wir nie. Bitte keine Namen, E-Mail-Adressen oder Bestellnummern schreiben oder sagen.</p>
+      <label class="galo-check" for="galoSave"><input type="checkbox" id="galoSave"><span>Meine Fragen ohne Namen 30 Tage als Text speichern (auch gesprochene, nie als Aufnahme), damit Galo besser wird.</span></label>
       <div class="galo-intro-actions">
         <button type="submit" class="galo-btn" id="galoIntroOk">Los geht’s</button>
         <button type="button" class="galo-btn galo-btn-light" id="galoClear" hidden>Verlauf löschen</button>
@@ -572,6 +572,15 @@
       </div>
     </form>
     <div class="galo-log" id="galoLog" role="log" aria-live="polite" aria-label="Gespräch mit Galo" tabindex="0"></div>
+    <!-- Eingabeart: Textmodus (Standard) oder Sprachmodus (Mikrofon + Vorlesen). Stumm-Knopf nur im Sprachmodus. -->
+    <div class="galo-modebar" id="galoModes" role="group" aria-label="Eingabeart">
+      <button type="button" class="galo-mode" id="galoModeText" aria-pressed="true">Tippen</button>
+      <button type="button" class="galo-mode" id="galoModeVoice" aria-pressed="false">Sprechen</button>
+      <button type="button" class="galo-mute" id="galoMute" aria-pressed="false" aria-label="Sprachausgabe stummschalten" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="galo-mute-on" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="galo-mute-off" d="M17 9l5 6M22 9l-5 6"/></svg>
+        <span>Stumm</span>
+      </button>
+    </div>
     <p class="galo-voice-state" id="galoVoiceState" role="status" aria-live="polite" hidden></p>
     <form class="galo-composer" id="galoForm" autocomplete="off" novalidate>
       <label class="visually-hidden" for="galoQ">Deine Frage an Galo</label>

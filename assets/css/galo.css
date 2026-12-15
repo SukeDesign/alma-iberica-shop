@@ -176,6 +176,35 @@
 /* Hört zu: weinrot und zusätzlich Text in der Statuszeile und aria-pressed (nie nur Farbe). Der Puls läuft nur, solange aufgenommen wird (höchstens 15 s). */
 .galo-chat .galo-mic[aria-pressed="true"] { background: var(--galo-vinho); color: #fff; border-color: var(--galo-vinho); animation: galo-mic-pulse 1.2s ease-out infinite; }
 @keyframes galo-mic-pulse { 0% { box-shadow: 0 0 0 0 rgba(127, 29, 35, .5); } 100% { box-shadow: 0 0 0 12px rgba(127, 29, 35, 0); } }
+/* Zustände im Sprachmodus (bereit: hell, hört zu: weinrot mit Puls oben, verarbeitet: gedämpft, spricht: Rahmen weinrot) */
+.galo-chat .galo-mic[data-state="verarbeitet"] { opacity: .6; cursor: progress; }
+.galo-chat .galo-mic[data-state="spricht"] { border-color: var(--galo-vinho); border-width: 3px; color: var(--galo-vinho); }
+
+/* Umschalter Tippen / Sprechen und Stumm-Knopf */
+.galo-chat .galo-modebar { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 6px 12px 0; }
+.galo-chat .galo-modebar[hidden] { display: none; }
+.galo-chat .galo-mode, .galo-chat .galo-mute {
+  min-height: 44px; min-width: 44px; padding: 0 14px; margin: 0;
+  border: 1.5px solid var(--galo-ink); border-radius: 999px; background: #fff; color: var(--galo-ink);
+  font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.galo-chat .galo-mode:hover, .galo-chat .galo-mute:hover { background: var(--galo-cream); }
+.galo-chat .galo-mode[aria-pressed="true"] { background: var(--galo-vinho); border-color: var(--galo-vinho); color: #fff; }   /* gewählt: zusätzlich zum Pressed-Zustand der Fettdruck */
+.galo-chat .galo-mode[aria-pressed="true"] { font-weight: 700; }
+.galo-chat .galo-mute { margin-left: auto; }
+.galo-chat .galo-mute[hidden] { display: none; }
+.galo-chat .galo-mute svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.galo-chat .galo-mute .galo-mute-off { display: none; }
+.galo-chat .galo-mute[aria-pressed="true"] { background: var(--galo-cream); }
+.galo-chat .galo-mute[aria-pressed="true"] .galo-mute-on { display: none; }
+.galo-chat .galo-mute[aria-pressed="true"] .galo-mute-off { display: inline; }
+.galo-chat .galo-mode:focus-visible, .galo-chat .galo-mute:focus-visible { outline: 3px solid var(--galo-vinho); outline-offset: 3px; }
+@media (max-width: 380px) {
+  .galo-chat .galo-modebar { gap: 4px; padding: 6px 8px 0; }
+  .galo-chat .galo-mode, .galo-chat .galo-mute { padding: 0 10px; }
+}
+
 .galo-chat .galo-voice-state { flex: 0 0 auto; margin: 0; padding: 4px 16px 0; font-size: .8125rem; line-height: 1.35; color: var(--galo-ink); }
 .galo-chat .galo-voice-state[hidden] { display: none; }
 .galo-chat .galo-mic:focus-visible { outline: 3px solid var(--galo-vinho); outline-offset: 3px; }

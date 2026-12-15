@@ -2066,6 +2066,41 @@ drop trigger if exists chat_messages_guard on public.chat_messages;
 create trigger chat_messages_guard before insert on public.chat_messages
   for each row execute function public.chat_messages_guard();
 
+-- 15.12.2026 (datenmodell.md 4.16): Spracheingabe. NUR Transkripte, nie Audio (keine Audio-Spalte,
+-- kein Bucket). modality = 'voice', wenn die Frage per Spracheingabe kam, sonst 'text'.
+-- consent_v = Fassung des Hinweistextes mit Haken, dem zugestimmt wurde (PREF_V in galo.js).
+alter table public.chat_messages add column if not exists modality  text not null default 'text';
+alter table public.chat_messages add column if not exists consent_v smallint;
+alter table public.chat_messages drop constraint if exists chat_messages_modality_check;
+alter table public.chat_messages add constraint chat_messages_modality_check check (modality in ('text', 'voice'));
+alter table public.chat_messages drop constraint if exists chat_messages_consent_v_check;
+alter table public.chat_messages add constraint chat_messages_consent_v_check check (consent_v is null or consent_v between 1 and 99);
+
+-- Eigenen Chat löschen (Art. 17 DSGVO): löscht alle gespeicherten Fragen mit dieser Chat-Nummer.
+-- Die Nummer ist eine zufällige UUID und steht nur im sessionStorage des Tabs. Ergebnis: Anzahl der
+-- gelöschten Zeilen, sonst nichts (kein Lesen von Inhalten).
+create or replace function public.chat_delete_conversation(p_conv_id uuid)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+begin
+  if p_conv_id is null then
+    return 0;
+  end if;
+  delete from public.chat_messages where conv_id = p_conv_id;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+revoke all on function public.chat_delete_conversation(uuid) from public;
+grant execute on function public.chat_delete_conversation(uuid) to anon, authenticated;
+
 -- ---------------------------------------------------------------------
 -- 4i. Chatbot Galo: Tokens, Kosten, Verwaltung und Wissen (Tag 54, datenmodell.md 4.16 bis 4.19)
 --     chat_usage_add      zählt EINE Anfrage an Claude je Tag und Modell (auch Fehler und
