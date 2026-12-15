@@ -29,7 +29,8 @@
   ];
   /* Echte deutsche Wörter, die nie umgeschrieben werden (klingen ähnlich wie ein Begriff oben) */
   var STOP = { pasta: 1, pastete: 1, pasteten: 1, pastell: 1, paste: 1, honig: 1, kaffee: 1 };
-  var PREP = /^(de|da|do|das|dos|em|com|e|a|o|mit|in|und)$/i;
+  var ES = /\b(queso|jam[oó]n|ib[eé]rico|manchego|rioja|bodega|finca|dehesa|bellota|llanura|vega|alta|real)\b/i;   // spanische Begriffe (sonst portugiesisch)
+  var PREP =/^(de|da|do|das|dos|em|com|e|a|o|mit|in|und)$/i;
   var WINDOW_MAX = 4;   // so viele Wörter des Sprechers dürfen zu einem Begriff zusammengefasst werden (Pasteis de nada → 3)
 
   function isV(c) { return c === 'a' || c === 'e' || c === 'i' || c === 'o' || c === 'u'; }
@@ -74,7 +75,7 @@
       t = String(t || '').replace(/\s+/g, ' ').trim();
       var k = key(t);
       if (k.length < 4 || seen[k]) { return; }
-      seen[k] = 1; out.push({ text: t, key: k });
+      seen[k] = 1; out.push({ text: t, key: k, lang: ES.test(t) ? 'es' : 'pt' });   // Sprache zum Vorlesen
     }
     EXTRA.forEach(add);
     (products || []).forEach(function (p) {
@@ -145,5 +146,35 @@
     return bestF ? bestF.text : '';
   }
 
-  return { key: key, dist: dist, buildTerms: buildTerms, fix: fix, best: best };
+  /* Fürs Vorlesen: Text in Stücke teilen, damit Namen aus dem Wortschatz mit portugiesischer (oder spanischer) Stimme
+     gesprochen werden können. Antwort: [{ t: Text, lang: 'pt' | 'es' | '' }] (leer = normale Sprache der Antwort).
+     Gesucht wird die genaue Schreibweise (Galo schreibt die Namen richtig), ohne Rücksicht auf Groß-/Kleinschreibung und Akzente. */
+  function fold(s) {   // Akzente weg, Länge bleibt gleich (Buchstabe für Buchstabe), damit die Positionen passen
+    var o = '', i;
+    for (i = 0; i < s.length; i++) { o += s.charAt(i).normalize('NFD').charAt(0); }
+    return o.toLowerCase();
+  }
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function split(text, terms) {
+    text = String(text || '');
+    if (!terms || !terms.length || !text) { return [{ t: text, lang: '' }]; }
+    var list = terms.slice().sort(function (a, b) { return b.text.length - a.text.length; }), langOf = {}, parts = [];
+    list.forEach(function (t) { var f = fold(t.text); if (!langOf[f]) { langOf[f] = t.lang; parts.push(esc(f).replace(/ /g, '\\s+')); } });
+    var re = new RegExp('(?<![\\p{L}\\p{N}])(?:' + parts.join('|') + ')(?![\\p{L}\\p{N}])', 'gu'),
+        folded = fold(text), out = [], last = 0, m;
+    function push(t, lang) {
+      if (!t) { return; }
+      var p = out[out.length - 1];
+      if (p && p.lang === lang) { p.t += t; } else { out.push({ t: t, lang: lang }); }
+    }
+    while ((m = re.exec(folded))) {
+      push(text.slice(last, m.index), '');
+      push(text.slice(m.index, m.index + m[0].length), langOf[m[0].replace(/\s+/g, ' ')] || 'pt');
+      last = m.index + m[0].length;
+    }
+    push(text.slice(last), '');
+    return out.length ? out : [{ t: text, lang: '' }];
+  }
+
+  return { key: key, dist: dist, buildTerms: buildTerms, fix: fix, best: best, split: split };
 });

@@ -502,10 +502,28 @@
     if (synth && (was || synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) { /* egal */ } }
     if (was) { setVstate(busy ? 'verarbeitet' : 'bereit'); }
   }
+  /* Sätze in Stücke teilen: Namen aus dem Shop-Wortschatz (Chouriço, Pastéis de Nata, Marken) bekommen eine
+     portugiesische (oder spanische) Stimme, der Rest bleibt in der Sprache der Antwort. Gibt es auf dem Gerät keine
+     Stimme dafür, bleibt alles in der Sprache der Antwort (kein Stück wird stumm). */
+  function speechParts(text, tl) {
+    var AU = window.GaloAussprache, out = [], terms = null;
+    if (AU) { try { terms = AU.buildTerms(window.AI_PRODUCTS || []); } catch (e) { terms = null; } }
+    chunkText(text).forEach(function (c) {
+      var segs = [{ t: c, lang: '' }];
+      if (terms) { try { segs = AU.split(c, terms); } catch (e) { segs = [{ t: c, lang: '' }]; } }
+      segs.forEach(function (s) {
+        var l = tl, want = s.lang && TTS_LANG[s.lang];
+        if (want && want.slice(0, 2) !== tl.slice(0, 2) && pickVoice(want)) { l = want; }   // nur wenn eine passende Stimme da ist
+        var p = out[out.length - 1];
+        if (p && p.l === l) { p.t += s.t; } else { out.push({ t: s.t, l: l }); }
+      });
+    });
+    return out;
+  }
   function speakAnswer(text, lang) {   // wird nur für Antworten auf gesprochene Fragen aufgerufen
     if (!text) { return; }
     if (!canSpeak) { flashVoice(VOICE_TEXT.kein_vorlesen, 7000); return; }
-    var parts = chunkText(text), i = 0, started = false, token = ++speakToken, tl = TTS_LANG[lang] || TTS_LANG.de;
+    var tl = TTS_LANG[lang] || TTS_LANG.de, parts = speechParts(text, tl), i = 0, started = false, token = ++speakToken;
     try { synth.cancel(); } catch (e) { /* egal */ }
     speaking = true; setVstate('spricht');
     function done(failed) {
@@ -518,8 +536,8 @@
       if (token !== speakToken) { return; }
       if (i >= parts.length) { done(false); return; }
       try {
-        var u = new SpeechSynthesisUtterance(parts[i++]), v = pickVoice(tl);
-        u.lang = tl; if (v) { u.voice = v; }
+        var part = parts[i++], u = new SpeechSynthesisUtterance(part.t), v = pickVoice(part.l);
+        u.lang = part.l; if (v) { u.voice = v; }
         u.pitch = BOY.pitch; u.rate = BOY.rate;   // freches Kind, Junge
         u.onstart = function () { started = true; };
         u.onend = next;

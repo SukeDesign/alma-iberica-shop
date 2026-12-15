@@ -54,4 +54,20 @@ check('ohne Treffer bleibt die erste', () => {
   assert.equal(A.best(['Hallo Galo', 'Hallo Gallo'], terms), 'Hallo Galo');
 });
 
+console.log('Vorlesen: Stimmen je Stück');
+const sp = (s: string) => A.split(s, terms).map((x: any) => (x.lang || 'de') + ':' + x.t);
+check('Name wird herausgeschnitten', () => {
+  assert.deepEqual(sp('Die Pastéis de Nata kosten 6,90 €.'), ['de:Die ', 'pt:Pastéis de Nata', 'de: kosten 6,90 €.']);
+});
+check('Akzente und Groß/Klein egal', () => {
+  assert.deepEqual(sp('probier chourico de carne'), ['de:probier ', 'pt:chourico de carne']);
+});
+check('Marke und spanisches Produkt', () => {
+  const r = sp('Von Casa do Monte oder den Jamón Ibérico de Bellota');
+  assert.ok(r.includes('pt:Casa do Monte'));
+  assert.ok(r.some((x: string) => x.startsWith('es:') && x.includes('Jamón')));
+});
+check('ohne Treffer ein Stück', () => assert.deepEqual(sp('Der Versand dauert zwei Tage.'), ['de:Der Versand dauert zwei Tage.']));
+check('Wortgrenze: Teile von Wörtern zählen nicht', () => assert.deepEqual(sp('Moschusochsen'), ['de:Moschusochsen']));
+
 console.log('\n' + ok + ' Prüfungen bestanden' + (process.exitCode ? ', es gab FEHLER' : ''));
