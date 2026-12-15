@@ -643,12 +643,12 @@ def static_body(f):
 <h3 class="h6 dp-sub mt-4" id="spracheingabe">Spracheingabe (freiwillig)</h3>
 <div class="row g-4">
 <div class="col-lg-6">
-<p><strong>Sie können Ihre Frage einsprechen, müssen es aber nicht.</strong> Das Mikrofon im Chat erscheint nur, wenn Ihr Browser die Spracherkennung anbietet. Vor der ersten Aufnahme in einem Browser-Tab zeigen wir einen Hinweis; mit „Verstanden, los“ starten Sie die Aufnahme. Ohne diesen Klick wird nichts aufgenommen.</p>
+<p><strong>Sie können Ihre Frage einsprechen, müssen es aber nicht.</strong> Das Mikrofon im Chat erscheint nur, wenn Ihr Browser die Spracherkennung anbietet. Die Aufnahme startet erst, wenn Sie auf das Mikrofon klicken. Solange sie läuft, zeigt der Chat einen Hinweis, wer die Sprache verarbeitet. Ohne Ihren Klick wird nichts aufgenommen.</p>
 <p>Die Umwandlung in Text macht Ihr Browser, nicht wir. Je nach Browser verarbeitet sie Google (Chrome), Microsoft (Edge) oder Apple (Safari), manchmal nur Ihr Gerät. Dabei geht Ihre Aufnahme an den jeweiligen Hersteller, der dafür in eigener Verantwortung handelt; es gelten dessen Datenschutzhinweise. [PLATZHALTER – Übermittlung in die USA und Hinweise der Browser-Hersteller rechtlich prüfen]</p>
 <p class="mb-0">Wir erhalten und speichern <strong>keine Aufnahme</strong>.</p></div>
 <div class="col-lg-6">
 <p>Wir erhalten nur den erkannten Text. Er wird sofort als Frage an Galo gesendet und genauso behandelt wie eine getippte Frage: Persönliches wird entfernt, der Text geht an Claude (Anthropic, USA), und er wird nur mit Ihrem Haken 30 Tage gespeichert (siehe oben). Wir merken uns nicht, ob eine Frage gesprochen oder getippt wurde. Bitte sprechen Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern.</p>
-<p class="mb-0">Grundlage: Ihre Einwilligung durch den Klick auf „Verstanden, los“ (Art. 6 Abs. 1 lit. a DSGVO). Sie merkt sich nur dieser Tab und gilt, bis Sie ihn schließen. Mit Esc, mit dem Schließen des Chats oder mit dem Tippen statt Sprechen hören Sie jederzeit auf; das Mikrofon können Sie in den Einstellungen Ihres Browsers für diese Seite wieder sperren.</p></div>
+<p class="mb-0">Grundlage: Ihre Einwilligung durch den Klick auf das Mikrofon (Art. 6 Abs. 1 lit. a DSGVO). Sie gilt nur für diese eine Aufnahme. Mit Esc, mit dem Schließen des Chats oder mit dem Tippen statt Sprechen hören Sie jederzeit auf; das Mikrofon können Sie in den Einstellungen Ihres Browsers für diese Seite wieder sperren.</p></div>
 </div>
 </section></div>
 

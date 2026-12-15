@@ -23,12 +23,10 @@ Gewählt wurde die Browser-Funktion, weil sie heute ohne Zusatzdienst läuft. De
 ## 3. Ablauf
 
 ```
-Mikrofonknopf (#galoMic)
-   │ erste Aufnahme in diesem Tab?
-   ├─ ja:  Hinweis (#galoVoice) → „Verstanden, los“ → sessionStorage ai_chat_voice = '1'
-   │       „Abbrechen“ → zurück, nichts wird aufgenommen
+Klick auf den Mikrofonknopf (#galoMic), kein Zwischenschritt
    ▼
 startVoice(): new SpeechRecognition(), lang de-DE, interimResults an, continuous aus
+   │ Statuszeile (#galoVoiceState) zeigt solange den Hinweis, wer die Sprache verarbeitet
    │ Der Browser nimmt auf und erkennt (Google / Microsoft / Apple, selten nur lokal)
    │ onresult: Zwischenstand erscheint live im Eingabefeld (#galoQ), noch kein Senden
    ▼ Ende: Sprechpause, zweiter Klick auf das Mikrofon, oder 15 Sekunden
@@ -43,8 +41,8 @@ request() → Edge Function chat (unverändert) → Antwort im Chat
 
 | Datei | Was |
 |---|---|
-| `src/partials/galo.html` | `#galoMic` (Knopf, anfangs `hidden`), `#galoVoiceState` (Statuszeile, `role="status"`), `#galoVoice` (Hinweis vor der ersten Aufnahme) |
-| `assets/js/galo.js` | Abschnitt „Spracheingabe“: `startVoice()`, `stopVoice(discard)`, `showVoiceNotice()`, `hideVoiceNotice()`, `setListening()`, `setVoiceState()`, `flashVoice()`; Anpassungen in `closeChat()`, Esc-Behandlung und im Klick auf „Datenschutz & Speichern“ |
+| `src/partials/galo.html` | `#galoMic` (Knopf, anfangs `hidden`), `#galoVoiceState` (Statuszeile, `role="status"`, enthält beim Zuhören den Datenschutzhinweis) |
+| `assets/js/galo.js` | Abschnitt „Spracheingabe“: `startVoice()`, `stopVoice(discard)`, `setListening()`, `setVoiceState()`, `flashVoice()`, Texte in `VOICE_TEXT`; Anpassungen in `closeChat()` und der Esc-Behandlung |
 | `assets/css/galo.css` | `.galo-mic`, `.galo-voice-state`, Puls beim Zuhören |
 | `build.py` | Datenschutzseite: Abschnitt `#spracheingabe` im Block `#chatbot` und ein Satz unter „Wer noch Daten bekommt“ |
 | `assets/dist/*.min.*`, `privacy.html` | **erzeugt** durch `python build.py`, nie von Hand ändern |
@@ -84,11 +82,12 @@ Nicht getestete Randfälle bitte beim Testen ergänzen. Per Doppelklick auf eine
 | Wir (Seite, Supabase) | **keine Aufnahme**, nur der erkannte Text, wie eine getippte Frage | ohne Haken: nichts; mit Haken: 30 Tage wie jede Frage |
 | Anthropic | der erkannte Text (nach `filterPersonal()`) | siehe Abschnitt `#chatbot` der Datenschutzseite |
 
-- **Hinweis vor der ersten Aufnahme:** Text in `#galoVoice`, Zustimmung nur in `sessionStorage` (`ai_chat_voice`, nur dieser Tab, weg beim Schließen). Dadurch gibt es keinen dauerhaften Merker und keine Widerrufsoberfläche. In einem neuen Tab kommt der Hinweis wieder.
-- **Nichts vorausgewählt:** Ohne Klick auf „Verstanden, los“ startet keine Aufnahme.
+- **Kurzer Weg, kein Extra-Bildschirm (Wunsch der Nutzerin, 15.12.2026):** Der Klick auf das Mikrofon startet sofort und ist die Handlung der Einwilligung. Solange aufgenommen wird, steht in der Statuszeile: „Ich höre zu … Dein Browser wandelt die Sprache in Text um (je nach Browser Google, Microsoft oder Apple). Wir speichern keine Aufnahme.“ (`VOICE_TEXT.zuhoeren`). Es gibt keinen Browser-Speicher dafür und keine Widerrufsoberfläche; jede Aufnahme braucht einen neuen Klick.
+- **Nicht an den Statistik-Banner gekoppelt:** Der Banner fragt nach dem Zählen der Seitennutzung (anderer Zweck). Würde man die Sprache daran hängen, würden zwei Zwecke vermischt, und der Banner-Text müsste geändert werden (`v` in `ai_consent` erhöhen, alle würden neu gefragt). Das Mikrofon funktioniert deshalb unabhängig von „Annehmen“ oder „Ablehnen“.
+- **Nichts vorausgewählt, keine automatische Aufnahme:** Ohne Klick auf das Mikrofon wird nichts aufgenommen.
 - **Gesprochen oder getippt** wird nicht gespeichert und nicht gezählt (kein Feld in `chat_messages`, keine Statistik).
 - **Der Filter ist nicht perfekt.** Gesprochene E-Mail-Adressen oder Straßen werden zum Text und laufen durch denselben Filter wie getippte (Test unten). Namen erkennt er nicht sicher; der Hinweis bittet deshalb, keine zu sprechen.
-- **Datenschutzerklärung:** Abschnitt `#spracheingabe` (Quelle: `build.py`). Der Hinweis im Chat verlinkt dorthin. **Ändert sich der Hinweistext im Chat, muss auch dieser Abschnitt angepasst werden** (und umgekehrt). `PREF_V` (Haken „Speichern“) bleibt unberührt, weil sich dieser Hinweis nicht ändert.
+- **Datenschutzerklärung:** Abschnitt `#spracheingabe` (Quelle: `build.py`). Der Chat verlinkt nicht dorthin (kein eigener Hinweis-Bildschirm mehr). **Ändert sich `VOICE_TEXT.zuhoeren`, muss auch dieser Abschnitt angepasst werden** (und umgekehrt). `PREF_V` (Haken „Speichern“) bleibt unberührt.
 - Rechtlich offen (wie bei Anthropic, erst bei einem richtigen Shop): Übermittlung in die USA und die Datenschutzhinweise der Browser-Hersteller prüfen. Im Text steht dafür ein Platzhalter. Das ist keine Rechtsberatung.
 
 ## 8. Fehler und Meldungen
@@ -128,8 +127,8 @@ Im Standardbrowser über `python -m http.server 8123` (nicht per Doppelklick), n
 | Nr | Schritt | Erwartung |
 |---|---|---|
 | S1 | Chrome oder Edge, Chat öffnen | Mikrofonknopf neben „Senden“ sichtbar |
-| S2 | Mikrofon tippen | Hinweis erscheint; „Abbrechen“ → zurück, nichts wurde aufgenommen |
-| S3 | Erneut tippen, „Verstanden, los“ | Browser fragt nach dem Mikrofon; „Ich höre zu …“, Knopf rot |
+| S2 | Mikrofon tippen | kein Zwischenschritt; Browser fragt (beim ersten Mal) nach dem Mikrofon |
+| S3 | Mikrofon erlaubt | Statuszeile „Ich höre zu … Dein Browser wandelt die Sprache in Text um …“, Knopf rot |
 | S4 | „Was kostet der Bacalhau?“ sprechen | Text erscheint live im Feld, nach der Pause wird gesendet, Galo antwortet mit Produktlink |
 | S5 | Beim Zuhören Mikrofon noch einmal tippen | Aufnahme endet, Erkanntes wird gesendet |
 | S6 | Beim Zuhören Esc | Aufnahme endet, Feld leer, nichts gesendet, Chat bleibt offen |
@@ -140,7 +139,7 @@ Im Standardbrowser über `python -m http.server 8123` (nicht per Doppelklick), n
 | S11 | Firefox Desktop | kein Mikrofonknopf, Chat wie bisher |
 | S12 | Haken „Speichern“ aus, gesprochene Frage | keine Zeile in `chat_messages` |
 | S13 | Haken an, „Meine Mail ist max at example punkt test“ bzw. eine Adresse mit Straße sprechen | in `chat_messages` steht `[entfernt]` statt der Angabe; kein Hinweis auf „gesprochen“ |
-| S14 | Neuer Tab | Hinweis erscheint wieder; im selben Tab nicht |
+| S14 | Statistik-Banner „Ablehnen“ gewählt | Mikrofon funktioniert trotzdem (nicht gekoppelt) |
 | S15 | Während Galo antwortet Mikrofon tippen | „Einen Moment, ich antworte noch.“ |
 | S16 | Tab-Taste, Enter auf dem Knopf | bedienbar, Fokusring sichtbar; Bildschirmleser sagt „Ich höre zu“ an |
 | S17 | Handy (375 px) | Knopf 44 px, nichts läuft über |

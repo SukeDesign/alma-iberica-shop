@@ -19,8 +19,8 @@
      in den Verlauf (ai_chat_log) oder nach chat_messages, und das Anmelde-Token geht nie an chat (request() unten).
    - Spracheingabe (Abschnitt „Spracheingabe“ unten, Doku: docs/SPRACHEINGABE.md): Mikrofonknopf, der die Browser-Funktion
      SpeechRecognition nutzt. Der Browser macht die Erkennung (je nach Browser bei Google, Microsoft oder Apple, teils nur auf
-     dem Gerät); wir bekommen NIE ein Audio, nur den erkannten Text. Vor der ersten Aufnahme in einem Tab steht ein Hinweis
-     (sessionStorage ai_chat_voice = '1' nach „Verstanden, los“). Der Text geht danach über ask() wie jede getippte Frage:
+     dem Gerät); wir bekommen NIE ein Audio, nur den erkannten Text. Kein Extra-Bildschirm: Der Klick auf das Mikrofon startet
+     sofort, und solange aufgenommen wird, steht in der Statuszeile ein kurzer Hinweis (VOICE_TEXT.zuhoeren). Der Text geht danach über ask() wie jede getippte Frage:
      nichts an request(), an der Funktion chat oder an chat_messages ist anders. Ohne Browser-Unterstützung oder ohne https/localhost
      bleibt der Knopf unsichtbar.
    ========================================================================= */
@@ -35,7 +35,7 @@
       logEl = $('galoLog'), form = $('galoForm'), input = $('galoQ'), svg = $('galo-svg');
   if (!bubble || !toggle || !closeBtn || !privBtn || !intro || !save || !introOk || !clearBtn || !logEl || !form || !input || !svg) { return; }
   // Spracheingabe (optional: fehlt eines davon, bleibt nur die Sprachfunktion aus, der Chat läuft normal)
-  var mic = $('galoMic'), voiceState = $('galoVoiceState'), voiceBox = $('galoVoice'), voiceOkBtn = $('galoVoiceOk'), voiceCancel = $('galoVoiceCancel');
+  var mic = $('galoMic'), voiceState = $('galoVoiceState');
 
   var PREF_KEY = 'ai_chat', LOG_KEY = 'ai_chat_log', CID_KEY = 'ai_chat_cid', PREF_V = 2;   // PREF_V erhöhen, wenn sich der Hinweistext ändert
   var MAX_HISTORY = 8, MAX_STORED = 40, TIMEOUT_MS = 30000, LIVELY_MS = 5000;
@@ -413,21 +413,20 @@
     hideIntro(); ensureGreeting(); focusInput();
   });
   privBtn.addEventListener('click', function () {
-    if (voiceBox && !voiceBox.hidden) { hideVoiceNotice(); }   // Sprach-Hinweis zuerst schließen (sonst bleiben Verlauf und Eingabe versteckt)
     if (!pref) { save.focus(); return; }                 // erste Entscheidung steht noch aus: Hinweis bleibt offen
     if (intro.hidden) { showIntro(true); save.focus(); }
     else { hideIntro(); focusInput(); }
   });
 
   /* ---------- Spracheingabe (Doku: docs/SPRACHEINGABE.md) ----------
-     Zustände: ruhig → (Hinweis, nur beim ersten Mal in diesem Tab) → hört zu → Text im Feld → ask() → ruhig.
+     Zustände: ruhig → hört zu (Hinweiszeile sichtbar) → Text im Feld → ask() → ruhig.
      Abbruch (Esc, Chat schließen, Tab verborgen) verwirft den Text, es wird nichts gesendet. */
-  var VOICE_KEY = 'ai_chat_voice', VOICE_MS = 15000, VOICE_LANG = 'de-DE';
+  var VOICE_MS = 15000, VOICE_LANG = 'de-DE';
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var voiceOk = !!(SR && window.isSecureContext && mic && voiceState && voiceBox && voiceOkBtn && voiceCancel);
+  var voiceOk = !!(SR && window.isSecureContext && mic && voiceState);
   var rec = null, listening = false, voiceTimer = null, flashTimer = null, voiceText = '', voiceDiscard = false, voiceError = false, localOk = false;
   var VOICE_TEXT = {
-    zuhoeren: 'Ich höre zu …',
+    zuhoeren: 'Ich höre zu … Dein Browser wandelt die Sprache in Text um (je nach Browser Google, Microsoft oder Apple). Wir speichern keine Aufnahme.',
     warte: 'Einen Moment, ich antworte noch.',
     nichts: 'Ich habe nichts gehört. Versuch es noch mal oder tippe deine Frage.',
     erlaubnis: 'Bitte erlaube das Mikrofon im Browser oder tippe deine Frage.',
@@ -449,11 +448,6 @@
     mic.setAttribute('aria-label', on ? 'Aufnahme beenden und senden' : 'Frage einsprechen');
     root.classList.toggle('is-listening', on);
   }
-  function showVoiceNotice() {
-    voiceBox.hidden = false; logEl.hidden = true; form.hidden = true; setVoiceState('');
-    voiceOkBtn.focus();
-  }
-  function hideVoiceNotice() { voiceBox.hidden = true; logEl.hidden = false; form.hidden = false; }
 
   /* Beenden: discard = true verwirft den Text (Esc, Schließen, Tab verborgen), false = senden, was erkannt wurde */
   function stopVoice(discard) {
@@ -517,14 +511,8 @@
     } catch (e) { /* ältere Browser */ }
     mic.addEventListener('click', function () {
       if (listening) { stopVoice(false); return; }
-      if (sGet('session', VOICE_KEY) === '1') { startVoice(); } else { showVoiceNotice(); }
+      startVoice();   // der Klick auf das Mikrofon ist die Handlung; der Hinweis erscheint in der Statuszeile
     });
-    voiceBox.addEventListener('submit', function (e) {
-      e.preventDefault();
-      sSet('session', VOICE_KEY, '1');   // nur dieser Tab, weg beim Schließen
-      hideVoiceNotice(); mic.focus(); startVoice();
-    });
-    voiceCancel.addEventListener('click', function () { hideVoiceNotice(); mic.focus(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { stopVoice(true); } });
   }
 
@@ -551,7 +539,6 @@
   }
   function closeChat() {
     stopVoice(true);   // Aufnahme beenden, Text verwerfen
-    if (voiceBox && !voiceBox.hidden) { hideVoiceNotice(); }
     if (voiceState) { setVoiceState(''); }
     setOpen(false); toggle.focus();
   }

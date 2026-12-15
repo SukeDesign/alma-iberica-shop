@@ -125,7 +125,7 @@ Im Browser:
 | `ai_chat_log` (sessionStorage) | Verlauf dieses Chats (nur dieser Tab, weg beim Schließen) | sobald gechattet wird |
 | `ai_chat_cid` (sessionStorage) | zufällige Chat-Nummer (`conv_id`), sagt nichts über die Person | **nur** bei Haken |
 
-Der Kundenstatus (Abschnitt 13) hat **einen eigenen Weg am Chat vorbei**; dort steht der Datenfluss. Die Spracheingabe (Abschnitt 15) ändert diesen Datenfluss nicht: der erkannte Text wird wie getippter Text gesendet; zusätzlich gibt es `ai_chat_voice` (sessionStorage, `'1'` nach dem Hinweis zur Sprache).
+Der Kundenstatus (Abschnitt 13) hat **einen eigenen Weg am Chat vorbei**; dort steht der Datenfluss. Die Spracheingabe (Abschnitt 15) ändert diesen Datenfluss nicht: der erkannte Text wird wie getippter Text gesendet; es gibt keinen neuen Browser-Speicher.
 
 ## 7. Schutz vor Missbrauch und Kosten
 
@@ -355,7 +355,7 @@ Technische Beschreibung: `docs/SPRACHEINGABE.md`. Hier nur Ziel, Regeln und Test
 **Technik:** Browser-Funktion `SpeechRecognition` (Chrome, Edge, Safari). Kein Audio kommt zu uns; die Seite bekommt nur Text. Die Funktion `chat` und die Datenbank bleiben unverändert (nichts hochladen, kein SQL).
 
 **Regeln:**
-- Das Audio verarbeitet der Browser-Hersteller (Google, Microsoft, Apple) in eigener Verantwortung, selten nur das Gerät. Darauf weisen ein **Hinweis vor der ersten Aufnahme** in jedem Tab (`ai_chat_voice` im sessionStorage) und der Abschnitt `#spracheingabe` der Datenschutzseite hin. Nichts vorausgewählt.
+- Das Audio verarbeitet der Browser-Hersteller (Google, Microsoft, Apple) in eigener Verantwortung, selten nur das Gerät. Darauf weisen eine **Hinweiszeile während der Aufnahme** (`#galoVoiceState`) und der Abschnitt `#spracheingabe` der Datenschutzseite hin. Kein Extra-Bildschirm vorher (Entscheidung der Nutzerin am 15.12.2026, kurze Wege): der Klick auf das Mikrofon startet die Aufnahme und ist die Handlung der Einwilligung. Nicht an den Statistik-Banner gekoppelt (anderer Zweck).
 - Wir speichern **keine Aufnahme** und merken uns nicht, ob gesprochen oder getippt wurde (kein neues Feld, keine Statistik).
 - Der Text läuft durch `ask()`, also durch dieselben Filter und Bremsen wie getippter Text. Nur bei vorhandenem Sprachpaket wird auf dem Gerät erkannt (`processLocally`); die Seite lädt nie ein Paket nach.
 - Abbruch (Esc, Schließen, Tab verborgen) verwirft den Text. Zeitlimit 15 s.
@@ -379,4 +379,5 @@ Technische Beschreibung: `docs/SPRACHEINGABE.md`. Hier nur Ziel, Regeln und Test
 | 10.12.2026 | Neuer Marker `[[kontakt]]`: Galo zeigt unter der Antwort einen Link zum Kontaktformular wie bei Produkten (Antwortfeld `contact`, fester Link `contact.html`). **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |
 | 10.12.2026 | Neuer Marker `[[konto]]`: Galo zeigt unter der Antwort einen Link „Zu Mein Konto“ (Antwortfeld `account`, fester Link `account.html`), z. B. bei „Wo sehe ich meine Bestellungen?“. Galo sieht weiter kein Konto. **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |
 | 15.12.2026 | **Spracheingabe** (Abschnitt 15, `docs/SPRACHEINGABE.md`): Mikrofonknopf mit der Browser-Funktion `SpeechRecognition`, Hinweis vor der ersten Aufnahme (sessionStorage), sofortiges Senden (Entscheidung der Nutzerin), Datenschutzabschnitt `#spracheingabe`, nichts an `chat` und Datenbank geändert (nichts hochladen) |
+| 15.12.2026 | Spracheingabe gekürzt (Wunsch der Nutzerin): Hinweis-Bildschirm vor der ersten Aufnahme entfernt, der Mikrofonklick startet sofort, der Hinweis steht als Zeile in der Statuszeile, solange aufgenommen wird; `ai_chat_voice` entfällt |
 | 10.12.2026 | **Antwortentwurf zu Kontaktanfragen** (Abschnitt 14, Tag 54 Bonus 2): neuer Reiter „Anfragen“ (`admin_contact_list`), Knopf „Antwort vorschlagen“ (Edge Function `draft_reply`, Admin-Check, E-Mail-Adresse nie an Claude), Tests 45 bis 53. Später: Name geht nicht mehr an Claude. **Neue Funktion `draft_reply` hochladen, `schema.sql` ausführen** |
