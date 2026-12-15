@@ -346,23 +346,23 @@ NICHT in ai_chat_log, NICHT in chat_messages.
 
 **Nicht Teil davon (Bonus 3):** E-Mail-Versand der Antwort. Wer das will: eigener Plan (Brevo oder Resend, Schlüssel nur als Secret, nur nach Freigabe).
 
-## 15. Textmodus und Sprachmodus (15.12.2026)
+## 15. Audio-Version: Mikrofon, Vorlesen, Transkripte (15.12.2026)
 
 Technische Beschreibung: `docs/SPRACHEINGABE.md`. Hier nur Ziel, Regeln und Tests.
 
-**Ziel:** Drei Wege: normaler Text-Chat, Spracheingabe (Speech-to-Text) und Sprachausgabe (Text-to-Speech). Kostenlos, ohne neuen Dienst, **ohne jede gespeicherte Audiodatei**.
+**Ziel:** Tippen wie bisher; ein Klick auf das Mikrofon schaltet Galo in die **Audio-Version**: zuhören, antworten, die Antwort mit hoher, frecher Jungenstimme vorlesen. Kostenlos, ohne neuen Dienst, **ohne jede gespeicherte Audiodatei**. Keine Umschalter („Tippen/Sprechen/Stumm“ entfernt, Wunsch der Nutzerin).
 
-**Architektur:** Sprachmodus: Mikrofon → Browser-Erkennung → Text → LLM (Funktion `chat`) → Text → Browser-Vorlesen. Textmodus: Eingabe → LLM → Textanzeige. In der Datenbank stehen ausschließlich Transkripte.
+**Architektur:** Mikrofon → Browser-Erkennung → Text → LLM (Funktion `chat`) → Text → Browser-Vorlesen (nur für gesprochene Fragen). Tippen: Eingabe → LLM → Text. In der Datenbank stehen ausschließlich Transkripte.
 
 **Regeln:**
-- Es gibt kein Audio bei uns: keine Datei, kein Blob, kein Base64, keine Audio-Adresse, keine Tabelle `chat_media`, keinen Storage-Bucket für Audio. Erkennung und Vorlesen macht der Browser (Web Speech API, je nach Browser Google, Microsoft oder Apple, teils auf dem Gerät).
-- `chat_messages` hat vorbereitet `modality` (`voice`/`text`) und `consent_v`; die Zeile je Frage und `conv_id` bleiben (Zuordnung zu `session_id`, `language`, `role`, `content`, `consent_id` siehe `docs/SPRACHEINGABE.md` Abschnitt 6).
-- **Entscheidung der Nutzerin (15.12.2026, später am Tag): kein eigener Datenschutz-Hinweis, kein Haken, kein „Verlauf löschen“ im Chat. Gespeichert wird, sobald der Besucher im Datenschutz-Banner „Annehmen“ wählt** (`ai_consent.stat`, Banner-Version 5; dann `log` true, zufällige Chat-Nummer, `consent_v`). Sonst wird nichts gespeichert. Der Banner-Text nennt die Chat-Speicherung; „Ablehnen“/Widerruf löscht die Fragen des aktuellen Chats (`chat_delete_conversation`). Die Fassung mit eigenem Haken liegt im Commit `1430db3`. Rechtlich offen: ein „Annehmen“ für zwei Zwecke (Statistik und Chat) und fehlende Information vor der ersten Frage im Chat selbst (Art. 13 DSGVO).
-- Aufnahme: Klick aufs Mikrofon, höchstens 15 s, live angezeigter Text, Abbruch verwirft. Vorlesen: bevorzugt Stimmen auf dem Gerät, „Stumm“-Knopf, Statuskarte wird nie vorgelesen.
-- Fehler (Mikrofon, Browser ohne Unterstützung, Vorlesen) werden abgefangen; der Textmodus ist immer der Rückfall.
+- Es gibt kein Audio bei uns: keine Datei, kein Blob, kein Base64, keine Audio-Adresse, keine Tabelle `chat_media`, keinen Storage-Bucket für Audio. Erkennung und Vorlesen macht der Browser (Web Speech API).
+- `chat_messages` hat `modality` (`voice`/`text`) und `consent_v` (Banner-Version); die Zeile je Frage und `conv_id` bleiben (Zuordnung zu `session_id`, `language`, `role`, `content`, `consent_id` siehe `docs/SPRACHEINGABE.md` Abschnitt 6).
+- **Einwilligung (Entscheidung der Nutzerin):** kein eigener Hinweis, kein Haken im Chat. Gespeichert wird, sobald im Datenschutz-Banner „Annehmen“ gewählt wird (`ai_consent`, Banner-Version 5; dann `log` true, zufällige Chat-Nummer, `consent_v`). Sonst wird nichts gespeichert. Widerruf („Ablehnen“) löscht die Fragen des aktuellen Chats (`chat_delete_conversation`). Die Fassung mit eigenem Haken liegt im Commit `1430db3`. Rechtlich offen: ein „Annehmen“ für zwei Zwecke (Statistik und Chat) und keine Information vor der ersten Frage im Chat selbst (Art. 13 DSGVO).
+- Aufnahme: Klick aufs Mikrofon, höchstens 15 s, live angezeigter Text, Abbruch verwirft. Vorlesen: Jungenstimme (`BOY`), bevorzugt Stimmen auf dem Gerät, Statuskarte wird nie vorgelesen, Mikrofon/Esc stoppt.
+- Fehler (Mikrofon, Browser ohne Unterstützung, Vorlesen) werden abgefangen; Tippen ist immer der Rückfall.
 - Bewusst offen (wie Anthropic): Übermittlung in die USA und Hinweise der Browser-Hersteller rechtlich prüfen.
 
-**Tests 54 bis 74:** Fälle S1 bis S21 in `docs/SPRACHEINGABE.md` Abschnitt 12 (54 = S1 … 74 = S21).
+**Tests 54 bis 72:** Fälle S1 bis S19 in `docs/SPRACHEINGABE.md` Abschnitt 12 (54 = S1 … 72 = S19).
 
 ## Änderungen am Plan
 
@@ -380,6 +380,7 @@ Technische Beschreibung: `docs/SPRACHEINGABE.md`. Hier nur Ziel, Regeln und Test
 | 10.12.2026 | Neuer Marker `[[konto]]`: Galo zeigt unter der Antwort einen Link „Zu Mein Konto“ (Antwortfeld `account`, fester Link `account.html`), z. B. bei „Wo sehe ich meine Bestellungen?“. Galo sieht weiter kein Konto. **Funktion `chat` neu hochladen** (`filter.ts`, `index.ts`, `wissen.ts`) |
 | 15.12.2026 | **Spracheingabe** (Abschnitt 15, `docs/SPRACHEINGABE.md`): Mikrofonknopf mit der Browser-Funktion `SpeechRecognition`, Hinweis vor der ersten Aufnahme (sessionStorage), sofortiges Senden (Entscheidung der Nutzerin), Datenschutzabschnitt `#spracheingabe`, nichts an `chat` und Datenbank geändert (nichts hochladen) |
 | 15.12.2026 | **Textmodus und Sprachmodus** (Abschnitt 15): Umschalter „Tippen/Sprechen“, Sprachausgabe (speechSynthesis) mit „Stumm“, Zustände bereit/hört zu/verarbeitet/spricht, klarer Hinweis ohne Browser-Unterstützung; `chat_messages.modality` und `consent_v` (Zuordnung zur Aufgabenstellung in `docs/SPRACHEINGABE.md`), `PREF_V` 3, „Verlauf löschen“ löscht auch die gespeicherten Fragen (`chat_delete_conversation`); Datenschutzseite angepasst; nie Audio. **`schema.sql` ausführen, Funktion `chat` neu hochladen** |
+| 15.12.2026 | **Audio-Version ohne Umschalter** (Wunsch der Nutzerin): Knöpfe „Tippen/Sprechen/Stumm“ entfernt; Mikrofon immer sichtbar, ein Klick = zuhören und die Antwort mit hoher Jungenstimme vorlesen (`BOY`, `pickVoice`), getippte Fragen nur Text, Mikrofon/Esc stoppt das Vorlesen; ohne Browser-Unterstützung Hinweis beim Klick. Datenschutzseite angepasst |
 | 15.12.2026 | **Chat-Speichern hängt am „Annehmen“ im Datenschutz-Banner** (Wunsch der Nutzerin): Banner-Text und Version 5 (`alma.js`, `track.js`, `CONSENT_V`), `galo.js` schickt danach `log`/Chat-Nummer/`consent_v`, Widerruf löscht die Fragen des Chats, Datenschutzseite angepasst. **`schema.sql` ausführen, Funktion `chat` neu hochladen** |
 | 15.12.2026 | **Datenschutz-Hinweis, Haken und „Verlauf löschen“ aus dem Chat entfernt** (Wunsch der Nutzerin, überholt durch den Eintrag darüber): der Browser schickt immer `log = false`, es wird nichts gespeichert; Datenschutzseite sagt „Wir speichern Ihre Fragen … nicht“; Abschnitte 5 und 6 gelten nur noch für ein späteres Speichern. Statuszeile im Ruhezustand leer, beim Zuhören nur „Ich höre zu …“. Datenbank bleibt vorbereitet (`modality`, `consent_v`, `chat_delete_conversation`) |
 | 15.12.2026 | Spracheingabe gekürzt (Wunsch der Nutzerin): Hinweis-Bildschirm vor der ersten Aufnahme entfernt, der Mikrofonklick startet sofort, der Hinweis steht als Zeile in der Statuszeile, solange aufgenommen wird; `ai_chat_voice` entfällt |

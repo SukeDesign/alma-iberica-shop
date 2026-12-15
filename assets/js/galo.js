@@ -11,20 +11,19 @@
      schickt der Browser log = true, eine zufällige Chat-Nummer und consent_v. Sonst log = false und keine Nummer: Die Funktion
      speichert nichts. Widerruf im Banner löscht die gespeicherten Fragen dieses Chats (deleteStored). Die Information steht
      im Banner und auf der Datenschutzseite (privacy.html#chatbot).
-   - Browser-Speicher: sessionStorage ai_chat_log (Verlauf, nur dieser Tab), ai_chat_cid (Chat-Nummer, nur nach Annehmen),
-     ai_chat_mode, ai_chat_mute.
+   - Browser-Speicher: sessionStorage ai_chat_log (Verlauf, nur dieser Tab), ai_chat_cid (Chat-Nummer, nur nach Annehmen).
    - Barrierefreiheit: echte Buttons, Esc schließt, Fokus kehrt zum Knopf zurück, Verlauf als role="log";
      angesagt wird der vollständige Text sofort (das Tippen ist für Bildschirmleser versteckt).
    - Kundenstatus (Plan Abschnitt 13): Fragen wie „Was fehlt mir bis Premium?“ (nur wenn angemeldet; es gibt bewusst
      keinen Knopf) holen den EIGENEN Stand direkt aus der Datenbank (Funktion my_status_progress, Anmeldung des Kunden)
      und zeigen ihn selbst an. Das läuft am Chat vorbei: nichts geht an die Funktion chat oder an Claude, nichts kommt
      in den Verlauf (ai_chat_log) oder nach chat_messages, und das Anmelde-Token geht nie an chat (request() unten).
-   - Textmodus und Sprachmodus (Abschnitt „Textmodus und Sprachmodus“ unten, Doku: docs/SPRACHEINGABE.md): Umschalter
-     „Tippen / Sprechen“. Sprachmodus = Mikrofon (SpeechRecognition) + Vorlesen der Antwort (speechSynthesis) + Stumm-Knopf.
-     Die Web Speech API arbeitet im Browser (je nach Browser bei Google, Microsoft oder Apple, teils nur auf dem Gerät);
-     wir bekommen und speichern NIE ein Audio, nie ein Blob, nie eine Audio-Adresse, nur Text. Die Spracheingabe geht über
-     ask('voice') wie jede Frage (modality 'voice' oder 'text' geht mit, gespeichert wird derzeit nichts).
-     Ohne Browser-Unterstützung (oder ohne https/localhost) zeigt „Sprechen“ einen klaren Hinweis, der Textmodus bleibt.
+   - Audio-Version (Abschnitt „Audio-Version“ unten, Doku: docs/SPRACHEINGABE.md): Keine Umschalter. Ein Klick auf das
+     Mikrofon = zuhören (SpeechRecognition), antworten und die Antwort mit einer hohen Jungenstimme vorlesen
+     (speechSynthesis, BOY). Getippte Fragen bekommen nur Text. Die Web Speech API arbeitet im Browser (je nach Browser bei
+     Google, Microsoft oder Apple, teils nur auf dem Gerät); wir bekommen und speichern NIE ein Audio, nie ein Blob, nie eine
+     Audio-Adresse, nur Text. Die Spracheingabe geht über ask('voice') wie jede Frage (modality 'voice' geht mit).
+     Ohne Browser-Unterstützung (oder ohne https/localhost) zeigt ein Klick aufs Mikrofon einen klaren Hinweis, Tippen bleibt.
    ========================================================================= */
 (function () {
   'use strict';
@@ -36,8 +35,7 @@
       logEl = $('galoLog'), form = $('galoForm'), input = $('galoQ'), svg = $('galo-svg');
   if (!bubble || !toggle || !closeBtn || !logEl || !form || !input || !svg) { return; }
   // Spracheingabe (optional: fehlt eines davon, bleibt nur die Sprachfunktion aus, der Chat läuft normal)
-  var mic = $('galoMic'), voiceState = $('galoVoiceState'), modes = $('galoModes'), modeText = $('galoModeText'),
-      modeVoice = $('galoModeVoice'), muteBtn = $('galoMute');
+  var mic = $('galoMic'), voiceState = $('galoVoiceState');
 
   var LOG_KEY = 'ai_chat_log';
   var MAX_HISTORY = 8, MAX_STORED = 40, TIMEOUT_MS = 30000, LIVELY_MS = 5000;
@@ -285,7 +283,7 @@
   function focusInput() { if (canFocusInput()) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } } }
   function finish() { busy = false; form.removeAttribute('aria-busy'); afterAnswer(); if (isOpen()) { focusInput(); } }
 
-  function showAnswer(q, j) {
+  function showAnswer(q, j, mod) {
     var lang = LANGS.indexOf(j.lang) >= 0 ? j.lang : '';
     var items = (Array.isArray(j.products) ? j.products : []).filter(validProduct).slice(0, 3).map(cleanItem);
     var contact = j.contact === true, account = j.account === true;
@@ -293,7 +291,7 @@
     transcript.push({ who: 'user', text: q, lang: '', failed: false, items: [] }, { who: 'bot', text: text, lang: lang, failed: false, items: items, contact: contact, account: account });
     saveTranscript();
     var d = addMsg('bot', text, lang);
-    speakAnswer(text, lang);   // nur im Sprachmodus und ohne Stummschaltung; der Browser liest vor, es entsteht keine Datei
+    if (mod === 'voice') { speakAnswer(text, lang); }   // nur wenn die Frage gesprochen kam; der Browser liest vor, es entsteht keine Datei
     typeOut(d._vis, text, function () { appendProducts(d, items); if (contact) { appendContact(d); } if (account) { appendAccount(d); } finish(); });
   }
 
@@ -402,7 +400,7 @@
     mod = mod === 'voice' ? 'voice' : 'text';
     busy = true; form.setAttribute('aria-busy', 'true');
     stopSpeaking();            // eine laufende Vorlesung der vorigen Antwort stoppt bei jeder neuen Frage
-    if (mode === 'voice') { setVstate('verarbeitet'); }
+    if (mod === 'voice') { setVstate('verarbeitet'); }
     input.value = '';
     addMsg('user', q);
     var typing = addTyping();
@@ -412,31 +410,30 @@
       if (auth) { runStatus(typing, auth); return; }
       request(q, mod).then(function (x) { return x; }, function () { return null; }).then(function (x) {
         removeTyping(typing);
-        if (x && x.ok && typeof x.j.answer === 'string' && x.j.answer.trim()) { showAnswer(q, x.j); }
+        if (x && x.ok && typeof x.j.answer === 'string' && x.j.answer.trim()) { showAnswer(q, x.j, mod); }
         else { showError(q, x && x.j ? x.j.error : ''); }
       });
     });
   }
 
-  /* ---------- Textmodus und Sprachmodus (Doku: docs/SPRACHEINGABE.md) ----------
-     Textmodus (Standard): Tastatur, kein Mikrofon, kein Vorlesen.
-     Sprachmodus: Mikrofon (Spracheingabe) + Vorlesen der Antwort (Sprachausgabe), Zustände vstate:
+  /* ---------- Audio-Version: Mikrofon (Spracheingabe) + Vorlesen mit Jungenstimme (Doku: docs/SPRACHEINGABE.md) ----------
+     Ein Klick auf das Mikrofon schaltet Galo in die Audio-Version: zuhören → antworten → die Antwort wird vorgelesen
+     (hohe, freche Jungenstimme). Getippte Fragen bekommen nur Text. Zustände vstate:
        bereit → hoert → verarbeitet → spricht → bereit.
      Es entsteht NIE eine Audiodatei und nichts davon geht an uns: Erkennung (SpeechRecognition) und Vorlesen
      (speechSynthesis) macht der Browser (Web Speech API); die Seite sieht nur Text. Es gibt kein Blob, keine Adresse
-     und keinen Speicher für Audio. Gespeichert wird (nur mit Haken) das Transkript, mit modality 'voice' oder 'text'.
-     Abbruch (Esc, Chat schließen, Tab verborgen, Wechsel in den Textmodus) verwirft den Text; nichts wird gesendet. */
-  var VOICE_MS = 15000, VOICE_LANG = 'de-DE', MODE_KEY = 'ai_chat_mode', MUTE_KEY = 'ai_chat_mute';
+     und keinen Speicher für Audio. Abbruch (Esc, Chat schließen, Tab verborgen) verwirft den Text; nichts wird gesendet. */
+  var VOICE_MS = 15000, VOICE_LANG = 'de-DE';
+  var BOY = { pitch: 1.6, rate: 1.1 };   // „freches Kind, ein Junge“: hoch und flott (Tonhöhe max. 2; manche Online-Stimmen ignorieren das)
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  var uiOk = !!(mic && voiceState && modes && modeText && modeVoice);   // Bedienelemente da?
+  var uiOk = !!(mic && voiceState);                                     // Bedienelemente da?
   var voiceOk = !!(uiOk && SR && window.isSecureContext);               // Spracheingabe möglich?
   var synth = null; try { synth = window.speechSynthesis || null; } catch (e) { synth = null; }
   var canSpeak = !!(synth && window.SpeechSynthesisUtterance);          // Vorlesen möglich?
   var rec = null, listening = false, voiceTimer = null, flashTimer = null, voiceText = '', voiceDiscard = false, voiceError = false, voiceErrText = '', localOk = false;
-  var mode = 'text', vstate = 'bereit', muted = sGet('session', MUTE_KEY) === '1', speaking = false, speakToken = 0, unlocked = false;
+  var vstate = 'bereit', speaking = false, speakToken = 0, unlocked = false;
   var TTS_LANG = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT', es: 'es-ES' };
   var VOICE_TEXT = {
-    s_bereit: '',   // Ruhezustand: keine Zeile (der Zustand steht am Mikrofonknopf: Beschriftung und Farbe)
     s_hoert: 'Ich höre zu …',
     s_verarbeitet: 'Ich denke nach …',
     s_spricht: 'Galo spricht … Mikrofon tippen zum Stoppen.',
@@ -447,27 +444,23 @@
     sprache: 'Deutsch wird hier gerade nicht erkannt. Bitte tippe deine Frage.',
     mikro: 'Ich finde kein Mikrofon. Bitte tippe deine Frage.',
     fehler: 'Das hat nicht geklappt. Versuch es noch mal oder tippe deine Frage.',
-    nicht_unterstuetzt: 'Spracheingabe geht in diesem Browser nicht (oder die Seite läuft nicht über https). Du kannst ganz normal tippen: Der Textmodus bleibt an.',
-    kein_vorlesen: 'Vorlesen geht in diesem Browser nicht. Du bekommst die Antworten als Text.',
+    nicht_unterstuetzt: 'Spracheingabe geht in diesem Browser nicht (oder die Seite läuft nicht über https). Bitte tippe deine Frage, das klappt ganz normal.',
+    kein_vorlesen: 'Vorlesen geht in diesem Browser nicht. Du bekommst die Antwort als Text.',
     tts_fehler: 'Das Vorlesen hat nicht geklappt. Die Antwort steht als Text im Chat.'
   };
   var MIC_LABEL = { bereit: 'Frage einsprechen', hoert: 'Aufnahme beenden und senden', verarbeitet: 'Galo denkt nach', spricht: 'Vorlesen stoppen' };
 
   /* --- Anzeige: Statuszeile, Mikrofonknopf, Klassen --- */
   function setVoiceState(text) { if (!voiceState) { return; } voiceState.textContent = text || ''; voiceState.hidden = !text; }
-  function stateText() {
-    if (mode !== 'voice') { return ''; }
-    if (vstate === 'bereit') { return VOICE_TEXT.s_bereit; }
-    return VOICE_TEXT['s_' + vstate] || '';
-  }
+  function stateText() { return vstate === 'bereit' ? '' : (VOICE_TEXT['s_' + vstate] || ''); }   // im Ruhezustand keine Zeile
   function renderVoice() {
     if (!uiOk) { return; }
     setVoiceState(stateText());
     mic.setAttribute('aria-pressed', vstate === 'hoert' ? 'true' : 'false');
     mic.setAttribute('aria-label', MIC_LABEL[vstate] || MIC_LABEL.bereit);
     mic.setAttribute('data-state', vstate);
-    root.classList.toggle('is-listening', mode === 'voice' && vstate === 'hoert');
-    root.setAttribute('data-vstate', mode === 'voice' ? vstate : '');
+    root.classList.toggle('is-listening', vstate === 'hoert');
+    root.setAttribute('data-vstate', vstate);
   }
   function setVstate(s) { vstate = s; renderVoice(); }
   function flashVoice(text, ms) {   // kurze Meldung, danach kehrt die Statuszeile zum Zustand zurück
@@ -475,22 +468,19 @@
     clearTimeout(flashTimer);
     flashTimer = setTimeout(renderVoice, ms || 5000);
   }
-  function renderMute() {
-    if (!muteBtn) { return; }
-    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
-    root.classList.toggle('is-muted', muted);
-  }
   /* nach jeder Antwort oder Fehlermeldung: zurück auf „bereit“, es sei denn, Galo spricht noch */
-  function afterAnswer() { if (mode === 'voice' && !speaking && !listening) { setVstate('bereit'); } else { renderVoice(); } }
+  function afterAnswer() { if (!speaking && !listening) { setVstate('bereit'); } else { renderVoice(); } }
 
-  /* --- Sprachausgabe (speechSynthesis) --- */
-  function pickVoice(lang) {   // bevorzugt Stimmen, die auf dem Gerät laufen (nichts geht an einen Online-Dienst)
+  /* --- Sprachausgabe (speechSynthesis) mit Jungenstimme --- */
+  var MALE = /\b(stefan|conrad|florian|killian|jonas|hans|markus|martin|thomas|yannick|daniel|david|mark|george|diego|jorge|antonio|ricardo|duarte|pablo|male|männlich|masculino|hombre)\b/i;
+  var FEMALE = /\b(female|weiblich|anna|katja|hedda|marlene|vicki|petra|helena|maria|laura|sabina|zira|hazel|susan|google|femenino|mujer)\b/i;
+  function pickVoice(lang) {   // bevorzugt Stimmen auf dem Gerät und eher männliche Namen (mit hoher Tonhöhe klingt das nach Junge)
     var vs; try { vs = synth.getVoices() || []; } catch (e) { return null; }
-    var want = lang.toLowerCase(), pre = want.slice(0, 2), best = null, score = -1, i, v, vl, s;
+    var want = lang.toLowerCase(), pre = want.slice(0, 2), best = null, score = -99, i, v, vl, s;
     for (i = 0; i < vs.length; i++) {
       v = vs[i]; vl = String(v.lang || '').toLowerCase().replace('_', '-');
       if (vl.indexOf(pre) !== 0) { continue; }
-      s = (v.localService ? 2 : 0) + (vl === want ? 1 : 0);
+      s = (v.localService ? 4 : 0) + (MALE.test(v.name || '') ? 2 : 0) - (FEMALE.test(v.name || '') ? 2 : 0) + (vl === want ? 1 : 0);
       if (s > score) { best = v; score = s; }
     }
     return best;
@@ -502,7 +492,7 @@
     return out;
   }
   function unlockSpeech() {   // iOS/Safari: das erste Sprechen muss aus einem Klick kommen; eine stumme Äußerung schaltet frei
-    if (!canSpeak || unlocked || muted) { return; }
+    if (!canSpeak || unlocked) { return; }
     unlocked = true;
     try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (e) { /* egal */ }
   }
@@ -510,17 +500,18 @@
     var was = speaking;
     speakToken++; speaking = false;
     if (synth && (was || synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) { /* egal */ } }
-    if (was && mode === 'voice') { setVstate(busy ? 'verarbeitet' : 'bereit'); }
+    if (was) { setVstate(busy ? 'verarbeitet' : 'bereit'); }
   }
-  function speakAnswer(text, lang) {
-    if (mode !== 'voice' || muted || !canSpeak || !text) { return; }
+  function speakAnswer(text, lang) {   // wird nur für Antworten auf gesprochene Fragen aufgerufen
+    if (!text) { return; }
+    if (!canSpeak) { flashVoice(VOICE_TEXT.kein_vorlesen, 7000); return; }
     var parts = chunkText(text), i = 0, started = false, token = ++speakToken, tl = TTS_LANG[lang] || TTS_LANG.de;
     try { synth.cancel(); } catch (e) { /* egal */ }
     speaking = true; setVstate('spricht');
     function done(failed) {
       if (token !== speakToken) { return; }
       speaking = false;
-      if (mode === 'voice') { setVstate('bereit'); }
+      setVstate('bereit');
       if (failed) { flashVoice(VOICE_TEXT.tts_fehler, 7000); }
     }
     function next() {
@@ -529,6 +520,7 @@
       try {
         var u = new SpeechSynthesisUtterance(parts[i++]), v = pickVoice(tl);
         u.lang = tl; if (v) { u.voice = v; }
+        u.pitch = BOY.pitch; u.rate = BOY.rate;   // freches Kind, Junge
         u.onstart = function () { started = true; };
         u.onend = next;
         u.onerror = function (ev) { var c = ev && ev.error; if (c === 'interrupted' || c === 'canceled') { return; } done(true); };
@@ -540,7 +532,7 @@
   }
 
   /* --- Spracheingabe (SpeechRecognition) --- */
-  /* Beenden: discard = true verwirft den Text (Esc, Schließen, Tab verborgen, Textmodus), false = senden, was erkannt wurde */
+  /* Beenden: discard = true verwirft den Text (Esc, Schließen, Tab verborgen), false = senden, was erkannt wurde */
   function stopVoice(discard) {
     if (!rec) { return; }
     voiceDiscard = !!discard;
@@ -548,7 +540,7 @@
   }
 
   function startVoice() {
-    if (!voiceOk || listening || mode !== 'voice') { return; }
+    if (!voiceOk || listening) { return; }
     if (busy) { flashVoice(VOICE_TEXT.warte); return; }
     var r;
     try { r = new SR(); } catch (e) { flashVoice(VOICE_TEXT.fehler); return; }
@@ -586,7 +578,7 @@
       }
       if (busy) { setVstate('bereit'); flashVoice(VOICE_TEXT.warte); return; }   // der Text bleibt im Feld, der Kunde sendet selbst
       input.value = text;
-      ask('voice');   // ab hier wie jede getippte Frage (Filter, Antwort, Verlauf); modality = 'voice'
+      ask('voice');   // ab hier wie jede getippte Frage (Filter, Antwort, Verlauf); modality = 'voice', die Antwort wird vorgelesen
     };
     rec = r;
     try { r.start(); } catch (e) { rec = null; flashVoice(VOICE_TEXT.fehler); return; }
@@ -596,50 +588,22 @@
     voiceTimer = setTimeout(function () { stopVoice(false); }, VOICE_MS);   // Sicherheitsnetz: nie länger als 15 s offen
   }
 
-  /* --- Modus umschalten --- */
-  function setMode(m) {
-    var hint = '';
-    if (m === 'voice' && !voiceOk) { hint = VOICE_TEXT.nicht_unterstuetzt; m = 'text'; }   // klarer Hinweis, Textmodus bleibt
-    mode = m;
-    if (uiOk) {
-      sSet('session', MODE_KEY, m);
-      modeText.setAttribute('aria-pressed', m === 'text' ? 'true' : 'false');
-      modeVoice.setAttribute('aria-pressed', m === 'voice' ? 'true' : 'false');
-      mic.hidden = !(m === 'voice' && voiceOk);
-      if (muteBtn) { muteBtn.hidden = !(m === 'voice' && canSpeak); }
-      root.classList.toggle('is-voice', m === 'voice');
-    }
-    if (m === 'text') { stopVoice(true); stopSpeaking(); vstate = 'bereit'; }
-    else { unlockSpeech(); if (!canSpeak) { hint = VOICE_TEXT.kein_vorlesen; } }
-    renderVoice();
-    if (hint) { flashVoice(hint, 10000); }
-  }
-
   if (uiOk) {
+    mic.hidden = false;   // immer sichtbar; ohne Browser-Unterstützung zeigt ein Klick einen klaren Hinweis (Tippen bleibt)
     try {   // nur anfragen, ob das Sprachpaket schon da ist; lädt nichts herunter
       if (voiceOk && typeof SR.available === 'function') {
         SR.available({ langs: [VOICE_LANG], processLocally: true }).then(function (s) { localOk = (s === 'available'); }, function () { /* egal */ });
       }
     } catch (e) { /* ältere Browser */ }
-    modeText.addEventListener('click', function () { setMode('text'); });
-    modeVoice.addEventListener('click', function () { setMode('voice'); });
-    if (muteBtn) {
-      muteBtn.addEventListener('click', function () {
-        muted = !muted;
-        sSet('session', MUTE_KEY, muted ? '1' : '0');
-        if (muted) { stopSpeaking(); } else { unlockSpeech(); }
-        renderMute(); renderVoice();
-      });
-    }
     mic.addEventListener('click', function () {
+      if (!voiceOk) { flashVoice(VOICE_TEXT.nicht_unterstuetzt, 9000); return; }
       if (listening) { stopVoice(false); return; }          // beenden und senden
       if (speaking) { stopSpeaking(); return; }             // Vorlesen stoppen
       if (busy) { flashVoice(VOICE_TEXT.warte); return; }
       unlockSpeech(); startVoice();                         // der Klick auf das Mikrofon ist die Handlung
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { stopVoice(true); stopSpeaking(); } });
-    renderMute();
-    setMode(voiceOk && sGet('session', MODE_KEY) === 'voice' ? 'voice' : 'text');
+    renderVoice();
   }
 
   /* ---------- Öffnen und Schließen ---------- */
@@ -679,7 +643,7 @@
       else { closeChat(); }
     }
   });
-  form.addEventListener('submit', function (e) { e.preventDefault(); ask('text'); });   // getippt (auch im Sprachmodus)
+  form.addEventListener('submit', function (e) { e.preventDefault(); ask('text'); });   // getippt: Antwort nur als Text
 
   /* ---------- Bemalung des Hahns (aus dem Prototyp galo-chatbot.html) ---------- */
   function decorate() {
