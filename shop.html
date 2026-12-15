@@ -559,18 +559,8 @@
 <section class="galo-chat" id="galoChat" aria-label="Chat mit Galo">
   <div class="galo-bubble" id="galoBubble" hidden>
     <div class="galo-bar">
-      <button type="button" class="galo-bar-btn" id="galoPrivacyBtn" aria-expanded="false" aria-controls="galoIntro">Datenschutz &amp; Speichern</button>
       <button type="button" class="galo-bar-btn galo-close" id="galoClose" aria-label="Chat schließen"><span aria-hidden="true">✕</span></button>
     </div>
-    <form class="galo-intro" id="galoIntro" hidden>
-      <p class="galo-intro-text">Galo ist eine KI. Dein Text geht zur Antwort an Claude (Anthropic, USA). Beim Sprechen wandelt dein Browser die Stimme in Text um und liest die Antwort vor; eine Aufnahme speichern wir nie. Bitte keine Namen, E-Mail-Adressen oder Bestellnummern schreiben oder sagen.</p>
-      <label class="galo-check" for="galoSave"><input type="checkbox" id="galoSave"><span>Meine Fragen ohne Namen 30 Tage als Text speichern (auch gesprochene, nie als Aufnahme), damit Galo besser wird.</span></label>
-      <div class="galo-intro-actions">
-        <button type="submit" class="galo-btn" id="galoIntroOk">Los geht’s</button>
-        <button type="button" class="galo-btn galo-btn-light" id="galoClear" hidden>Verlauf löschen</button>
-        <a href="privacy.html#chatbot">Chat-Datenschutz</a>
-      </div>
-    </form>
     <div class="galo-log" id="galoLog" role="log" aria-live="polite" aria-label="Gespräch mit Galo" tabindex="0"></div>
     <!-- Eingabeart: Textmodus (Standard) oder Sprachmodus (Mikrofon + Vorlesen). Stumm-Knopf nur im Sprachmodus. -->
     <div class="galo-modebar" id="galoModes" role="group" aria-label="Eingabeart">

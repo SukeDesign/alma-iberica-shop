@@ -6,11 +6,11 @@
    - Der Schlüssel zu Claude (Anthropic) liegt NIE hier, sondern nur als Secret der Edge Function.
      Der Browser nutzt nur den öffentlichen Publishable Key (window.AI_SUPABASE, supabase-config.js).
    - Antworten kommen NUR per textContent in die Seite, nie als HTML (innerHTML wird hier nicht benutzt).
-   - Vor der ersten Frage steht der Hinweis (Text geht an Anthropic, USA) mit dem Haken „Fragen ohne Namen 30 Tage
-     speichern“. Der Haken ist aus, bis der Besucher ihn setzt. Ohne Haken schickt der Browser log = false
-     und keine Chat-Nummer; die Funktion speichert dann nichts.
-   - Browser-Speicher: localStorage ai_chat = {log, v} (nur die Entscheidung); sessionStorage ai_chat_log
-     (Verlauf, nur dieser Tab) und ai_chat_cid (zufällige Chat-Nummer, nur bei Haken).
+   - Seit 15.12.2026 (Wunsch der Nutzerin) gibt es im Chat KEINEN Datenschutz-Hinweis und keinen Haken zum Speichern mehr.
+     Der Browser schickt immer log = false und keine Chat-Nummer: Die Funktion speichert keine Fragen. Die Information zu
+     Anthropic, Sprache und Zählern steht auf der Datenschutzseite (privacy.html#chatbot, im Fuß jeder Seite verlinkt).
+     Soll je wieder gespeichert werden, braucht es vorher wieder Hinweis und Einwilligung (docs/SPRACHEINGABE.md, Abschnitt 6).
+   - Browser-Speicher: sessionStorage ai_chat_log (Verlauf, nur dieser Tab), ai_chat_mode, ai_chat_mute.
    - Barrierefreiheit: echte Buttons, Esc schließt, Fokus kehrt zum Knopf zurück, Verlauf als role="log";
      angesagt wird der vollständige Text sofort (das Tippen ist für Bildschirmleser versteckt).
    - Kundenstatus (Plan Abschnitt 13): Fragen wie „Was fehlt mir bis Premium?“ (nur wenn angemeldet; es gibt bewusst
@@ -21,10 +21,8 @@
      „Tippen / Sprechen“. Sprachmodus = Mikrofon (SpeechRecognition) + Vorlesen der Antwort (speechSynthesis) + Stumm-Knopf.
      Die Web Speech API arbeitet im Browser (je nach Browser bei Google, Microsoft oder Apple, teils nur auf dem Gerät);
      wir bekommen und speichern NIE ein Audio, nie ein Blob, nie eine Audio-Adresse, nur Text. Die Spracheingabe geht über
-     ask('voice') wie jede Frage; gespeichert wird (nur mit Haken) das Transkript mit modality 'voice' oder 'text'.
+     ask('voice') wie jede Frage (modality 'voice' oder 'text' geht mit, gespeichert wird derzeit nichts).
      Ohne Browser-Unterstützung (oder ohne https/localhost) zeigt „Sprechen“ einen klaren Hinweis, der Textmodus bleibt.
-   - Eigenen Verlauf löschen: „Verlauf löschen“ ruft deleteStored() → Funktion chat_delete_conversation (Datenbank, mit der
-     zufälligen Chat-Nummer dieses Tabs). Browser-Speicher zusätzlich: sessionStorage ai_chat_mode, ai_chat_mute.
    ========================================================================= */
 (function () {
   'use strict';
@@ -32,20 +30,18 @@
   var root = document.getElementById('galoChat');
   if (!root) { return; }
   var $ = function (id) { return document.getElementById(id); };
-  var bubble = $('galoBubble'), toggle = $('galoToggle'), closeBtn = $('galoClose'), privBtn = $('galoPrivacyBtn'),
-      intro = $('galoIntro'), save = $('galoSave'), introOk = $('galoIntroOk'), clearBtn = $('galoClear'),
+  var bubble = $('galoBubble'), toggle = $('galoToggle'), closeBtn = $('galoClose'),
       logEl = $('galoLog'), form = $('galoForm'), input = $('galoQ'), svg = $('galo-svg');
-  if (!bubble || !toggle || !closeBtn || !privBtn || !intro || !save || !introOk || !clearBtn || !logEl || !form || !input || !svg) { return; }
+  if (!bubble || !toggle || !closeBtn || !logEl || !form || !input || !svg) { return; }
   // Spracheingabe (optional: fehlt eines davon, bleibt nur die Sprachfunktion aus, der Chat läuft normal)
   var mic = $('galoMic'), voiceState = $('galoVoiceState'), modes = $('galoModes'), modeText = $('galoModeText'),
       modeVoice = $('galoModeVoice'), muteBtn = $('galoMute');
 
-  var PREF_KEY = 'ai_chat', LOG_KEY = 'ai_chat_log', CID_KEY = 'ai_chat_cid', PREF_V = 3;   // PREF_V erhöhen, wenn sich der Hinweistext ändert (3: Sprache/Transkripte ergänzt, 15.12.2026)
+  var LOG_KEY = 'ai_chat_log';
   var MAX_HISTORY = 8, MAX_STORED = 40, TIMEOUT_MS = 30000, LIVELY_MS = 5000;
   var VIEW_CLOSED = '30 138 300 300', VIEW_OPEN = '0 148 420 700';   // zu: nur der Kopf, auf: ganzer Hahn
   var LANGS = ['de', 'en', 'pt', 'es'];
   var ID_RE = /^[a-z0-9-]{1,100}$/;
-  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var GREETING = 'Cocoricó! Ich bin der Galo de Barcelos, der KI-Bot hier im Shop. Frag mich etwas zu Produkten, Versand oder zu mir.';
   var TEXT = {
     fehler: 'Ups, meine Leitung zur Küche ist gekappt. Versuch es gleich noch mal?',
@@ -61,34 +57,6 @@
   function sDel(kind, key) { var s = store(kind); try { if (s) { s.removeItem(key); } } catch (e) { /* egal */ } }
   function readJSON(kind, key) { var raw = sGet(kind, key); if (!raw) { return null; } try { return JSON.parse(raw); } catch (e) { return null; } }
   function reduced() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-
-  /* ---------- Entscheidung zum Haken ---------- */
-  var pref = (function () {
-    var p = readJSON('local', PREF_KEY);
-    return p && p.v === PREF_V && typeof p.log === 'boolean' ? { log: p.log, v: PREF_V } : null;
-  })();
-  function writePref(log) {
-    pref = { log: !!log, v: PREF_V };
-    sSet('local', PREF_KEY, JSON.stringify(pref));
-    if (!pref.log) { sDel('session', CID_KEY); }
-  }
-
-  /* ---------- Chat-Nummer (nur bei Haken): zufällig, sagt nichts über die Person ---------- */
-  function newUuid() {
-    var c = window.crypto;
-    if (c && c.randomUUID) { return c.randomUUID(); }
-    if (!(c && c.getRandomValues)) { return ''; }   // lieber keine Nummer als eine schwache Zufallszahl
-    var b = new Uint8Array(16); c.getRandomValues(b);
-    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
-    var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
-    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
-  }
-  function convId() {
-    if (!pref || !pref.log) { return ''; }
-    var id = sGet('session', CID_KEY);
-    if (!id || !UUID_RE.test(id)) { id = newUuid(); if (id) { sSet('session', CID_KEY, id); } }
-    return id;
-  }
 
   /* ---------- Verlauf (nur dieser Tab) ---------- */
   var transcript = (function () {
@@ -246,11 +214,9 @@
     if (!C || !C.url || !window.fetch) { return Promise.reject(new Error('config')); }
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) { ctrl.abort(); } }, TIMEOUT_MS);
-    // modality: nur „gesprochen oder getippt“ (der Text ist schon da, nie ein Audio); consent_v: Fassung des Hinweises mit Haken
-    var body = { question: question, history: historyForApi(), log: !!(pref && pref.log), website: '', modality: modality === 'voice' ? 'voice' : 'text' };
-    if (pref && pref.log) { body.consent_v = PREF_V; }
-    var cid = convId();
-    if (cid) { body.conv_id = cid; }
+    // log: false = die Funktion speichert nichts (es gibt im Chat keine Einwilligung zum Speichern mehr, 15.12.2026).
+    // modality: nur „gesprochen oder getippt“ (der Text ist schon da, nie ein Audio). Keine Chat-Nummer, kein Haken.
+    var body = { question: question, history: historyForApi(), log: false, website: '', modality: modality === 'voice' ? 'voice' : 'text' };
     return fetch(C.url + '/functions/v1/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: C.key },
@@ -400,64 +366,6 @@
     });
   }
 
-  /* ---------- Hinweis + Haken ---------- */
-  function showIntro(settings) {
-    intro.hidden = false; logEl.hidden = true; form.hidden = true;
-    if (modes) { modes.hidden = true; }
-    stopVoice(true); stopSpeaking();
-    privBtn.setAttribute('aria-expanded', 'true');
-    save.checked = !!(pref && pref.log);
-    introOk.textContent = settings ? 'Übernehmen' : 'Los geht’s';
-    clearBtn.hidden = !settings;
-  }
-  function hideIntro() {
-    intro.hidden = true; logEl.hidden = false; form.hidden = false;
-    if (modes) { modes.hidden = false; }
-    privBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  /* Eigenen Verlauf löschen: Der Browser ruft die Funktion chat_delete_conversation (Datenbank) mit der zufälligen
-     Chat-Nummer dieses Tabs auf. Sie löscht alle gespeicherten Fragen dieses Chats; sonst passiert nichts.
-     Ohne Chat-Nummer (kein Haken) ist nichts gespeichert, dann gibt es nichts zu löschen. */
-  function deleteStored() {
-    var cid = sGet('session', CID_KEY), C = window.AI_SUPABASE;
-    if (!cid || !UUID_RE.test(cid)) { return Promise.resolve({ ok: true, none: true }); }
-    if (!C || !C.url || !C.key || !window.fetch) { return Promise.resolve({ ok: false }); }
-    var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) { ctrl.abort(); } }, 15000);
-    return fetch(C.url + '/rest/v1/rpc/chat_delete_conversation', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', apikey: C.key },
-      body: JSON.stringify({ p_conv_id: cid }),
-      cache: 'no-store',
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (r) {
-      clearTimeout(timer);
-      if (r.ok) { sDel('session', CID_KEY); }   // der nächste Chat bekommt eine neue Nummer
-      return { ok: r.ok };
-    }, function () { clearTimeout(timer); return { ok: false }; });
-  }
-  intro.addEventListener('submit', function (e) {
-    e.preventDefault();
-    writePref(save.checked);
-    hideIntro(); ensureGreeting(); focusInput();
-  });
-  clearBtn.addEventListener('click', function () {
-    transcript = []; sDel('session', LOG_KEY);
-    while (logEl.firstChild) { logEl.removeChild(logEl.firstChild); }
-    hideIntro(); ensureGreeting(); focusInput();
-    deleteStored().then(function (x) {
-      if (x.none) { flashVoice(VOICE_TEXT.geloescht_lokal, 6000); }
-      else if (x.ok) { flashVoice(VOICE_TEXT.geloescht, 6000); }
-      else { flashVoice(VOICE_TEXT.loeschen_fehler, 9000); }
-    });
-  });
-  privBtn.addEventListener('click', function () {
-    if (!pref) { save.focus(); return; }                 // erste Entscheidung steht noch aus: Hinweis bleibt offen
-    if (intro.hidden) { showIntro(true); save.focus(); }
-    else { hideIntro(); focusInput(); }
-  });
-
   /* ---------- Textmodus und Sprachmodus (Doku: docs/SPRACHEINGABE.md) ----------
      Textmodus (Standard): Tastatur, kein Mikrofon, kein Vorlesen.
      Sprachmodus: Mikrofon (Spracheingabe) + Vorlesen der Antwort (Sprachausgabe), Zustände vstate:
@@ -476,11 +384,10 @@
   var mode = 'text', vstate = 'bereit', muted = sGet('session', MUTE_KEY) === '1', speaking = false, speakToken = 0, unlocked = false;
   var TTS_LANG = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT', es: 'es-ES' };
   var VOICE_TEXT = {
-    s_bereit: 'Bereit: Tippe auf das Mikrofon und sprich. Galo liest die Antwort vor.',
-    s_bereit_text: 'Bereit: Tippe auf das Mikrofon und sprich. Die Antwort kommt als Text.',
-    s_hoert: 'Ich höre zu … Dein Browser wandelt die Sprache in Text um (je nach Browser Google, Microsoft oder Apple). Wir speichern keine Aufnahme.',
+    s_bereit: '',   // Ruhezustand: keine Zeile (der Zustand steht am Mikrofonknopf: Beschriftung und Farbe)
+    s_hoert: 'Ich höre zu …',
     s_verarbeitet: 'Ich denke nach …',
-    s_spricht: 'Galo spricht … Tippe auf das Mikrofon, um das Vorlesen zu stoppen.',
+    s_spricht: 'Galo spricht … Mikrofon tippen zum Stoppen.',
     warte: 'Einen Moment, ich antworte noch.',
     nichts: 'Ich habe nichts gehört. Versuch es noch mal oder tippe deine Frage.',
     erlaubnis: 'Bitte erlaube das Mikrofon im Browser oder tippe deine Frage.',
@@ -490,10 +397,7 @@
     fehler: 'Das hat nicht geklappt. Versuch es noch mal oder tippe deine Frage.',
     nicht_unterstuetzt: 'Spracheingabe geht in diesem Browser nicht (oder die Seite läuft nicht über https). Du kannst ganz normal tippen: Der Textmodus bleibt an.',
     kein_vorlesen: 'Vorlesen geht in diesem Browser nicht. Du bekommst die Antworten als Text.',
-    tts_fehler: 'Das Vorlesen hat nicht geklappt. Die Antwort steht als Text im Chat.',
-    geloescht: 'Dein Verlauf ist gelöscht, auch die gespeicherten Fragen dieses Chats.',
-    geloescht_lokal: 'Dein Verlauf in diesem Fenster ist gelöscht. Es war nichts gespeichert.',
-    loeschen_fehler: 'Die gespeicherten Fragen konnten gerade nicht gelöscht werden. Sie werden nach 30 Tagen automatisch gelöscht.'
+    tts_fehler: 'Das Vorlesen hat nicht geklappt. Die Antwort steht als Text im Chat.'
   };
   var MIC_LABEL = { bereit: 'Frage einsprechen', hoert: 'Aufnahme beenden und senden', verarbeitet: 'Galo denkt nach', spricht: 'Vorlesen stoppen' };
 
@@ -501,7 +405,7 @@
   function setVoiceState(text) { if (!voiceState) { return; } voiceState.textContent = text || ''; voiceState.hidden = !text; }
   function stateText() {
     if (mode !== 'voice') { return ''; }
-    if (vstate === 'bereit') { return muted || !canSpeak ? VOICE_TEXT.s_bereit_text : VOICE_TEXT.s_bereit; }
+    if (vstate === 'bereit') { return VOICE_TEXT.s_bereit; }
     return VOICE_TEXT['s_' + vstate] || '';
   }
   function renderVoice() {
@@ -704,8 +608,7 @@
   }
   function openChat() {
     setOpen(true);
-    if (!pref) { showIntro(false); save.focus(); }
-    else { hideIntro(); ensureGreeting(); focusInput(); }
+    ensureGreeting(); focusInput();
     renderVoice();
   }
   function closeChat() {

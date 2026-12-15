@@ -79,7 +79,7 @@
 .galo-chat .galo-tail-sides { fill: var(--galo-paper); stroke: var(--galo-ink); stroke-width: var(--galo-bw); vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: butt; }
 
 /* Leiste oben: Datenschutz und Schließen */
-.galo-chat .galo-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 0 12px; flex: 0 0 auto; }
+.galo-chat .galo-bar { display: flex; justify-content: flex-end; align-items: center; padding: 2px 8px 0 12px; flex: 0 0 auto; }
 .galo-chat .galo-bar-btn {
   min-height: 44px; min-width: 44px; padding: 0 6px; margin: 0; border: 0; background: none;
   color: var(--galo-ink); font: inherit; font-size: .8125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;

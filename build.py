@@ -541,7 +541,7 @@ def static_body(f):
 <li>Wir sammeln nur Daten, die wir für Bestellung, Konto und Antworten brauchen.</li>
 <li><strong>Ihre Kartendaten sehen und speichern wir nie.</strong></li>
 <li><strong>Die Statistik zählt nur, wenn Sie „Annehmen“ wählen.</strong></li>
-<li><strong>Der Chat speichert Ihre Fragen nur mit Ihrem Haken.</strong></li>
+<li><strong>Der Chat speichert Ihre Fragen und Aufnahmen nicht.</strong></li>
 <li>Einen Grund für einen Widerruf fragen wir nicht ab.</li>
 </ul>
 </section>
@@ -556,8 +556,7 @@ def static_body(f):
 <tr><th scope="row">Zahlung</th><td data-label="Zweck">Zahlung abwickeln</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. b DSGVO</td><td data-label="Empfänger">Stripe Payments Europe (Irland); je nach Ihrer Wahl PayPal oder Google Pay</td><td data-label="Drittland">Stripe verarbeitet auch in den USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Bei uns wie die Bestelldaten, 10 Jahre (Ergebnis der Zahlung). Bei Stripe, PayPal und Google Pay nach deren Regeln</td></tr>
 <tr><th scope="row">Kontaktformular</th><td data-label="Zweck">Ihre Anfrage beantworten</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. f DSGVO, bei Vertragsfragen lit. b</td><td data-label="Empfänger">Resend (E-Mail); Supabase (Datenbank); Anthropic (nur der Nachrichtentext, nur wenn ein Mitarbeiter einen Antwortentwurf von der KI anfordert)</td><td data-label="Drittland">Resend und Anthropic: USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Datenbank 90 Tage, Postfach 6 Monate. Der KI-Entwurf wird nicht gespeichert</td></tr>
 <tr><th scope="row">Widerruf</th><td data-label="Zweck">Widerruf nachweisen und bestätigen</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. b und c DSGVO, § 356a BGB</td><td data-label="Empfänger">Supabase (Datenbank); Resend (Bestätigung per E-Mail)</td><td data-label="Drittland">Resend: USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">10 Jahre, wie die Bestelldaten</td></tr>
-<tr><th scope="row">Chat mit Galo, ohne Haken</th><td data-label="Zweck">Ihre Frage beantworten</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. f DSGVO</td><td data-label="Empfänger">Supabase (Funktion); Anthropic (KI Claude)</td><td data-label="Drittland">Anthropic: USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Keine Speicherung der Frage; der Verlauf liegt nur in Ihrem Tab. Ein Tageszähler ohne Inhalt 30 Tage</td></tr>
-<tr><th scope="row">Chat mit Galo, mit Haken</th><td data-label="Zweck">Fragen speichern, damit Galo besser wird</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)</td><td data-label="Empfänger">Supabase (Datenbank); sehen kann es nur der Administrator</td><td data-label="Drittland">Daten in Frankfurt (EU)</td><td data-label="Speicherdauer">30 Tage</td></tr>
+<tr><th scope="row">Chat mit Galo</th><td data-label="Zweck">Ihre Frage beantworten</td><td data-label="Rechtsgrundlage">Art. 6 Abs. 1 lit. f DSGVO</td><td data-label="Empfänger">Supabase (Funktion); Anthropic (KI Claude)</td><td data-label="Drittland">Anthropic: USA. [PLATZHALTER – Schutzgarantie prüfen, z. B. Standardvertragsklauseln]</td><td data-label="Speicherdauer">Keine Speicherung der Frage; der Verlauf liegt nur in Ihrem Tab. Ein Tageszähler ohne Inhalt 30 Tage</td></tr>
 <tr><th scope="row">Statistik (nur nach „Annehmen“)</th><td data-label="Zweck">Nutzung des Shops auswerten</td><td data-label="Rechtsgrundlage">Einwilligung: § 25 TDDDG, Art. 6 Abs. 1 lit. a DSGVO</td><td data-label="Empfänger">Supabase (Datenbank); sehen kann es nur der Administrator</td><td data-label="Drittland">Daten in Frankfurt (EU)</td><td data-label="Speicherdauer">30 Tage</td></tr>
 </tbody></table></div>
 </section>
@@ -631,13 +630,12 @@ def static_body(f):
 <div class="col-lg-4"><h3 class="h6 dp-sub">Ihre Frage</h3>
 <p>Ihre Frage und die letzten 8 Nachrichten gehen an unsere Funktion bei Supabase (EU, Frankfurt). Dort entfernt ein Programm E-Mail-Adressen, Telefonnummern, IBAN, Internetadressen, Straßen mit Hausnummer, Bestellnummern und Namen nach „ich heiße …“. Der Text geht dann mit unserem Shop-Wissen an die KI Claude von Anthropic (USA). Ihre IP-Adresse geben wir nicht weiter.</p>
 <p class="mb-0">Der Filter ist nicht perfekt. Bitte schreiben Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern in den Chat. Grundlage: unser Interesse, Ihre Frage zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).</p></div>
-<div class="col-lg-4"><h3 class="h6 dp-sub">Speichern nur mit Haken</h3>
-<p><strong>Ohne Ihren Haken speichern wir keine Frage.</strong> Der Haken ist anfangs aus.</p>
-<p>Mit Haken speichern wir 30 Tage: Frage, Antwort, Zeitpunkt, Sprache, Thema, ob die Frage gesprochen oder getippt war, welche Fassung des Hinweistextes Sie bestätigt haben, eine zufällige Chat-Nummer sowie KI-Modell und Verbrauch. Gesprochenes speichern wir nur als Text, <strong>nie als Aufnahme</strong>. Name, E-Mail, Konto, besuchte Seite und Zahlungsdaten gehören nicht dazu. Das ist pseudonymisiert, nicht anonym. Sehen kann es nur der Administrator.</p>
-<p class="mb-0">Grundlage: Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie können den Haken jederzeit wieder entfernen.</p></div>
-<div class="col-lg-4"><h3 class="h6 dp-sub">Löschen und Zählen</h3>
-<p>Die Chat-Nummer kennt nur Ihr Browser-Tab. Mit „Verlauf löschen“ im Chat (unter „Datenschutz &amp; Speichern“) löschen Sie den Verlauf in Ihrem Tab <strong>und</strong> die gespeicherten Fragen dieses Chats. Fragen aus früheren, schon geschlossenen Tabs können wir keiner Person zuordnen und deshalb nicht einzeln löschen; spätestens nach 30 Tagen sind sie weg.</p>
-<p>Ohne Inhalt zählen wir pro Tag, wie viele Fragen gestellt und wie viel KI-Verbrauch anfällt (Kosten, 30 Tage).</p>
+<div class="col-lg-4"><h3 class="h6 dp-sub">Keine Speicherung</h3>
+<p><strong>Wir speichern Ihre Fragen und Galos Antworten nicht.</strong> Auch gesprochene Fragen nicht, und niemals eine Aufnahme.</p>
+<p>Der Verlauf liegt nur in Ihrem Browser-Tab (Speicher „sessionStorage“) und ist weg, wenn Sie den Tab schließen. Es gibt keine Chat-Nummer und keine Zeile in unserer Datenbank.</p>
+<p class="mb-0">Technisch sieht Anthropic Ihre Frage, um zu antworten (siehe „Ihre Frage“).</p></div>
+<div class="col-lg-4"><h3 class="h6 dp-sub">Zählen</h3>
+<p>Ohne Inhalt zählen wir pro Tag, wie viele Fragen gestellt und wie viel KI-Verbrauch anfällt (Kosten, 30 Tage), um Missbrauch und Kosten zu bremsen. Dazu gehört keine Person und kein Text.</p>
 <p class="mb-0">Fragen Sie angemeldet nach Ihrem Kundenstatus, liest Ihr Browser Ihren eigenen Stand direkt aus der Datenbank. Das geht weder an die KI noch in den gespeicherten Verlauf.</p></div>
 </div>
 <h3 class="h6 dp-sub mt-4" id="spracheingabe">Sprachmodus: Spracheingabe und Vorlesen (freiwillig)</h3>
@@ -647,7 +645,7 @@ def static_body(f):
 <p>Die Umwandlung in Text macht Ihr Browser, nicht wir. Je nach Browser verarbeitet sie Google (Chrome), Microsoft (Edge) oder Apple (Safari), manchmal nur Ihr Gerät. Dabei geht Ihre Aufnahme an den jeweiligen Hersteller, der dafür in eigener Verantwortung handelt; es gelten dessen Datenschutzhinweise. [PLATZHALTER – Übermittlung in die USA und Hinweise der Browser-Hersteller rechtlich prüfen]</p>
 <p class="mb-0">Wir erhalten und speichern <strong>keine Aufnahme</strong>: keine Audiodatei, keine Audio-Adresse, kein Audio in der Datenbank. Die Aufnahme bleibt im Browser und wird nach der Umwandlung in Text verworfen.</p></div>
 <div class="col-lg-6">
-<p>Wir erhalten nur den erkannten Text. Er wird sofort als Frage an Galo gesendet und genauso behandelt wie eine getippte Frage: Persönliches wird entfernt, der Text geht an Claude (Anthropic, USA), und er wird nur mit Ihrem Haken 30 Tage gespeichert (siehe oben), zusammen mit der Angabe „gesprochen“ oder „getippt“. Bitte sprechen Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern.</p>
+<p>Wir erhalten nur den erkannten Text. Er wird sofort als Frage an Galo gesendet und genauso behandelt wie eine getippte Frage: Persönliches wird entfernt, der Text geht an Claude (Anthropic, USA), und er wird nicht gespeichert (siehe „Keine Speicherung“). Bitte sprechen Sie keine Namen, Anschriften, E-Mail-Adressen oder Bestellnummern.</p>
 <p><strong>Vorlesen:</strong> Im Sprachmodus liest Ihr Browser die Antwort von Galo vor (Sprachausgabe), solange Sie nicht auf „Stumm“ gestellt haben. Wir bevorzugen Stimmen, die auf Ihrem Gerät laufen. Gibt es keine, kann Ihr Browser den Antworttext an den Hersteller schicken (z. B. Online-Stimmen bei Google oder Microsoft). Eine Audiodatei entsteht dabei bei uns nicht. Persönliche Angaben wie Ihren Kundenstatus lesen wir nicht vor.</p>
 <p class="mb-0">Grundlage: Ihre Einwilligung durch den Klick auf das Mikrofon (Art. 6 Abs. 1 lit. a DSGVO). Sie gilt nur für diese eine Aufnahme. Mit Esc, mit dem Schließen des Chats oder mit dem Tippen statt Sprechen hören Sie jederzeit auf; das Mikrofon können Sie in den Einstellungen Ihres Browsers für diese Seite wieder sperren.</p></div>
 </div>
