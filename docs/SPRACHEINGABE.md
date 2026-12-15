@@ -53,7 +53,7 @@ Abbruch (Text verworfen, nichts gesendet): Esc beim Zuhören, Chat schließen, T
 ## 5. Sprachausgabe: die Jungenstimme
 
 - `speakAnswer(text, lang)` zerlegt die Antwort in Sätze (`chunkText`, höchstens ca. 180 Zeichen je Teil, weil Chrome lange Äußerungen abbricht) und spricht sie nacheinander.
-- **Stimme (`BOY`):** `pitch = 1.6` (hoch, Maximum der API ist 2) und `rate = 1.1` (flott). `pickVoice` wählt eine Stimme der Antwortsprache (`TTS_LANG`: de-DE, en-GB, pt-PT, es-ES) und bewertet: Stimme auf dem Gerät (`localService`) +4, männlicher Name (Liste `MALE`, z. B. Stefan, Conrad, Florian) +2, weiblicher Name oder Google-Stimme (`FEMALE`) −2, exakte Sprache +1. Eine männliche Stimme mit hoher Tonhöhe klingt am ehesten nach Junge.
+- **Stimme (`BOY`):** `pitch = 1.9` (sehr hoch, Maximum der API ist 2) und `rate = 1.3` (schnell; 15.12.2026 von 1.6 und 1.1 erhöht). `pickVoice` wählt eine Stimme der Antwortsprache (`TTS_LANG`: de-DE, en-GB, pt-PT, es-ES) und bewertet: Stimme auf dem Gerät (`localService`) +4, männlicher Name (Liste `MALE`, z. B. Stefan, Conrad, Florian) +2, weiblicher Name oder Google-Stimme (`FEMALE`) −2, exakte Sprache +1. Eine männliche Stimme mit hoher Tonhöhe klingt am ehesten nach Junge.
 - **Ehrliche Grenze:** Browser haben keine echten Kinderstimmen. Wie „kindlich“ es klingt, hängt vom Gerät ab (Windows: Microsoft-Stimmen wie „Stefan“ oder „Conrad“ funktionieren gut; manche Online-Stimmen ignorieren `pitch`). Feinabstimmung: `BOY.pitch` und `BOY.rate` in `galo.js`. Eine wirklich kindliche, immer gleiche Stimme wäre nur mit einem Online-Sprachdienst möglich (meist kostenpflichtig, daher nicht gebaut).
 - Stimmen auf dem Gerät werden bevorzugt (nichts geht an einen Online-Dienst). Gibt es keine, kann der Hersteller den Antworttext verarbeiten; das steht in der Datenschutzerklärung.
 - Nicht vorgelesen werden die Kundenstatus-Karte (persönliche Zahlen) und Produktlinks.
@@ -170,3 +170,5 @@ Im Standardbrowser über `python -m http.server 8123` (nicht per Doppelklick), n
 4. Kein Ton: Systemlautstärke, oder keine Stimme für die Sprache installiert (Windows: Einstellungen → Zeit und Sprache → Sprache).
 5. Stimme klingt nicht nach Kind: Online-Stimmen ignorieren `pitch`; eine Stimme auf dem Gerät installieren, `BOY` anpassen.
 6. Speichern klappt nicht (keine Zeilen nach „Annehmen“): `schema.sql` nicht eingespielt oder Funktion `chat` nicht neu hochgeladen (Spalten `modality`/`consent_v` fehlen).
+
+- **Eine Stimme (Stand 15.12.2026):** Das Vorlesen nutzt für die ganze Antwort dieselbe Stimme. Der frühere Wechsel auf eine portugiesische oder spanische Stimme für Produktnamen ist entfernt, weil das Gerät dafür oft nur weibliche Stimmen hatte (`speechParts` teilt nur noch in Sätze). Portugiesische Namen werden deshalb mit deutscher Betonung gelesen. `pickVoice` gewichtet männliche Namen mit +8, weibliche mit −8.

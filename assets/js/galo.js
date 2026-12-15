@@ -424,7 +424,7 @@
      (speechSynthesis) macht der Browser (Web Speech API); die Seite sieht nur Text. Es gibt kein Blob, keine Adresse
      und keinen Speicher für Audio. Abbruch (Esc, Chat schließen, Tab verborgen) verwirft den Text; nichts wird gesendet. */
   var VOICE_MS = 15000, VOICE_LANG = 'de-DE';
-  var BOY = { pitch: 1.6, rate: 1.1 };   // „freches Kind, ein Junge“: hoch und flott (Tonhöhe max. 2; manche Online-Stimmen ignorieren das)
+  var BOY = { pitch: 1.9, rate: 1.3 };   // „freches Kind, ein Junge“: sehr hoch und schnell (Tonhöhe max. 2; manche Online-Stimmen ignorieren das)
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var uiOk = !!(mic && voiceState);                                     // Bedienelemente da?
   var voiceOk = !!(uiOk && SR && window.isSecureContext);               // Spracheingabe möglich?
@@ -480,7 +480,7 @@
     for (i = 0; i < vs.length; i++) {
       v = vs[i]; vl = String(v.lang || '').toLowerCase().replace('_', '-');
       if (vl.indexOf(pre) !== 0) { continue; }
-      s = (v.localService ? 4 : 0) + (MALE.test(v.name || '') ? 2 : 0) - (FEMALE.test(v.name || '') ? 2 : 0) + (vl === want ? 1 : 0);
+      s = (v.localService ? 4 : 0) + (MALE.test(v.name || '') ? 8 : 0) - (FEMALE.test(v.name || '') ? 8 : 0) + (vl === want ? 1 : 0);
       if (s > score) { best = v; score = s; }
     }
     return best;
@@ -502,23 +502,10 @@
     if (synth && (was || synth.speaking || synth.pending)) { try { synth.cancel(); } catch (e) { /* egal */ } }
     if (was) { setVstate(busy ? 'verarbeitet' : 'bereit'); }
   }
-  /* Sätze in Stücke teilen: Namen aus dem Shop-Wortschatz (Chouriço, Pastéis de Nata, Marken) bekommen eine
-     portugiesische (oder spanische) Stimme, der Rest bleibt in der Sprache der Antwort. Gibt es auf dem Gerät keine
-     Stimme dafür, bleibt alles in der Sprache der Antwort (kein Stück wird stumm). */
+  /* Eine einzige Stimme für die ganze Antwort (Wunsch der Nutzerin, 15.12.2026): Die Stücke bleiben alle in der Sprache der
+     Antwort, portugiesische/spanische Namen werden nicht mehr mit einer anderen (meist weiblichen) Stimme gelesen. */
   function speechParts(text, tl) {
-    var AU = window.GaloAussprache, out = [], terms = null;
-    if (AU) { try { terms = AU.buildTerms(window.AI_PRODUCTS || []); } catch (e) { terms = null; } }
-    chunkText(text).forEach(function (c) {
-      var segs = [{ t: c, lang: '' }];
-      if (terms) { try { segs = AU.split(c, terms); } catch (e) { segs = [{ t: c, lang: '' }]; } }
-      segs.forEach(function (s) {
-        var l = tl, want = s.lang && TTS_LANG[s.lang];
-        if (want && want.slice(0, 2) !== tl.slice(0, 2) && pickVoice(want)) { l = want; }   // nur wenn eine passende Stimme da ist
-        var p = out[out.length - 1];
-        if (p && p.l === l) { p.t += s.t; } else { out.push({ t: s.t, l: l }); }
-      });
-    });
-    return out;
+    return chunkText(text).map(function (c) { return { t: c, l: tl }; });
   }
   function speakAnswer(text, lang) {   // wird nur für Antworten auf gesprochene Fragen aufgerufen
     if (!text) { return; }
