@@ -174,7 +174,7 @@ INDEX = "index, follow, max-image-preview:large, max-snippet:-1, max-video-previ
 def meta(f, title, desc, body_class="", extra_head="", ld=None, robots=INDEX): PAGES[f] = dict(title=title, description=desc, body_class=body_class, extra_head=extra_head, ld=ld, robots=robots)
 SUF = " | Alma Ibérica"
 # SEO: Titel ca. ≤ 60 Zeichen, Beschreibung ca. ≤ 155 Zeichen, Hauptkeyword + Ort (Essen) vorn
-meta("index.html", "Iberische Feinkost online kaufen – aus Essen" + SUF, "Portugiesische & spanische Feinkost, Wein, Bacalhau und Olivenöl online bestellen. Kühlversand deutschlandweit, Click & Collect in Essen.",
+meta("index.html", "Iberische Feinkost online kaufen – aus Essen" + SUF, "Portugiesische & spanische Feinkost, Pastéis de Nata, Wein, Bacalhau und Olivenöl online bestellen. Kühlversand deutschlandweit, Click & Collect in Essen.",
      extra_head='<link rel="preload" as="image" href="assets/img/slider/slide-1-640.webp" imagesrcset="assets/img/slider/slide-1-320.webp 320w, assets/img/slider/slide-1-480.webp 480w, assets/img/slider/slide-1-640.webp 640w, assets/img/slider/slide-1-800.webp 800w, assets/img/slider/slide-1-1280.webp 1280w" imagesizes="(min-width: 576px) 540px, 100vw" fetchpriority="high">')
 meta("shop.html", "Feinkost, Wein & Bacalhau aus Portugal & Spanien" + SUF, "Wein, Bacalhau, Olivenöl, Käse und Wurst aus Portugal & Spanien – filtern nach Region, Preis und Allergenen. Versand ab Essen, frei ab 69 €.")
 # product.html ist nur noch die Lade-Seite für Produkte, die ausschließlich in der Datenbank angelegt sind (?id=…), und leitet bekannte
