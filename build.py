@@ -28,10 +28,10 @@ BRAND = {
     "lon": "7.0116",
     "address": "Loremipsumstr. 422, 45128 Essen",
     "pickup": "Essen, Loremipsumstr. 422",
-    "phone": "0176 12345678",
-    "phone_raw": "+4917612345678",
-    "email": "info@almaiberica.de",
-    "whatsapp_url": "https://wa.me/4917612345678",
+    "phone": "0123 4567890",
+    "phone_raw": "+491234567890",
+    "email": "info@alma-iberica.shop",
+    "whatsapp_url": "https://wa.me/491234567890",
     "free_ship": "69",      # Gratis-Versand ab (EUR)
     "ship_cost": "5.90",    # Standardversand
     "cool_cost": "4.90",    # Kühlversand-Aufschlag
@@ -563,9 +563,9 @@ def static_body(f):
 <div class="row g-4">
 
 <div class="col-md-6"><section class="buy-box h-100" aria-labelledby="dp-wer">
-<h2 class="h5" id="dp-wer"><i class="bi bi-person-badge" aria-hidden="true"></i> Wer ist verantwortlich?</h2>
-<p>[PLATZHALTER – Firmenname und Rechtsform, wie im Impressum]<br>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}<br>E-Mail: <a href="mailto:{BRAND["email"]}">{BRAND["email"]}</a><br>Telefon: {BRAND["phone"]}</p>
-<p class="mb-0">Hier erreichen Sie uns auch bei allen Fragen zu Ihren Daten.</p>
+<h2 class="h5" id="dp-wer"><i class="bi bi-person" aria-hidden="true"></i> Wer ist verantwortlich?</h2>
+<p>Alma Ibérica Demo Shop<br>{BRAND["street"]}, {BRAND["zip"]} {BRAND["city"]}<br>E-Mail: info[at]alma-iberica.shop<br>Telefon: {BRAND["phone"]}</p>
+<p class="mb-0">Hier würden Sie uns normalerweise erreichen bei allen Fragen zu Ihren Daten.</p>
 </section></div>
 
 <div class="col-md-6"><section class="buy-box buy-box-grey h-100" aria-labelledby="dp-besuch">

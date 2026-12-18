@@ -37,8 +37,8 @@ const V = {
 const KONTAKT = {
   adresse: 'Loremipsumstr. 422, 45128 Essen',
   zeiten: 'Mo–Fr 10–18 Uhr, Sa 10–14 Uhr',
-  telefon: '0176 12345678',
-  email: 'info@almaiberica.de',
+  telefon: '0123 4567890',
+  email: 'info@alma-iberica.shop',
 };
 
 // ---------------------------------------------------------------------------
