@@ -48,7 +48,7 @@ funnel-fill
 geo
 geo-alt
 git
-globe2
+globe-europe-africa
 google
 hdd-network
 headset
@@ -73,7 +73,6 @@ pencil
 people
 percent
 person
-person-badge
 person-check
 phone
 pie-chart
