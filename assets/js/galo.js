@@ -2,6 +2,11 @@
    Chatbot Galo – Widget (nur index.html, shop.html und die Produktseiten, siehe build.py GALO_PAGES)
    Plan: implementierungsplan-chatbot.md · Funktion: supabase/functions/chat · Daten: datenmodell.md 4.16/4.17
 
+   Sprachversionen (Schritt 3): Das Widget gibt es auch in pt/, en/ und es/. Alle Texte stehen in i18n/<sprache>.json
+   (Schlüssel galo.*, im Browser über tx(); das Widget-HTML über {{t:…}}/{{ta:…}} in src/partials/galo.html). Der Browser
+   schickt die Sprache der Seite als `lang` an die Funktion chat; sie antwortet in der Sprache der Frage, sonst in der der Seite.
+   Die Spracheingabe erkennt in der Sprache der Seite; der Abgleich portugiesischer Wörter (galo-aussprache.js) läuft nur auf Deutsch.
+
    Regeln:
    - Der Schlüssel zu Claude (Anthropic) liegt NIE hier, sondern nur als Secret der Edge Function.
      Der Browser nutzt nur den öffentlichen Publishable Key (window.AI_SUPABASE, supabase-config.js).
@@ -42,12 +47,17 @@
   var VIEW_CLOSED = '30 138 300 300', VIEW_OPEN = '0 148 420 700';   // zu: nur der Kopf, auf: ganzer Hahn
   var LANGS = ['de', 'en', 'pt', 'es'];
   var ID_RE = /^[a-z0-9-]{1,100}$/;
-  var GREETING = 'Cocoricó! Ich bin der Galo de Barcelos, der KI-Bot hier im Shop. Frag mich etwas zu Produkten, Versand oder zu mir.';
+  /* Sprache der Seite (Sprachversionen, Schritt 3): <body data-lang>. Alle Texte kommen über tx() aus i18n/<sprache>.json
+     (Wörterbuch assets/js/i18n-<sprache>.js, wird vor diesem Skript geladen). Die Funktion chat bekommt die Sprache als `lang`
+     und antwortet in der Sprache der Frage, sonst in dieser. Fehlt tx (Wörterbuch nicht geladen), steht der Schlüssel da. */
+  var LANG = (document.body.getAttribute('data-lang') || 'de'); if (LANGS.indexOf(LANG) < 0) { LANG = 'de'; }
+  var tx = window.AI_t || function (k) { return k; };
+  var GREETING = tx('galo.greeting');
   var TEXT = {
-    fehler: 'Ups, meine Leitung zur Küche ist gekappt. Versuch es gleich noch mal?',
-    zu_viele: 'Puh, das waren ganz schön viele Fragen auf einmal. Gönn mir ein paar Minuten Pause, dann krähe ich weiter.',
-    tageslimit: 'Ich habe heute schon so viel gekräht, dass ich heiser bin. Komm morgen wieder vorbei oder schreib uns über das Kontaktformular.',
-    eingabe: 'Das konnte ich nicht lesen. Bitte stell deine Frage etwas kürzer (höchstens 500 Zeichen).'
+    fehler: tx('galo.err.fehler'),
+    zu_viele: tx('galo.err.zu_viele'),
+    tageslimit: tx('galo.err.tageslimit'),
+    eingabe: tx('galo.err.eingabe')
   };
 
   /* ---------- Browser-Speicher (immer in try/catch: kann gesperrt sein) ---------- */
@@ -142,7 +152,7 @@
     var price = local && typeof local.price === 'number' ? local.price : it.price_cents / 100;
     if (!name) { return null; }
     // Der Wertgutschein hat einen frei wählbaren Betrag: keinen Festpreis nennen
-    var label = it.id.indexOf('wertgutschein') === 0 ? 'Betrag frei wählbar' : price.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+    var label = it.id.indexOf('wertgutschein') === 0 ? tx('galo.voucher_free') : price.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });   // Preise bleiben in allen Sprachen „12,90 €“
     // Adresse nur aus dem eigenen Produktverzeichnis (products.js), nie aus der Antwort; sonst Rückfall auf die Lade-Seite
     return { id: it.id, name: String(name), label: label, url: local && typeof local.url === 'string' && /^produkt-[a-z0-9-]+\.html$/.test(local.url) ? local.url : 'product.html?id=' + encodeURIComponent(it.id) };
   }
@@ -172,7 +182,7 @@
     var d = document.createElement('div');
     d.className = 'galo-msg galo-bot galo-typing';
     for (var i = 0; i < 3; i++) { var s = document.createElement('span'); s.className = 'galo-dot'; s.setAttribute('aria-hidden', 'true'); d.appendChild(s); }
-    var sr = document.createElement('span'); sr.className = 'visually-hidden'; sr.textContent = 'Galo schreibt …';
+    var sr = document.createElement('span'); sr.className = 'visually-hidden'; sr.textContent = tx('galo.typing');
     d.appendChild(sr);
     logEl.appendChild(d);
     scrollDown();
@@ -197,8 +207,8 @@
     if (!infos.length) { return; }
     var ul = document.createElement('ul');
     ul.className = 'galo-products';
-    ul.setAttribute('aria-label', 'Empfohlene Produkte');
-    ul.setAttribute('lang', 'de');
+    ul.setAttribute('aria-label', tx('galo.products_aria'));
+    ul.setAttribute('lang', LANG);   // Namen kommen aus dem Wörterbuch der Seite (products-<sprache>.js)
     infos.forEach(function (p) {
       var li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span'), pr = document.createElement('span');
       a.href = p.url;
@@ -215,17 +225,17 @@
     var ul = document.createElement('ul'), li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span');
     ul.className = 'galo-products';
     ul.setAttribute('aria-label', ariaLabel);
-    ul.setAttribute('lang', 'de');
-    a.href = href;
+    ul.setAttribute('lang', LANG);
+    a.href = href;   // fester Seitenname, relativ: in en/, pt/, es/ liegt contact.html im selben Sprachordner
     n.textContent = label;
     a.appendChild(n); li.appendChild(a); ul.appendChild(li);
     d.appendChild(ul);
     scrollDown();
   }
   /* Link zur Kontaktseite: die Adresse ist fest (nichts aus der Antwort); Claude liefert nur das Ja/Nein */
-  function appendContact(d) { appendLink(d, 'Zum Kontaktformular', 'contact.html', 'Kontakt'); }
+  function appendContact(d) { appendLink(d, tx('galo.link.contact'), 'contact.html', tx('galo.link.contact_aria')); }
   /* Link zu Mein Konto: ebenfalls fest im Code (Claude liefert nur das Ja/Nein über den Marker [[konto]]) */
-  function appendAccount(d) { appendLink(d, 'Zu Mein Konto', 'account.html', 'Konto'); }
+  function appendAccount(d) { appendLink(d, tx('galo.link.account'), 'account.html', tx('galo.link.account_aria')); }
 
   /* Tippmaschine + klapperender Schnabel (nur kurz, vom Besucher ausgelöst; bei reduzierter Bewegung sofort fertig) */
   function typeOut(vis, text, done) {
@@ -252,7 +262,7 @@
 
   function ensureGreeting() {
     if (logEl.childNodes.length) { return; }
-    var d = addMsg('bot', GREETING, 'de');
+    var d = addMsg('bot', GREETING, LANG);
     typeOut(d._vis, GREETING, function () { /* nichts */ });
   }
 
@@ -265,7 +275,8 @@
     // log: nur nach „Annehmen“ im Banner (chatConsent), sonst false = die Funktion speichert nichts und es gibt keine Chat-Nummer.
     // modality: nur „gesprochen oder getippt“ (der Text ist schon da, nie ein Audio). consent_v: Fassung des Banners.
     var consent = chatConsent(), cid = convId();
-    var body = { question: question, history: historyForApi(), log: consent && !!cid, website: '', modality: modality === 'voice' ? 'voice' : 'text' };
+    // lang: Sprache der Seite (de, en, pt, es). Die Funktion antwortet in der Sprache der Frage, sonst in dieser.
+    var body = { question: question, history: historyForApi(), log: consent && !!cid, website: '', modality: modality === 'voice' ? 'voice' : 'text', lang: LANG };
     if (body.log) { body.conv_id = cid; body.consent_v = CONSENT_V; }
     return fetch(C.url + '/functions/v1/chat', {
       method: 'POST',
@@ -297,23 +308,24 @@
 
   function showError(q, code) {
     var text = TEXT[code] || TEXT.fehler;
-    transcript.push({ who: 'user', text: q, lang: '', failed: true, items: [] }, { who: 'err', text: text, lang: 'de', failed: false, items: [] });
+    transcript.push({ who: 'user', text: q, lang: '', failed: true, items: [] }, { who: 'err', text: text, lang: LANG, failed: false, items: [] });
     saveTranscript();
-    var d = addMsg('err', text, 'de');
+    var d = addMsg('err', text, LANG);
     d._vis.textContent = text;
     finish();
   }
 
   /* ---------- Kundenstatus: eigener Stand aus der Datenbank, OHNE Claude (Plan Abschnitt 13) ----------
      Nichts davon kommt in transcript (also weder in ai_chat_log noch als Verlauf an die Funktion chat). */
-  var STATUS_NAME = { neu: 'Neukunde', standard: 'Standard', premium: 'Premium', vip: 'VIP' };
+  var STATUS_NAME = { neu: tx('galo.status.name.neu'), standard: tx('galo.status.name.standard'), premium: tx('galo.status.name.premium'), vip: tx('galo.status.name.vip') };
   var STATUS_TEXT = {
-    fehler: 'Deinen Stand konnte ich gerade nicht abrufen. Melde dich bitte noch mal an oder schau direkt in „Mein Konto“.',
-    keiner: 'Für dieses Zugangskonto gibt es keinen Kundenstatus. Er gilt nur für Kundenkonten.'
+    fehler: tx('galo.status.fehler'),
+    keiner: tx('galo.status.keiner')
   };
-  // „Status“ nur am Wortanfang (damit „Bestellstatus“ nicht passt) und ein persönliches Wort („mir“, „mein“, „ich“)
-  var STATUS_Q_A = /kundenstatus|\b(status|premium|vip|rabatt|stufe)/i;
-  var STATUS_Q_B = /\b(mir|mich|mein|meine|meinen|meinem|meiner|meines|ich)\b/i;
+  // „Status“ nur am Wortanfang (damit „Bestellstatus“ nicht passt) und ein persönliches Wort („mir“, „mein“, „ich“).
+  // Die Wörter aller vier Sprachen stehen in beiden Mustern (die Frage kann in jeder Sprache kommen, nicht nur in der der Seite).
+  var STATUS_Q_A = /kundenstatus|\b(status|premium|vip|rabatt|stufe|discount|tier|level|desconto|descuento|estado|estatuto|n[ií]vel|nivel)/i;
+  var STATUS_Q_B = /\b(mir|mich|mein|meine|meinen|meinem|meiner|meines|ich|my|mine|me|i|meu|minha|meus|minhas|eu|mim|mi|mis|yo)\b/i;
   function looksLikeStatusQuestion(q) { return STATUS_Q_A.test(q) && STATUS_Q_B.test(q); }
 
   /* Anmeldung des Kunden lesen: gleiche Sitzung wie „Mein Konto“ (Schlüssel ai_auth, account.js). Lesen und bei Bedarf
@@ -349,43 +361,43 @@
 
   function num(v) { return v === null || v === undefined || v === '' ? null : (isFinite(Number(v)) ? Number(v) : null); }
   function eur(cents) { return (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function orders(n) { return n === 1 ? tx('galo.status.order_one', { n: n }) : tx('galo.status.order_many', { n: n }); }   // „1 Bestellung“ / „3 Bestellungen“
 
-  /* Text aus den Zahlen der Datenbank (festes Gerüst, nichts davon kommt von Claude) */
+  /* Text aus den Zahlen der Datenbank (festes Gerüst, nichts davon kommt von Claude; Wörter aus dem Wörterbuch der Seite) */
   function statusText(r) {
     var pct = num(r.discount_percent), n = num(r.orders_counted) || 0, cents = num(r.revenue_cents) || 0;
     var lines = [];
-    lines.push('Dein Status: ' + STATUS_NAME[r.status_now] + '. ' + (pct ? 'Dein Rabatt: ' + pct + ' %.' : 'Du hast aktuell keinen Rabatt.'));
-    lines.push('Gezählt (bezahlt, nicht storniert): ' + plural(n, 'Bestellung', 'Bestellungen') + ', Warenwert ' + eur(cents) + '.');
+    lines.push(pct ? tx('galo.status.now_discount', { name: STATUS_NAME[r.status_now], pct: pct }) : tx('galo.status.now_none', { name: STATUS_NAME[r.status_now] }));
+    lines.push(tx('galo.status.counted', { orders: orders(n), value: eur(cents) }));
     var next = STATUS_NAME[r.status_next], mo = num(r.orders_missing), mc = num(r.revenue_missing_cents);
     if (!r.status_next) {
-      lines.push('VIP ist die höchste Stufe, höher geht es nicht.');
+      lines.push(tx('galo.status.top'));
     } else if (next && (mo === 0 || mc === 0)) {
-      lines.push('Für ' + next + ' reicht dein Stand schon. Dein Status wird bei deiner nächsten Bestellung angepasst.');
+      lines.push(tx('galo.status.enough', { next: next }));
     } else if (next && mo !== null && mc === null) {
-      lines.push('Bis ' + next + (mo === 1 ? ' fehlt' : ' fehlen') + ' dir noch ' + plural(mo, 'Bestellung', 'Bestellungen') + '.');
+      lines.push(mo === 1 ? tx('galo.status.miss_orders_one', { next: next, orders: orders(mo) }) : tx('galo.status.miss_orders_many', { next: next, orders: orders(mo) }));
     } else if (next && mo !== null && mc !== null) {
-      lines.push('Bis ' + next + (mo === 1 ? ' fehlt' : ' fehlen') + ' dir noch ' + plural(mo, 'Bestellung', 'Bestellungen') + ' oder ' + eur(mc) + ' Warenwert (eins von beiden reicht).');
+      lines.push(mo === 1 ? tx('galo.status.miss_both_one', { next: next, orders: orders(mo), value: eur(mc) }) : tx('galo.status.miss_both_many', { next: next, orders: orders(mo), value: eur(mc) }));
     }
-    if (r.status_next) { lines.push('Ein höherer Status bringt nicht automatisch Rabatt: Die Rabattstufe legt der Shop fest.'); }
-    lines.push('Diese Angaben kommen direkt aus deinem Konto und gehen nicht an Claude.');
+    if (r.status_next) { lines.push(tx('galo.status.hint')); }
+    lines.push(tx('galo.status.source'));
     return lines.join('\n');
   }
 
   function removeTyping(t) { if (t && t.parentNode) { t.parentNode.removeChild(t); } }
 
   function showStatusMsg(who, text, linkLabel, linkAria) {
-    var d = addMsg(who, text, 'de');
+    var d = addMsg(who, text, LANG);
     typeOut(d._vis, text, function () { if (linkLabel) { appendLink(d, linkLabel, 'account.html', linkAria); } finish(); });
   }
 
   function showStatusResult(x) {
-    var rows = x && x.ok && Array.isArray(x.j) ? x.j : null;
-    if (!rows) { showStatusMsg('err', STATUS_TEXT.fehler, 'Zu Mein Konto', 'Konto'); return; }
+    var rows = x && x.ok && Array.isArray(x.j) ? x.j : null, lbl = tx('galo.link.account'), aria = tx('galo.link.account_aria');
+    if (!rows) { showStatusMsg('err', STATUS_TEXT.fehler, lbl, aria); return; }
     if (!rows.length) { showStatusMsg('bot', STATUS_TEXT.keiner); return; }
     var r = rows[0];
-    if (!r || !STATUS_NAME[r.status_now]) { showStatusMsg('err', STATUS_TEXT.fehler, 'Zu Mein Konto', 'Konto'); return; }
-    showStatusMsg('bot', statusText(r), 'Zu Mein Konto', 'Konto');
+    if (!r || !STATUS_NAME[r.status_now]) { showStatusMsg('err', STATUS_TEXT.fehler, lbl, aria); return; }
+    showStatusMsg('bot', statusText(r), lbl, aria);
   }
 
   /* Ablauf: die Frage steht schon im Verlauf der Seite, das Tippen läuft; auth = Anmeldung des Kunden */
@@ -423,7 +435,8 @@
      Es entsteht NIE eine Audiodatei und nichts davon geht an uns: Erkennung (SpeechRecognition) und Vorlesen
      (speechSynthesis) macht der Browser (Web Speech API); die Seite sieht nur Text. Es gibt kein Blob, keine Adresse
      und keinen Speicher für Audio. Abbruch (Esc, Chat schließen, Tab verborgen) verwirft den Text; nichts wird gesendet. */
-  var VOICE_MS = 15000, VOICE_LANG = 'de-DE';
+  var TTS_LANG = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT', es: 'es-ES' };   // Sprache des Vorlesens (nach der Sprache der Antwort)
+  var VOICE_MS = 15000, VOICE_LANG = TTS_LANG[LANG];                        // Spracherkennung: Sprache der Seite
   var BOY = { pitch: 1.9, rate: 1.3 };   // „freches Kind, ein Junge“: sehr hoch und schnell (Tonhöhe max. 2; manche Online-Stimmen ignorieren das)
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var uiOk = !!(mic && voiceState);                                     // Bedienelemente da?
@@ -432,23 +445,22 @@
   var canSpeak = !!(synth && window.SpeechSynthesisUtterance);          // Vorlesen möglich?
   var rec = null, listening = false, voiceTimer = null, flashTimer = null, voiceText = '', voiceDiscard = false, voiceError = false, voiceErrText = '', localOk = false;
   var vstate = 'bereit', speaking = false, speakToken = 0, unlocked = false;
-  var TTS_LANG = { de: 'de-DE', en: 'en-GB', pt: 'pt-PT', es: 'es-ES' };
   var VOICE_TEXT = {
-    s_hoert: 'Ich höre zu …',
-    s_verarbeitet: 'Ich denke nach …',
-    s_spricht: 'Galo spricht … Mikrofon tippen zum Stoppen.',
-    warte: 'Einen Moment, ich antworte noch.',
-    nichts: 'Ich habe nichts gehört. Versuch es noch mal oder tippe deine Frage.',
-    erlaubnis: 'Bitte erlaube das Mikrofon im Browser oder tippe deine Frage.',
-    netz: 'Die Spracherkennung ist gerade nicht erreichbar. Bitte tippe deine Frage.',
-    sprache: 'Deutsch wird hier gerade nicht erkannt. Bitte tippe deine Frage.',
-    mikro: 'Ich finde kein Mikrofon. Bitte tippe deine Frage.',
-    fehler: 'Das hat nicht geklappt. Versuch es noch mal oder tippe deine Frage.',
-    nicht_unterstuetzt: 'Spracheingabe geht in diesem Browser nicht (oder die Seite läuft nicht über https). Bitte tippe deine Frage, das klappt ganz normal.',
-    kein_vorlesen: 'Vorlesen geht in diesem Browser nicht. Du bekommst die Antwort als Text.',
-    tts_fehler: 'Das Vorlesen hat nicht geklappt. Die Antwort steht als Text im Chat.'
+    s_hoert: tx('galo.v.s_hoert'),
+    s_verarbeitet: tx('galo.v.s_verarbeitet'),
+    s_spricht: tx('galo.v.s_spricht'),
+    warte: tx('galo.v.warte'),
+    nichts: tx('galo.v.nichts'),
+    erlaubnis: tx('galo.v.erlaubnis'),
+    netz: tx('galo.v.netz'),
+    sprache: tx('galo.v.sprache'),
+    mikro: tx('galo.v.mikro'),
+    fehler: tx('galo.v.fehler'),
+    nicht_unterstuetzt: tx('galo.v.nicht_unterstuetzt'),
+    kein_vorlesen: tx('galo.v.kein_vorlesen'),
+    tts_fehler: tx('galo.v.tts_fehler')
   };
-  var MIC_LABEL = { bereit: 'Frage einsprechen', hoert: 'Aufnahme beenden und senden', verarbeitet: 'Galo denkt nach', spricht: 'Vorlesen stoppen' };
+  var MIC_LABEL = { bereit: tx('galo.mic.bereit'), hoert: tx('galo.mic.hoert'), verarbeitet: tx('galo.mic.verarbeitet'), spricht: tx('galo.mic.spricht') };
 
   /* --- Anzeige: Statuszeile, Mikrofonknopf, Klassen --- */
   function setVoiceState(text) { if (!voiceState) { return; } voiceState.textContent = text || ''; voiceState.hidden = !text; }
@@ -510,7 +522,7 @@
   function speakAnswer(text, lang) {   // wird nur für Antworten auf gesprochene Fragen aufgerufen
     if (!text) { return; }
     if (!canSpeak) { flashVoice(VOICE_TEXT.kein_vorlesen, 7000); return; }
-    var tl = TTS_LANG[lang] || TTS_LANG.de, parts = speechParts(text, tl), i = 0, started = false, token = ++speakToken;
+    var tl = TTS_LANG[lang] || TTS_LANG[LANG], parts = speechParts(text, tl), i = 0, started = false, token = ++speakToken;
     try { synth.cancel(); } catch (e) { /* egal */ }
     speaking = true; setVstate('spricht');
     function done(failed) {
@@ -552,7 +564,9 @@
     r.lang = VOICE_LANG; r.interimResults = true; r.continuous = false;
     // Portugiesische Wörter (Chouriço, Pastéis de Nata) hört die deutsche Erkennung falsch: mehrere Alternativen holen
     // und mit dem Shop-Wortschatz abgleichen (galo-aussprache.js, nur Text, kein Audio)
-    var AU = window.GaloAussprache, terms = null;
+    // Der Abgleich arbeitet mit deutschen Lautregeln: nur auf den deutschen Seiten (die anderen Sprachen erkennen
+    // „Chouriço“ & Co. mit ihrer eigenen Erkennung meist richtig).
+    var AU = LANG === 'de' ? window.GaloAussprache : null, terms = null;
     if (AU) { try { terms = AU.buildTerms(window.AI_PRODUCTS || []); } catch (e) { terms = null; } }
     r.maxAlternatives = terms ? 4 : 1;
     // Nur auf dem Gerät erkennen, wenn das deutsche Sprachpaket schon installiert ist (wir laden nie eines nach)
@@ -634,7 +648,7 @@
     root.classList.toggle('is-open', open);
     bubble.hidden = !open;
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    toggle.setAttribute('aria-label', open ? 'Chat mit Galo schließen' : 'Chat mit Galo öffnen');
+    toggle.setAttribute('aria-label', open ? tx('galo.toggle_close') : tx('galo.toggle_open'));
     svg.setAttribute('viewBox', open ? VIEW_OPEN : VIEW_CLOSED);
     lively();
   }

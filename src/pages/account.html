@@ -1,65 +1,65 @@
 <main id="main">
   <div class="container page-top pb-5">
-    <h1 class="mb-4">Mein Konto</h1>
+    <h1 class="mb-4">{{t:acct.h1}}</h1>
 
     <!-- Meldungen (Screenreader werden informiert) -->
     <div id="acc-status" role="status" aria-live="polite" class="mb-3"></div>
 
     <!-- 1) Besucher: Anmelden / Registrieren -->
     <div class="row g-4" id="acc-guest">
-      <div class="col-md-6"><section class="buy-box" aria-labelledby="login-title"><h2 class="h4" id="login-title">Anmelden</h2>
-        <form id="form-login"><div class="mb-3"><label class="form-label" for="l-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="l-mail" autocomplete="username" required></div>
-        <div class="mb-3"><label class="form-label" for="l-pw">Passwort <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="l-pw" autocomplete="current-password" required></div>
-        <button class="btn btn-primary" type="submit">Anmelden</button> <a class="ms-2" href="contact.html">Passwort vergessen?</a></form></section></div>
-      <div class="col-md-6"><section class="buy-box buy-box-grey" aria-labelledby="reg-title"><h2 class="h4" id="reg-title">Neu registrieren</h2>
-        <form id="form-register"><div class="row g-3 mb-3"><div class="col-sm-6"><label class="form-label" for="r-first">Vorname <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="r-first" autocomplete="given-name" maxlength="100" required></div>
-        <div class="col-sm-6"><label class="form-label" for="r-last">Nachname <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="r-last" autocomplete="family-name" maxlength="100" required></div></div>
-        <div class="mb-3"><label class="form-label" for="r-mail">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="r-mail" autocomplete="email" required></div>
-        <div class="mb-3"><label class="form-label" for="r-pw">Passwort (mind. 8 Zeichen) <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="r-pw" autocomplete="new-password" minlength="8" required></div>
-        <button class="btn btn-primary" type="submit">Konto erstellen</button>
-        <p class="small mt-3 mb-0">Mit der Registrierung gelten die <a href="privacy.html">Datenschutzhinweise</a>. Nach dem Anmelden speichert Ihr Browser ein Sitzungs-Token (technisch notwendig).</p></form></section></div>
+      <div class="col-md-6"><section class="buy-box" aria-labelledby="login-title"><h2 class="h4" id="login-title">{{t:acct.login.h}}</h2>
+        <form id="form-login"><div class="mb-3"><label class="form-label" for="l-mail">{{t:acct.login.email}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="l-mail" autocomplete="username" required></div>
+        <div class="mb-3"><label class="form-label" for="l-pw">{{t:acct.login.password}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="l-pw" autocomplete="current-password" required></div>
+        <button class="btn btn-primary" type="submit">{{t:acct.login.submit}}</button> <a class="ms-2" href="contact.html">{{t:acct.login.forgot}}</a></form></section></div>
+      <div class="col-md-6"><section class="buy-box buy-box-grey" aria-labelledby="reg-title"><h2 class="h4" id="reg-title">{{t:acct.reg.h}}</h2>
+        <form id="form-register"><div class="row g-3 mb-3"><div class="col-sm-6"><label class="form-label" for="r-first">{{t:acct.reg.first}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="r-first" autocomplete="given-name" maxlength="100" required></div>
+        <div class="col-sm-6"><label class="form-label" for="r-last">{{t:acct.reg.last}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="r-last" autocomplete="family-name" maxlength="100" required></div></div>
+        <div class="mb-3"><label class="form-label" for="r-mail">{{t:acct.reg.email}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="r-mail" autocomplete="email" required></div>
+        <div class="mb-3"><label class="form-label" for="r-pw">{{t:acct.reg.password}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="r-pw" autocomplete="new-password" minlength="8" required></div>
+        <button class="btn btn-primary" type="submit">{{t:acct.reg.submit}}</button>
+        <p class="small mt-3 mb-0">{{t:acct.reg.note_html}}</p></form></section></div>
     </div>
 
     <!-- 2) Angemeldet: Mein Konto -->
     <div id="acc-user" hidden>
       <!-- Kopfzeile: Begrüßung, E-Mail und „… seit [Datum]“ in einer Zeile (Status, Rabatt und Rechte hängen als weitere Einträge dran, JS: renderProfile) -->
       <div class="acc-bar">
-        <div class="acc-id"><h2 class="h3 mb-0" id="user-greeting">Hallo!</h2><ul class="acc-meta" id="user-meta"><li id="user-mail"></li></ul></div>
-        <button class="btn btn-azulejo" type="button" id="btn-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Abmelden</button>
+        <div class="acc-id"><h2 class="h3 mb-0" id="user-greeting">{{t:acct.greeting}}</h2><ul class="acc-meta" id="user-meta"><li id="user-mail"></li></ul></div>
+        <button class="btn btn-azulejo" type="button" id="btn-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> {{t:acct.logout}}</button>
       </div>
       <div class="row g-4 align-items-start">
-        <div class="col-md-6"><section class="buy-box" aria-labelledby="prof-title"><h2 class="acc-h acc-head" id="prof-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-prof" aria-expanded="false" aria-controls="acc-prof">Meine Daten<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+        <div class="col-md-6"><section class="buy-box" aria-labelledby="prof-title"><h2 class="acc-h acc-head" id="prof-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-prof" aria-expanded="false" aria-controls="acc-prof">{{t:acct.prof.title}}<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
           <div class="collapse acc-body" id="acc-prof"><form id="form-profile">
             <div class="row g-3">
-              <div class="col-sm-6"><label class="form-label" for="p-first">Vorname</label><input class="form-control" id="p-first" autocomplete="given-name" maxlength="100"></div>
-              <div class="col-sm-6"><label class="form-label" for="p-last">Nachname</label><input class="form-control" id="p-last" autocomplete="family-name" maxlength="100"></div>
-              <div class="col-8"><label class="form-label" for="p-street">Straße</label><input class="form-control" id="p-street" maxlength="150"></div>
-              <div class="col-4"><label class="form-label" for="p-house-no">Nr.</label><input class="form-control" id="p-house-no" maxlength="20"></div>
-              <div class="col-sm-4"><label class="form-label" for="p-zip">PLZ</label><input class="form-control" id="p-zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-describedby="p-zip-hint"><div class="form-text" id="p-zip-hint">5 Ziffern oder leer lassen</div></div>
-              <div class="col-sm-8"><label class="form-label" for="p-city">Ort</label><input class="form-control" id="p-city" autocomplete="address-level2" maxlength="100"></div>
+              <div class="col-sm-6"><label class="form-label" for="p-first">{{t:acct.prof.first}}</label><input class="form-control" id="p-first" autocomplete="given-name" maxlength="100"></div>
+              <div class="col-sm-6"><label class="form-label" for="p-last">{{t:acct.prof.last}}</label><input class="form-control" id="p-last" autocomplete="family-name" maxlength="100"></div>
+              <div class="col-8"><label class="form-label" for="p-street">{{t:acct.prof.street}}</label><input class="form-control" id="p-street" maxlength="150"></div>
+              <div class="col-4"><label class="form-label" for="p-house-no">{{t:acct.prof.house}}</label><input class="form-control" id="p-house-no" maxlength="20"></div>
+              <div class="col-sm-4"><label class="form-label" for="p-zip">{{t:acct.prof.zip}}</label><input class="form-control" id="p-zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" aria-describedby="p-zip-hint"><div class="form-text" id="p-zip-hint">{{t:acct.prof.zip_help}}</div></div>
+              <div class="col-sm-8"><label class="form-label" for="p-city">{{t:acct.prof.city}}</label><input class="form-control" id="p-city" autocomplete="address-level2" maxlength="100"></div>
             </div>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
-              <button class="btn btn-primary" type="submit">Speichern</button>
-              <button class="btn btn-dark" type="button" id="btn-delete-account"><i class="bi bi-x-lg" aria-hidden="true"></i> Konto löschen</button>
+              <button class="btn btn-primary" type="submit">{{t:acct.prof.save}}</button>
+              <button class="btn btn-dark" type="button" id="btn-delete-account"><i class="bi bi-x-lg" aria-hidden="true"></i> {{t:acct.prof.delete}}</button>
             </div>
           </form></div></section></div>
-        <div class="col-md-6"><section class="buy-box" aria-labelledby="pw-title"><h2 class="acc-h acc-head" id="pw-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-pw" aria-expanded="false" aria-controls="acc-pw">Passwort ändern<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
+        <div class="col-md-6"><section class="buy-box" aria-labelledby="pw-title"><h2 class="acc-h acc-head" id="pw-title"><button class="acc-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#acc-pw" aria-expanded="false" aria-controls="acc-pw">{{t:acct.pw.title}}<i class="bi bi-chevron-down acc-chev" aria-hidden="true"></i></button></h2>
           <div class="collapse acc-body" id="acc-pw"><form id="form-password" autocomplete="off">
             <input type="email" id="pw-user" autocomplete="username" class="visually-hidden" tabindex="-1" aria-hidden="true" readonly>
             <div class="row g-3">
-              <div class="col-12"><label class="form-label" for="pw-old">Aktuelles Passwort <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-old" autocomplete="current-password" required></div>
-              <div class="col-sm-6"><label class="form-label" for="pw-new">Neues Passwort (mind. 8 Zeichen) <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new" autocomplete="new-password" minlength="8" required></div>
-              <div class="col-sm-6"><label class="form-label" for="pw-new2">Neues Passwort wiederholen <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new2" autocomplete="new-password" minlength="8" required></div>
+              <div class="col-12"><label class="form-label" for="pw-old">{{t:acct.pw.old}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-old" autocomplete="current-password" required></div>
+              <div class="col-sm-6"><label class="form-label" for="pw-new">{{t:acct.pw.new}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new" autocomplete="new-password" minlength="8" required></div>
+              <div class="col-sm-6"><label class="form-label" for="pw-new2">{{t:acct.pw.new2}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="password" id="pw-new2" autocomplete="new-password" minlength="8" required></div>
             </div>
-            <button class="btn btn-primary mt-3" type="submit">Passwort ändern</button>
+            <button class="btn btn-primary mt-3" type="submit">{{t:acct.pw.submit}}</button>
           </form></div></section></div>
       </div>
-      <section class="mt-4" aria-labelledby="ord-title"><h2 class="acc-h mb-3" id="ord-title">Meine Bestellungen</h2><div id="user-orders"></div></section>
+      <section class="mt-4" aria-labelledby="ord-title"><h2 class="acc-h mb-3" id="ord-title">{{t:acct.orders.h}}</h2><div id="user-orders"></div></section>
     </div>
 
     <!-- 3) Verwaltung für Admins und Mitarbeiter. Welche Reiter erscheinen, steht in data-need
          ("admin" oder ein Recht). Gesichert ist das in der Datenbank (RLS), nicht durch das Ausblenden hier. -->
-    <section class="mt-5" id="acc-admin" aria-label="Verwaltung und Analysen" hidden>
+    <section class="mt-5" id="acc-admin" lang="de" aria-label="Verwaltung und Analysen" hidden>
       <!-- Die zwei Karten sind ein Umschalter: aktiv ist grau, darunter stehen die Reiter des aktiven Bereichs (JS: showGroup in account.js).
            Analysen sieht nur der Admin. -->
       <div class="acc-cards" role="group" aria-label="Bereich wählen">
@@ -107,8 +107,8 @@
       </div>
     </section>
 
-    <section class="mt-5" id="wishlist" aria-labelledby="wl-title"><h2 id="wl-title" class="acc-h mb-3">Meine Lieblinge</h2>
-      <div class="row cols-1-narrow row-cols-2 row-cols-md-4 g-3" data-wishlist><p class="col-12" data-wishlist-empty>Meine Lieblinge sind noch leer. Klicken Sie bei einem Produkt auf das Herz.</p></div></section>
+    <section class="mt-5" id="wishlist" aria-labelledby="wl-title"><h2 id="wl-title" class="acc-h mb-3">{{t:acct.wish.h}}</h2>
+      <div class="row cols-1-narrow row-cols-2 row-cols-md-4 g-3" data-wishlist><p class="col-12" data-wishlist-empty>{{t:acct.wish.empty}}</p></div></section>
   </div>
   <template id="card-tpl">{{cards:all}}</template>
 
@@ -117,11 +117,11 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 class="modal-title h4" id="order-modal-title">Bestellung</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+          <h2 class="modal-title h4" id="order-modal-title">{{t:acct.order_modal_title}}</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ta:acct.close}}"></button>
         </div>
         <div class="modal-body" id="order-modal-body"></div>
-        <div class="modal-footer"><button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">Schließen</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-dark" data-bs-dismiss="modal">{{t:acct.close}}</button></div>
       </div>
     </div>
   </div>
@@ -132,11 +132,11 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 class="modal-title h4" id="msg-modal-title">Das hat nicht geklappt</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+          <h2 class="modal-title h4" id="msg-modal-title">{{t:acct.msg_title}}</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ta:acct.close}}"></button>
         </div>
         <div class="modal-body"><p class="mb-0" id="msg-modal-text"></p></div>
-        <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">Verstanden</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary" data-bs-dismiss="modal">{{t:acct.understood}}</button></div>
       </div>
     </div>
   </div>
@@ -146,20 +146,20 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 class="modal-title h4" id="confirm-modal-title">Bist du sicher?</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+          <h2 class="modal-title h4" id="confirm-modal-title">{{t:acct.confirm_title}}</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ta:acct.close}}"></button>
         </div>
         <div class="modal-body"><p class="mb-0" id="confirm-modal-text"></p></div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-dark" id="confirm-modal-cancel" data-bs-dismiss="modal">Abbrechen</button>
-          <button type="button" class="btn btn-black" id="confirm-modal-ok"><i class="bi bi-trash3 me-2" aria-hidden="true"></i><span id="confirm-modal-ok-text">Löschen</span></button>
+          <button type="button" class="btn btn-outline-dark" id="confirm-modal-cancel" data-bs-dismiss="modal">{{t:acct.cancel}}</button>
+          <button type="button" class="btn btn-black" id="confirm-modal-ok"><i class="bi bi-trash3 me-2" aria-hidden="true"></i><span id="confirm-modal-ok-text">{{t:acct.delete}}</span></button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Regeln zum Pflegen von „Galo-Wissen“ (Reiter Chat): nur auf Knopfdruck, damit sie die Tabelle nicht verdrängen. Feste Texte, keine Daten. -->
-  <div class="modal fade" id="kw-rules-modal" tabindex="-1" aria-labelledby="kw-rules-title" aria-hidden="true">
+  <div class="modal fade" id="kw-rules-modal" lang="de" tabindex="-1" aria-labelledby="kw-rules-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
       <div class="modal-content">
         <div class="modal-header">

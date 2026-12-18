@@ -1,73 +1,73 @@
 <main id="main">
   <div class="container page-top pb-5">
-    <h1 class="mb-3" tabindex="-1" data-step-heading>Kasse</h1>
-    <ol class="stepper" aria-label="Fortschritt der Bestellung" data-stepper>
-      <li aria-current="step">1. Kontakt &amp; Lieferart</li><li>2. Zahlung</li><li>3. Übersicht</li>
+    <h1 class="mb-3" tabindex="-1" data-step-heading>{{t:checkout.title}}</h1>
+    <ol class="stepper" aria-label="{{ta:checkout.progress}}" data-stepper>
+      <li aria-current="step">{{t:checkout.step1}}</li><li>{{t:checkout.step2}}</li><li>{{t:checkout.step3}}</li>
     </ol>
     <div class="row g-4">
       <div class="col-lg-8">
         <div class="alert alert-warning" role="status" tabindex="-1" hidden data-pay-retry>
-          <p class="mb-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <span data-pay-retry-msg>Die Zahlung wurde nicht abgeschlossen. Ihre Bestellung ist reserviert und wartet etwa 30 Minuten auf die Zahlung.</span></p>
-          <button type="button" class="btn btn-primary" data-pay-retry-btn><i class="bi bi-lock" aria-hidden="true"></i> <span class="btn-label">Zahlung erneut versuchen</span></button>
-          <a class="btn btn-outline-primary ms-2" href="cart.html">Zurück zum Warenkorb</a>
+          <p class="mb-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <span data-pay-retry-msg>{{t:checkout.pay_retry_msg}}</span></p>
+          <button type="button" class="btn btn-primary" data-pay-retry-btn><i class="bi bi-lock" aria-hidden="true"></i> <span class="btn-label">{{t:checkout.pay_retry}}</span></button>
+          <a class="btn btn-outline-primary ms-2" href="cart.html">{{t:checkout.back_cart}}</a>
         </div>
         <div class="error-summary mb-3" role="alert" tabindex="-1" hidden data-error-summary aria-labelledby="err-title">
-          <h2 class="h5" id="err-title">Bitte prüfen Sie Ihre Eingaben</h2><ul class="mb-0" data-error-list></ul>
+          <h2 class="h5" id="err-title">{{t:checkout.check_inputs}}</h2><ul class="mb-0" data-error-list></ul>
         </div>
         <form novalidate data-checkout aria-describedby="req-note">
-          <p id="req-note" class="small">Felder mit <span class="req">*</span> sind Pflichtfelder.</p>
+          <p id="req-note" class="small">{{t:checkout.required_html}}</p>
 
           <section data-step="1" aria-labelledby="s1">
-            <h2 class="h4" id="s1">Kontakt &amp; Lieferart</h2>
-            <p class="mb-2" id="guest-note">Sie bestellen als Gast – ein Kundenkonto ist nicht nötig.</p>
-            <p class="mb-4" id="login-hint"><span class="me-2">Bereits Kunde?</span><a class="btn btn-outline-primary" href="account.html"><i class="bi bi-person" aria-hidden="true"></i> Anmelden</a></p>
-            <fieldset class="mb-4"><legend class="h6 text-dark">Lieferart <span class="req" aria-hidden="true">*</span></legend>
-              <label class="choice-card mb-2" data-mode="email" hidden><input class="form-check-input" type="radio" name="lieferart" value="email" data-delivery><span><strong class="text-dark d-block">Per E-Mail</strong>Gutschein als PDF zum Selbstausdrucken – kostenlos</span></label>
-              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked data-delivery><span><strong class="text-dark d-block" data-ship-title data-t-voucher="Brief per Post">Versand</strong><span data-ship-desc data-t-voucher="Gutschein als gedruckter Brief · {{letter_detail_de}}">2–4 Werktage · mit kühlpflichtiger Ware 1–2 Werktage im Kühlversand</span></span></label>
-              <label class="choice-card" data-mode="abholung"><input class="form-check-input" type="radio" name="lieferart" value="abholung" data-delivery><span><strong class="text-dark d-block">Click &amp; Collect</strong>Abholung am {{pickup}} – ohne Versandkosten</span></label>
+            <h2 class="h4" id="s1">{{t:checkout.s1}}</h2>
+            <p class="mb-2" id="guest-note">{{t:checkout.guest}}</p>
+            <p class="mb-4" id="login-hint"><span class="me-2">{{t:checkout.already}}</span><a class="btn btn-outline-primary" href="account.html"><i class="bi bi-person" aria-hidden="true"></i> {{t:checkout.login}}</a></p>
+            <fieldset class="mb-4"><legend class="h6 text-dark">{{t:delivery.legend}} <span class="req" aria-hidden="true">*</span></legend>
+              <label class="choice-card mb-2" data-mode="email" hidden><input class="form-check-input" type="radio" name="lieferart" value="email" data-delivery><span><strong class="text-dark d-block">{{t:delivery.email}}</strong>{{t:delivery.email_desc}}</span></label>
+              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked data-delivery><span><strong class="text-dark d-block" data-ship-title data-t-voucher="{{ta:delivery.letter_title}}">{{t:ship.title}}</strong><span data-ship-desc data-t-voucher="{{ta:delivery.letter_desc}}">{{t:delivery.time_cool}}</span></span></label>
+              <label class="choice-card" data-mode="abholung"><input class="form-check-input" type="radio" name="lieferart" value="abholung" data-delivery><span><strong class="text-dark d-block">{{t:delivery.cc}}</strong>{{t:delivery.cc_desc_free}}</span></label>
             </fieldset>
             <div class="row g-3">
-              <div class="col-md-6"><label class="form-label" for="first-name">Vorname <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="first-name" name="vorname" autocomplete="given-name" required aria-describedby="first-name-err"><div class="field-error" id="first-name-err" hidden></div></div>
-              <div class="col-md-6"><label class="form-label" for="last-name">Nachname <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="last-name" name="nachname" autocomplete="family-name" required aria-describedby="last-name-err"><div class="field-error" id="last-name-err" hidden></div></div>
-              <div class="col-12"><label class="form-label" for="email">E-Mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="email" name="email" autocomplete="email" required aria-describedby="email-err"><div class="field-error" id="email-err" hidden></div></div>
-              <div class="col-8 col-md-8" data-address><label class="form-label" for="street">Straße <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="street" name="strasse" maxlength="150" required aria-describedby="street-err"><div class="field-error" id="street-err" hidden></div></div>
-              <div class="col-4 col-md-4" data-address><label class="form-label" for="house-no">Nr. <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="house-no" name="hausnr" maxlength="20" required aria-describedby="house-no-err"><div class="field-error" id="house-no-err" hidden></div></div>
-              <div class="col-5 col-md-4" data-address><label class="form-label" for="zip">PLZ <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="zip" name="plz" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" required aria-describedby="zip-err"><div class="field-error" id="zip-err" hidden></div></div>
-              <div class="col-7 col-md-8" data-address><label class="form-label" for="city">Ort <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="city" name="ort" autocomplete="address-level2" required aria-describedby="city-err"><div class="field-error" id="city-err" hidden></div></div>
+              <div class="col-md-6"><label class="form-label" for="first-name">{{t:form.first_name}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="first-name" name="vorname" autocomplete="given-name" required aria-describedby="first-name-err"><div class="field-error" id="first-name-err" hidden></div></div>
+              <div class="col-md-6"><label class="form-label" for="last-name">{{t:form.last_name}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="last-name" name="nachname" autocomplete="family-name" required aria-describedby="last-name-err"><div class="field-error" id="last-name-err" hidden></div></div>
+              <div class="col-12"><label class="form-label" for="email">{{t:form.email}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="email" name="email" autocomplete="email" required aria-describedby="email-err"><div class="field-error" id="email-err" hidden></div></div>
+              <div class="col-8 col-md-8" data-address><label class="form-label" for="street">{{t:form.street}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="street" name="strasse" maxlength="150" required aria-describedby="street-err"><div class="field-error" id="street-err" hidden></div></div>
+              <div class="col-4 col-md-4" data-address><label class="form-label" for="house-no">{{t:form.house_no}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="house-no" name="hausnr" maxlength="20" required aria-describedby="house-no-err"><div class="field-error" id="house-no-err" hidden></div></div>
+              <div class="col-5 col-md-4" data-address><label class="form-label" for="zip">{{t:form.zip}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="zip" name="plz" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" required aria-describedby="zip-err"><div class="field-error" id="zip-err" hidden></div></div>
+              <div class="col-7 col-md-8" data-address><label class="form-label" for="city">{{t:form.city}} <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="city" name="ort" autocomplete="address-level2" required aria-describedby="city-err"><div class="field-error" id="city-err" hidden></div></div>
             </div>
-            <div class="mt-4 d-flex justify-content-end"><button type="button" class="btn btn-primary" data-next>Weiter zur Zahlung</button></div>
+            <div class="mt-4 d-flex justify-content-end"><button type="button" class="btn btn-primary" data-next>{{t:checkout.next_pay}}</button></div>
           </section>
 
           <section data-step="2" aria-labelledby="s2" hidden>
-            <h2 class="h4" id="s2">Zahlung</h2>
-            <div class="choice-card mb-3" role="group" aria-labelledby="pay-info-t"><span><strong class="text-dark d-block" id="pay-info-t"><i class="bi bi-shield-lock" aria-hidden="true"></i> Sichere Bezahlung bei Stripe</strong>Nach „Zahlungspflichtig bestellen“ wählen Sie auf der Bezahlseite von Stripe: Kreditkarte (Visa, Mastercard), Google Pay oder PayPal. Ihre Zahlungsdaten sehen wir nie.</span></div>
-            <div class="mt-4 d-flex justify-content-between"><button type="button" class="btn btn-outline-primary" data-prev>Zurück</button><button type="button" class="btn btn-primary" data-next>Weiter zur Übersicht</button></div>
+            <h2 class="h4" id="s2">{{t:checkout.s2}}</h2>
+            <div class="choice-card mb-3" role="group" aria-labelledby="pay-info-t"><span><strong class="text-dark d-block" id="pay-info-t"><i class="bi bi-shield-lock" aria-hidden="true"></i> {{t:checkout.stripe_title}}</strong>{{t:checkout.stripe_text}}</span></div>
+            <div class="mt-4 d-flex justify-content-between"><button type="button" class="btn btn-outline-primary" data-prev>{{t:checkout.back}}</button><button type="button" class="btn btn-primary" data-next>{{t:checkout.next_review}}</button></div>
           </section>
 
           <section data-step="3" aria-labelledby="s3" hidden>
-            <h2 class="h4" id="s3">Übersicht</h2>
+            <h2 class="h4" id="s3">{{t:checkout.s3}}</h2>
             <dl class="row" data-review></dl>
-            <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="terms" name="agb" required aria-describedby="terms-err"><label class="form-check-label" for="terms">Ich habe die <a href="terms.html" target="_blank" rel="noopener">AGB<span class="visually-hidden"> (öffnet in neuem Tab)</span></a>, die <a href="privacy.html" target="_blank" rel="noopener">Datenschutzerklärung<span class="visually-hidden"> (öffnet in neuem Tab)</span></a> und die <a href="withdrawal.html" target="_blank" rel="noopener">Widerrufsbelehrung<span class="visually-hidden"> (öffnet in neuem Tab)</span></a> gelesen. <span class="req" aria-hidden="true">*</span></label><div class="field-error" id="terms-err" hidden></div></div>
-            <div class="ai-hp" aria-hidden="true"><label>Bitte leer lassen<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="terms" name="agb" required aria-describedby="terms-err"><label class="form-check-label" for="terms">{{t:checkout.terms_html}}</label><div class="field-error" id="terms-err" hidden></div></div>
+            <div class="ai-hp" aria-hidden="true"><label>{{t:checkout.hp}}<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
             <div class="alert alert-danger mt-3" role="alert" tabindex="-1" hidden data-order-error></div>
-            <div class="mt-4 d-flex justify-content-between"><button type="button" class="btn btn-outline-primary" data-prev>Zurück</button><button type="submit" class="btn btn-primary"><i class="bi bi-lock" aria-hidden="true"></i><span class="btn-label">Zahlungspflichtig bestellen</span></button></div>
+            <div class="mt-4 d-flex justify-content-between"><button type="button" class="btn btn-outline-primary" data-prev>{{t:checkout.back}}</button><button type="submit" class="btn btn-primary"><i class="bi bi-lock" aria-hidden="true"></i><span class="btn-label">{{t:checkout.order_btn}}</span></button></div>
           </section>
         </form>
-        <div class="alert alert-success mt-4" role="status" hidden data-success><i class="bi bi-check-circle" aria-hidden="true"></i> <span data-order-info>Vielen Dank! Das ist ein Prototyp – es wurde keine echte Bestellung ausgelöst.</span></div>
+        <div class="alert alert-success mt-4" role="status" hidden data-success><i class="bi bi-check-circle" aria-hidden="true"></i> <span data-order-info>{{t:checkout.success}}</span></div>
       </div>
 
       <div class="col-lg-4">
-        <aside class="buy-box summary-sticky" aria-labelledby="co-sum"><h2 class="h4" id="co-sum">Ihre Bestellung</h2>
+        <aside class="buy-box summary-sticky" aria-labelledby="co-sum"><h2 class="h4" id="co-sum">{{t:checkout.your_order}}</h2>
           <div data-cart-lines data-compact></div>
           <dl class="mt-3 mb-2">
-            <div class="d-flex justify-content-between"><dt class="fw-normal">Zwischensumme</dt><dd class="mb-0" data-cart-subtotal>0,00 €</dd></div>
-            <div class="d-flex justify-content-between"><dt class="fw-normal" data-ship-label>Versand</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
-            <div class="d-flex justify-content-between" data-cool-row hidden><dt class="fw-normal">Kühlversand <button type="button" class="tip-btn" data-cool-info hidden aria-label="Was ist Kühlversand?"><i class="bi bi-info-circle" aria-hidden="true"></i></button></dt><dd class="mb-0" data-cart-cool>–</dd></div>
-            <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mt-2"><dt>Gesamt (inkl. MwSt.)</dt><dd class="mb-0" data-cart-total>0,00 €</dd></div>
+            <div class="d-flex justify-content-between"><dt class="fw-normal">{{t:cart.subtotal}}</dt><dd class="mb-0" data-cart-subtotal>0,00 €</dd></div>
+            <div class="d-flex justify-content-between"><dt class="fw-normal" data-ship-label>{{t:ship.title}}</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
+            <div class="d-flex justify-content-between" data-cool-row hidden><dt class="fw-normal">{{t:sum.cool}} <button type="button" class="tip-btn" data-cool-info hidden aria-label="{{ta:cool.what}}"><i class="bi bi-info-circle" aria-hidden="true"></i></button></dt><dd class="mb-0" data-cart-cool>–</dd></div>
+            <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mt-2"><dt>{{t:checkout.total_vat}}</dt><dd class="mb-0" data-cart-total>0,00 €</dd></div>
           </dl>
-          <p class="small mb-0">Bezahlt wird sicher bei Stripe (Karte, Google Pay, PayPal). Das ist ein Demo-Shop im <strong>Testmodus</strong>: Es wird kein echtes Geld abgebucht und nichts geliefert.</p>
-          <p class="small mb-0 mt-2"><button type="button" class="badge badge-tint test-card-badge fx-swing" data-swing-every="5000" data-swing-times="6" data-copy="4242 4242 4242 4242" aria-label="Testkarte 4242 4242 4242 4242 in die Zwischenablage kopieren"><i class="bi bi-copy" aria-hidden="true"></i> Testkarte 4242 4242 4242 4242</button></p>
-          <p class="small mb-0 mt-2">Beliebiges Datum in der Zukunft und beliebige Prüfziffer. <a href="terms.html">AGB</a> · <a href="privacy.html">Datenschutz</a> · <a href="withdrawal.html">Widerruf</a></p>
+          <p class="small mb-0">{{t:checkout.test_note_html}}</p>
+          <p class="small mb-0 mt-2"><button type="button" class="badge badge-tint test-card-badge fx-swing" data-swing-every="5000" data-swing-times="6" data-copy="4242 4242 4242 4242" aria-label="{{ta:checkout.test_card_label}}"><i class="bi bi-copy" aria-hidden="true"></i> {{t:checkout.test_card}}</button></p>
+          <p class="small mb-0 mt-2">{{t:checkout.test_note2_html}}</p>
         </aside>
       </div>
     </div>

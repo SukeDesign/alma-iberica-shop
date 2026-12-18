@@ -27,6 +27,11 @@
   var $$ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
 
   var statusBox = $('#acc-status');
+  // Sprachversionen (Schritt 4): Die Texte von „Mein Konto“ (Anmelden, Registrieren, Daten, Passwort, Bestellungen, Konto löschen)
+  // stehen in i18n/<sprache>.json (Schlüssel acct.…) und kommen über tx(). Die Verwaltung (Reiter, Tabellen, Statistik, Chat)
+  // ist ein Werkzeug für das Team und bleibt Deutsch (im HTML mit lang="de" markiert).
+  var tx = window.AI_t || function (k) { return k; };
+  var LOC = window.AI_LOCALE || 'de-DE';
 
   // In der Verwaltung (lange Tabellen) ist die Meldung ganz oben oft nicht zu sehen. Darum:
   // Fehler und Hinweise als Dialog mitten im sichtbaren Bereich, Erfolg als Hinweis unten rechts.
@@ -34,7 +39,7 @@
   function alertBox(text, title) {
     var el = document.getElementById('msg-modal');
     if (!el || !window.bootstrap || !window.bootstrap.Modal) { return false; }
-    document.getElementById('msg-modal-title').textContent = title || 'Das hat nicht geklappt';
+    document.getElementById('msg-modal-title').textContent = title || tx('acct.msg_title');
     document.getElementById('msg-modal-text').textContent = text;
     var back = document.activeElement;   // nach dem Schließen dorthin zurück, wo man war
     el.addEventListener('hidden.bs.modal', function once() {
@@ -68,7 +73,7 @@
     statusBox.textContent = '';
     if (!text) { return; }
     if (adminVisible()) {
-      if ((kind === 'danger' || kind === 'warning') && alertBox(text, kind === 'warning' ? 'Hinweis' : '')) { return; }
+      if ((kind === 'danger' || kind === 'warning') && alertBox(text, kind === 'warning' ? tx('acct.notice') : '')) { return; }
       if (kind === 'success') { document.dispatchEvent(new CustomEvent('ai:toast', { detail: { msg: text } })); return; }
     }
     var d = document.createElement('div');
@@ -78,7 +83,7 @@
   }
 
   if (!CFG || !window.supabase || !window.supabase.createClient) {
-    say('Anmelden ist gerade nicht möglich (Verbindung zur Datenbank fehlt). Bitte lade die Seite neu.', 'warning');
+    say(tx('acct.no_db'), 'warning');
     return;
   }
   var client = window.supabase.createClient(CFG.url, CFG.key, {
@@ -98,8 +103,8 @@
   }
   function eur(cents) { return (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); }
   function onr(id) { return String(id).padStart(5, '0'); } // Bestellnummer mit führenden Nullen (sortiert auch als Text richtig)
-  function date(s) { return new Date(s).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); }
-  function day(s) { return new Date(s).toLocaleDateString('de-DE'); }
+  function date(s) { return new Date(s).toLocaleString(LOC, { dateStyle: 'short', timeStyle: 'short' }); }
+  function day(s) { return new Date(s).toLocaleDateString(LOC); }
   function clear(n) { n.textContent = ''; }
   function select(label, options, value) {
     var s = h('select', { class: 'form-select', 'aria-label': label });
@@ -138,12 +143,12 @@
   // Verständliche deutsche Fehlermeldungen statt der englischen Rohtexte
   function nice(err) {
     var m = (err && (err.message || '')) + '', c = err && err.code;
-    if (/invalid login credentials/i.test(m)) { return 'E-Mail oder Passwort stimmt nicht.'; }
-    if (/email not confirmed/i.test(m)) { return 'Bitte bestätige zuerst deine E-Mail-Adresse (Link in der Bestätigungs-Mail).'; }
-    if (/already registered/i.test(m)) { return 'Mit dieser E-Mail gibt es schon ein Konto. Bitte melde dich an.'; }
-    if (/rate limit|too many/i.test(m) || err && err.status === 429) { return 'Zu viele Versuche. Bitte warte einen Moment und versuche es dann erneut.'; }
-    if (/password/i.test(m) && /(short|least|weak|characters)/i.test(m)) { return 'Das Passwort ist zu schwach oder zu kurz (mindestens 8 Zeichen).'; }
-    if (/valid email|invalid.*email|email.*invalid/i.test(m)) { return 'Diese E-Mail-Adresse wird nicht akzeptiert.'; }
+    if (/invalid login credentials/i.test(m)) { return tx('acct.err.login'); }
+    if (/email not confirmed/i.test(m)) { return tx('acct.err.unconfirmed'); }
+    if (/already registered/i.test(m)) { return tx('acct.err.exists'); }
+    if (/rate limit|too many/i.test(m) || err && err.status === 429) { return tx('acct.err.rate'); }
+    if (/password/i.test(m) && /(short|least|weak|characters)/i.test(m)) { return tx('acct.err.pw_weak'); }
+    if (/valid email|invalid.*email|email.*invalid/i.test(m)) { return tx('acct.err.email_invalid'); }
     if (/bereits_storniert/.test(m)) { return 'Diese Bestellung ist schon storniert und kann nicht wieder geöffnet werden.'; }
     if (/nicht_stornierbar/.test(m)) { return 'Nur eingegangene Bestellungen können storniert werden.'; }
     if (/storno_nur_ueber_funktion/.test(m)) { return 'Stornieren geht nur mit der Storno-Funktion (Bestand wird zurückgebucht).'; }
@@ -151,19 +156,19 @@
     if (/admin_nur_sql/.test(m)) { return 'Admins können nur im SQL Editor geändert werden.'; }
     if (/bestand_negativ/.test(m)) { return 'So viel ist nicht auf Lager: Der Bestand darf nicht unter 0 fallen.'; }
     if (/^menge$/.test(m)) { return 'Bitte eine ganze Zahl ungleich 0 eingeben (höchstens 100000).'; }
-    if (/offene_bestellung/.test(m)) { return 'Dein Konto kann gerade nicht gelöscht werden: Du hast noch eine offene Bestellung (noch nicht versendet). Bitte warte, bis sie versendet ist, oder schreibe uns über das Kontaktformular.'; }
-    if (/nur_kundenkonto/.test(m)) { return 'Verwaltungskonten löscht der Admin, nicht du selbst.'; }
-    if (/nicht_gefunden|Kein Kundenkonto/.test(m)) { return 'Der Datensatz wurde nicht gefunden. Bitte lade die Seite neu.'; }
+    if (/offene_bestellung/.test(m)) { return tx('acct.err.open_order'); }
+    if (/nur_kundenkonto/.test(m)) { return tx('acct.err.staff_account'); }
+    if (/nicht_gefunden|Kein Kundenkonto/.test(m)) { return tx('acct.err.not_found'); }
     if (/wissen_zu_lang/.test(m)) { return 'Galos Wissen ist zu lang: Alle aktiven Bausteine zusammen dürfen höchstens 30.000 Zeichen haben. Bitte kürze oder deaktiviere einen Baustein.'; }
     if (/wissen_geheimnis/.test(m)) { return 'Dieser Text sieht aus wie ein Schlüssel oder ein Passwort. So etwas gehört nie in Galos Wissen und wird nicht gespeichert.'; }
     if (/bild_in_benutzung/.test(m)) { return 'Das Bild wird noch von einem Produkt benutzt. Wähle zuerst bei dem Produkt ein anderes Bild.'; }
-    if (/row-level security|unauthorized|not authorized/i.test(m)) { return 'Dafür fehlt die Berechtigung.'; }
+    if (/row-level security|unauthorized|not authorized/i.test(m)) { return tx('acct.err.denied'); }
     if (c === '23505') { return 'Diesen Eintrag gibt es schon (Kurzname, Name oder Prozentsatz muss eindeutig sein).'; }
     if (c === '23503') { return 'Das geht nicht: Der Eintrag wird noch verwendet oder verweist auf etwas, das es nicht gibt.'; }
-    if (c === '23514' || c === '22P02') { return 'Eine Eingabe ist ungültig. Bitte prüfe die Felder.'; }
-    if (c === '42501') { return 'Dafür fehlt die Berechtigung.'; }
-    if (/network|fetch/i.test(m)) { return 'Keine Verbindung zur Datenbank. Bitte später erneut versuchen.'; }
-    return 'Das hat nicht geklappt. Bitte versuche es erneut.';
+    if (c === '23514' || c === '22P02') { return tx('acct.err.invalid'); }
+    if (c === '42501') { return tx('acct.err.denied'); }
+    if (/network|fetch/i.test(m)) { return tx('acct.err.network'); }
+    return tx('acct.err.generic');
   }
   // Ergebnis von update/insert(...).select(): ok nur, wenn wirklich eine Zeile betroffen war
   function done(x, okText, after) {
@@ -176,7 +181,7 @@
   /* ---------- Besucher: Anmelden und Registrieren ---------- */
   $('#form-login').addEventListener('submit', function (e) {
     e.preventDefault();
-    var b = $('button[type=submit]', e.target); busy(b, true); say('Anmeldung läuft …');
+    var b = $('button[type=submit]', e.target); busy(b, true); say(tx('acct.signing_in'));
     client.auth.signInWithPassword({ email: $('#l-mail').value.trim(), password: $('#l-pw').value }).then(function (r) {
       busy(b, false);
       if (r.error) { say(nice(r.error), 'danger'); return; }
@@ -186,7 +191,7 @@
 
   $('#form-register').addEventListener('submit', function (e) {
     e.preventDefault();
-    var b = $('button[type=submit]', e.target); busy(b, true); say('Konto wird erstellt …');
+    var b = $('button[type=submit]', e.target); busy(b, true); say(tx('acct.creating'));
     client.auth.signUp({
       email: $('#r-mail').value.trim(), password: $('#r-pw').value,
       options: { data: { first_name: $('#r-first').value.trim(), last_name: $('#r-last').value.trim() } }
@@ -195,13 +200,13 @@
       if (r.error) { say(nice(r.error), 'danger'); return; }
       $('#r-pw').value = '';
       if (!r.data.session) {
-        say('Fast geschafft: Wir haben eine Bestätigungs-Mail geschickt. Bitte klicke auf den Link darin und melde dich dann an.', 'success');
+        say(tx('acct.confirm_mail'), 'success');
       } else { say(''); }   // direkt angemeldet: Ansicht wechselt von selbst
     });
   });
 
   $('#btn-logout').addEventListener('click', function () {
-    client.auth.signOut().then(function () { say('Du bist abgemeldet.', 'success'); });
+    client.auth.signOut().then(function () { say(tx('acct.signed_out'), 'success'); });
   });
 
   /* ---------- Passwort ändern (Mein Konto) ---------- */
@@ -210,20 +215,20 @@
     e.preventDefault();
     var oldPw = $('#pw-old').value, newPw = $('#pw-new').value, again = $('#pw-new2').value;
     var mail = $('#user-mail').textContent;
-    if (newPw.length < 8) { say('Das neue Passwort muss mindestens 8 Zeichen haben.', 'danger'); return; }
-    if (newPw !== again) { say('Die beiden neuen Passwörter sind nicht gleich.', 'danger'); return; }
-    if (newPw === oldPw) { say('Das neue Passwort muss sich vom aktuellen unterscheiden.', 'danger'); return; }
-    var b = $('button[type=submit]', e.target); busy(b, true); say('Passwort wird geändert …');
+    if (newPw.length < 8) { say(tx('acct.pw.short'), 'danger'); return; }
+    if (newPw !== again) { say(tx('acct.pw.mismatch'), 'danger'); return; }
+    if (newPw === oldPw) { say(tx('acct.pw.same'), 'danger'); return; }
+    var b = $('button[type=submit]', e.target); busy(b, true); say(tx('acct.pw.changing'));
     client.auth.signInWithPassword({ email: mail, password: oldPw }).then(function (r) {
-      if (r.error) { busy(b, false); say(/invalid login/i.test(r.error.message || '') ? 'Das aktuelle Passwort stimmt nicht.' : nice(r.error), 'danger'); return; }
+      if (r.error) { busy(b, false); say(/invalid login/i.test(r.error.message || '') ? tx('acct.pw.old_wrong') : nice(r.error), 'danger'); return; }
       return client.auth.updateUser({ password: newPw }).then(function (u) {
         busy(b, false);
         if (u.error) {
-          say(/different from the old/i.test(u.error.message || '') ? 'Das neue Passwort muss sich vom aktuellen unterscheiden.' : nice(u.error), 'danger');
+          say(/different from the old/i.test(u.error.message || '') ? tx('acct.pw.same') : nice(u.error), 'danger');
           return;
         }
         e.target.reset();
-        say('Dein Passwort wurde geändert. Bitte verwende ab jetzt das neue Passwort.', 'success');
+        say(tx('acct.pw.changed'), 'success');
       });
     });
   });
@@ -254,7 +259,7 @@
     client.from('profiles')
       .select('id,first_name,last_name,street,postal_code,city,role,customer_status,discount_id,created_at')
       .eq('id', session.user.id).maybeSingle().then(function (r) {
-        if (r.error || !r.data) { say('Dein Profil konnte nicht geladen werden.', 'danger'); return; }
+        if (r.error || !r.data) { say(tx('acct.profile_fail'), 'danger'); return; }
         var p = r.data, staff = p.role === 'admin' || p.role === 'mitarbeiter';
         markStaff(staff);
         // Verwaltungskonten bestellen nicht selbst: "Meine Bestellungen" ausblenden; Meine Lieblinge bleibt für alle sichtbar
@@ -275,13 +280,13 @@
       });
   }
 
-  var STATUS = { neu: 'Neukunde', standard: 'Standard', premium: 'Premium', vip: 'VIP' };
+  var STATUS = { neu: tx('galo.status.name.neu'), standard: tx('galo.status.name.standard'), premium: tx('galo.status.name.premium'), vip: tx('galo.status.name.vip') };   // gleiche Namen wie im Chat
   var SINCE = { kunde: 'Kunde', mitarbeiter: 'Mitarbeiter', admin: 'Admin' };
   var PERMS = [['produkte', 'Produkte'], ['bestand', 'Bestand'], ['bestellungen', 'Bestellungen']];
   var PERM_NAME = {}; PERMS.forEach(function (x) { PERM_NAME[x[0]] = x[1]; });
 
   function renderProfile(p, perms) {
-    $('#user-greeting').textContent = 'Hallo' + (p.first_name ? ', ' + p.first_name : '') + '!';
+    $('#user-greeting').textContent = p.first_name ? tx('acct.hello_name', { name: p.first_name }) : tx('acct.greeting');
     $('#p-first').value = p.first_name; $('#p-last').value = p.last_name;
     // Die Datenbank speichert „Straße Nr.“ in einer Spalte (street): letzte Zahlengruppe als Hausnummer abtrennen
     var sm = String(p.street || '').match(/^(.+?)\s+(\d[\w\s\-–\/]*)$/);
@@ -291,17 +296,17 @@
     var meta = $('#user-meta');
     Array.prototype.slice.call(meta.children).forEach(function (li) { if (li.id !== 'user-mail') { meta.removeChild(li); } });
     function item(t) { var li = h('li', { text: t }); meta.appendChild(li); return li; }
-    item(SINCE[p.role] + ' seit ' + day(p.created_at));
+    item(p.role === 'kunde' ? tx('acct.since_customer', { date: day(p.created_at) }) : SINCE[p.role] + ' seit ' + day(p.created_at));
     // Admin und Mitarbeiter sind keine Kunden: kein Kundenstatus, kein Rabatt
     if (p.role === 'mitarbeiter') {
       item('Rechte: ' + (perms.length ? perms.map(function (x) { return PERM_NAME[x] || x; }).join(', ') : 'noch keine'));
     }
     if (p.role === 'admin' || p.role === 'mitarbeiter') { return; }
-    item('Status: ' + (STATUS[p.customer_status] || p.customer_status));
-    var disc = item(p.discount_id ? 'Rabatt wird geladen …' : 'Kein Rabatt');
+    item(tx('acct.status_line', { status: STATUS[p.customer_status] || p.customer_status }));
+    var disc = item(p.discount_id ? tx('acct.discount_loading') : tx('acct.discount_none'));
     if (p.discount_id) {
       client.from('discounts').select('name,percent').eq('id', p.discount_id).maybeSingle().then(function (r) {
-        disc.textContent = r.data ? 'Rabatt: ' + r.data.name + ' (' + r.data.percent + ' %)' : 'Kein Rabatt';
+        disc.textContent = r.data ? tx('acct.discount_line', { name: r.data.name, pct: r.data.percent }) : tx('acct.discount_none');
       });
     }
   }
@@ -317,8 +322,8 @@
     }).eq('id', current).select('id').then(function (r) {
       busy(b, false);
       if (r.error || !r.data || !r.data.length) { say(nice(r.error || {}), 'danger'); return; }
-      say('Deine Daten sind gespeichert.', 'success');
-      $('#user-greeting').textContent = 'Hallo' + ($('#p-first').value.trim() ? ', ' + $('#p-first').value.trim() : '') + '!';
+      say(tx('acct.saved'), 'success');
+      $('#user-greeting').textContent = $('#p-first').value.trim() ? tx('acct.hello_name', { name: $('#p-first').value.trim() }) : tx('acct.greeting');
     });
   });
 
@@ -327,26 +332,22 @@
      Das ist kein Widerruf (der steht im Fuß, withdrawal.html). Den Knopf zeigt renderProfile nur Kunden. */
   $('#btn-delete-account').addEventListener('click', function () {
     var b = this;
-    confirmBox('Konto endgültig löschen?',
-      'Dein Konto mit Anmeldung, Name, Adresse, Kundenstatus und Rabatt wird gelöscht. Das kann nicht rückgängig gemacht werden. ' +
-      'Deine bisherigen Bestellungen bleiben aus steuerlichen Gründen gespeichert, gehören dann aber zu keinem Konto mehr. ' +
-      'Möchtest du eine Bestellung widerrufen, ist das etwas anderes: Das geht über „Vertrag widerrufen“ im Fuß der Seite.',
-      'Ja, Konto löschen', function () {
-        busy(b, true); say('Konto wird gelöscht …');
+    confirmBox(tx('acct.del.title'), tx('acct.del.text'), tx('acct.del.ok'), function () {
+        busy(b, true); say(tx('acct.del.running'));
         client.rpc('delete_my_account').then(function (r) {
           busy(b, false);
           if (r.error) { say(nice(r.error), 'danger'); return; }
           // Die Anmeldung gibt es nicht mehr: nur noch die lokale Sitzung im Browser entfernen
           client.auth.signOut({ scope: 'local' }).then(function () {
             window.scrollTo(0, 0);
-            say('Dein Konto wurde gelöscht. Du bist abgemeldet.', 'success');
+            say(tx('acct.del.done'), 'success');
           });
         });
       });
   });
 
-  var ORDER_STATUS = { eingegangen: 'Eingegangen', versendet: 'Versendet', storniert: 'Storniert' };
-  var DELIVERY = { versand: 'Versand', abholung: 'Abholung', email: 'E-Mail (Gutschein)' };
+  var ORDER_STATUS = { eingegangen: tx('acct.order_status.eingegangen'), versendet: tx('acct.order_status.versendet'), storniert: tx('acct.order_status.storniert') };
+  var DELIVERY = { versand: tx('acct.delivery.versand'), abholung: tx('acct.delivery.abholung'), email: tx('acct.delivery.email') };
 
   /* Bestelldetails: Modal mit Positionen (Rechte regelt order_items_read: eigene Bestellung oder Recht "bestellungen") */
   var ORDER_COLS = 'id,customer_id,status,delivery_mode,email,first_name,last_name,street,postal_code,city,subtotal_cents,discount_percent,discount_cents,shipping_cents,total_cents,created_at';
@@ -360,9 +361,9 @@
   // wds (nur Verwaltung): Widerrufe zu dieser Bestellung aus staff_withdrawal_list; onChange lädt die Liste neu
   function showOrder(o, opener, withCustomer, wds, onChange) {
     var modalEl = $('#order-modal'), body = $('#order-modal-body');
-    $('#order-modal-title').textContent = 'Bestellung #' + onr(o.id);
+    $('#order-modal-title').textContent = tx('acct.order_title', { n: onr(o.id) });
     clear(body);
-    body.appendChild(h('p', { text: 'Wird geladen …' }));
+    body.appendChild(h('p', { text: tx('acct.loading') }));
     var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
     // Fokus nach dem Schließen zurück auf den Button, der das Modal geöffnet hat
     modalEl.addEventListener('hidden.bs.modal', function () { if (opener && opener.focus) { opener.focus(); } }, { once: true });
@@ -379,9 +380,9 @@
 
       var dl = h('dl', { class: 'row mb-3' });
       function row(k, v) { dl.appendChild(h('dt', { class: 'col-sm-4', text: k })); dl.appendChild(h('dd', { class: 'col-sm-8', text: v })); }
-      row('Datum', date(o.created_at));
-      row('Status', ORDER_STATUS[o.status] || o.status);
-      row('Lieferart', DELIVERY[o.delivery_mode] || o.delivery_mode);
+      row(tx('acct.col.date'), date(o.created_at));
+      row(tx('acct.col.status'), ORDER_STATUS[o.status] || o.status);
+      row(tx('acct.col.delivery'), DELIVERY[o.delivery_mode] || o.delivery_mode);
       if (withCustomer) {
         row('Kunde', o.first_name + ' ' + o.last_name);
         row('E-Mail', o.email);
@@ -419,18 +420,18 @@
       });
 
       var items = res[0].data || [];
-      if (!items.length) { body.appendChild(h('p', { text: 'Zu dieser Bestellung sind keine Positionen gespeichert.' })); }
+      if (!items.length) { body.appendChild(h('p', { text: tx('acct.o.no_items') })); }
       else {
-        body.appendChild(table('Bestellte Artikel', ['Artikel', 'Menge', 'Einzelpreis', 'Summe'], items.map(function (i) {
+        body.appendChild(table(tx('acct.o.items_caption'), [tx('acct.o.article'), tx('acct.o.qty'), tx('acct.o.unit'), tx('acct.o.sum')], items.map(function (i) {
           return [productName(names, i.product_id), String(i.quantity), eur(i.unit_price_cents), eur(i.unit_price_cents * i.quantity)];
         })));
         // Wertgutscheine mit freiem Betrag: Für, Von und Nachricht (damit der Gutschein erstellt werden kann)
         items.filter(function (i) { return i.voucher_to; }).forEach(function (i, n) {
           var box = h('section', { class: 'border rounded p-3 mb-3' });
-          box.appendChild(h('h3', { class: 'h6', text: 'Gutschein ' + (n + 1) + ': ' + eur(i.unit_price_cents) }));
+          box.appendChild(h('h3', { class: 'h6', text: tx('acct.o.voucher', { n: n + 1, amount: eur(i.unit_price_cents) }) }));
           var vd = h('dl', { class: 'row mb-0' });
           function vrow(k, v) { vd.appendChild(h('dt', { class: 'col-sm-4', text: k })); vd.appendChild(h('dd', { class: 'col-sm-8 mb-1', text: v })); }
-          vrow('Für', i.voucher_to); vrow('Von', i.voucher_from); vrow('Nachricht', i.voucher_message || '(keine)');
+          vrow(tx('acct.o.v_to'), i.voucher_to); vrow(tx('acct.o.v_from'), i.voucher_from); vrow(tx('acct.o.v_msg'), i.voucher_message || tx('acct.o.v_none'));
           box.appendChild(vd); body.appendChild(box);
         });
       }
@@ -440,10 +441,10 @@
         sums.appendChild(h('dt', { class: 'col-6 text-end' + (strong ? ' fw-bold' : ' fw-normal'), text: k }));
         sums.appendChild(h('dd', { class: 'col-6' + (strong ? ' fw-bold' : ''), text: v }));
       }
-      srow('Warenwert', eur(o.subtotal_cents));
-      if (o.discount_cents > 0) { srow('Rabatt (' + o.discount_percent + ' %)', '−' + eur(o.discount_cents)); }
-      srow('Versand', o.shipping_cents ? eur(o.shipping_cents) : 'kostenlos');
-      srow('Gesamtsumme', eur(o.total_cents), true);
+      srow(tx('acct.o.goods'), eur(o.subtotal_cents));
+      if (o.discount_cents > 0) { srow(tx('acct.o.discount', { pct: o.discount_percent }), '−' + eur(o.discount_cents)); }
+      srow(tx('acct.o.shipping'), o.shipping_cents ? eur(o.shipping_cents) : tx('acct.o.free'));
+      srow(tx('acct.o.total'), eur(o.total_cents), true);
       body.appendChild(sums);
     });
   }
@@ -452,11 +453,11 @@
     var box = $('#user-orders'); clear(box);
     client.from('orders').select(ORDER_COLS).eq('customer_id', current)
       .order('created_at', { ascending: false }).then(function (r) {
-        if (r.error) { box.appendChild(h('p', { text: 'Bestellungen konnten nicht geladen werden.' })); return; }
-        if (!r.data.length) { box.appendChild(h('p', { text: 'Du hast noch keine Bestellung aufgegeben.' })); return; }
-        box.appendChild(table('Meine Bestellungen', ['Nr.', 'Datum', 'Lieferart', 'Summe', 'Status', 'Details'], r.data.map(function (o) {
-          var d = btn('Details');
-          d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
+        if (r.error) { box.appendChild(h('p', { text: tx('acct.orders.fail') })); return; }
+        if (!r.data.length) { box.appendChild(h('p', { text: tx('acct.orders.none') })); return; }
+        box.appendChild(table(tx('acct.orders.h'), [tx('acct.col.nr'), tx('acct.col.date'), tx('acct.col.delivery'), tx('acct.o.sum'), tx('acct.col.status'), tx('acct.col.details')], r.data.map(function (o) {
+          var d = btn(tx('acct.col.details'));
+          d.setAttribute('aria-label', tx('acct.orders.details_aria', { n: o.id }));
           d.addEventListener('click', function () { showOrder(o, d, false); });
           return ['#' + onr(o.id), date(o.created_at), DELIVERY[o.delivery_mode] || o.delivery_mode, eur(o.total_cents), ORDER_STATUS[o.status] || o.status, d];
         })));
@@ -641,8 +642,8 @@
         var stati = Object.keys(ORDER_STATUS).map(function (k) { return [k, ORDER_STATUS[k]]; });
         var ordersTbl = table('Bestellungen', ['Nr.', 'Datum', 'Kunde', 'Lieferart', 'Summe', 'Details', 'Status', 'Aktion'], r.data.map(function (o) {
           var st = select('Status der Bestellung ' + o.id, stati, o.status);
-          var d = btn('Details');
-          d.setAttribute('aria-label', 'Details zu Bestellung ' + o.id + ' anzeigen');
+          var d = btn(tx('acct.col.details'));
+          d.setAttribute('aria-label', tx('acct.orders.details_aria', { n: o.id }));
           d.addEventListener('click', function () { showOrder(o, d, true, wmap[o.id], adminOrders); });
           var b = btn('Speichern');
           b.addEventListener('click', function () {
@@ -770,7 +771,7 @@
       if (!v) { return; }
       var u = upBy[v];
       if (u) { preview.src = storageUrl(u.path_small || u.path); preview.alt = u.alt; }
-      else { preview.src = 'assets/img/' + v + '-s.webp?v=2'; preview.alt = 'Vorschau: ' + v; }
+      else { preview.src = (document.body.dataset.root || '') + 'assets/img/' + v + '-s.webp?v=2'; preview.alt = 'Vorschau: ' + v; }
     }
     f.img.input.addEventListener('change', showPreview);
     var title = h('span', { id: 'pf-title', text: 'Neues Produkt' });

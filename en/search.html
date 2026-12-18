@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search | Alma Ibérica</title>
+  <meta name="description" content="Search results at Alma Ibérica – can't find it? We'll check whether it's possible.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://sukedesign.github.io/alma-iberica-shop/en/search.html">
+  <link rel="alternate" hreflang="de-DE" href="https://sukedesign.github.io/alma-iberica-shop/search.html">
+  <link rel="alternate" hreflang="x-default" href="https://sukedesign.github.io/alma-iberica-shop/search.html">
+  <meta name="author" content="Alma Ibérica">
+  <!-- Content-Security-Policy: erlaubt nur eigene Dateien, Bootstrap (selbst gehostet) und die Datenbank (Supabase).
+       Ändert sich die Supabase-URL, hier connect-src UND ../assets/js/supabase-config.js anpassen. -->
+  <!-- Referrer-Policy: keine Herkunftsangabe an andere Seiten (Supabase, externe Links) -->
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://ufpfhyhezxyyobyabunx.supabase.co; media-src 'self'; connect-src 'self' https://ufpfhyhezxyyobyabunx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#7F1D23">
+  <!-- GEO / Local SEO: Standort Essen (Werte aus build.py → BRAND) -->
+  <meta name="geo.region" content="DE-NW">
+  <meta name="geo.placename" content="Essen">
+  <meta name="geo.position" content="51.4556;7.0116">
+  <meta name="ICBM" content="51.4556, 7.0116">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Alma Ibérica">
+  <meta property="og:title" content="Search | Alma Ibérica">
+  <meta property="og:description" content="Search results at Alma Ibérica – can't find it? We'll check whether it's possible.">
+  <meta property="og:url" content="https://sukedesign.github.io/alma-iberica-shop/en/search.html">
+  <meta property="og:image" content="https://sukedesign.github.io/alma-iberica-shop/assets/img/hero.webp">
+  <meta property="og:image:alt" content="Alma Ibérica – Iberian delicacies, wine and bacalhau from Essen">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Search | Alma Ibérica">
+  <meta name="twitter:description" content="Search results at Alma Ibérica – can't find it? We'll check whether it's possible.">
+  <meta name="twitter:image" content="https://sukedesign.github.io/alma-iberica-shop/assets/img/hero.webp">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <!-- Bootstrap 5.3.3 und Bootstrap Icons 1.11.3: selbst gehostet (MIT-Lizenz, Lizenzdateien liegen daneben),
+       damit kein Besucher-Request an einen Drittanbieter geht (DSGVO, Webbkoll). Dateien sind unverändert
+       (SRI-Prüfsummen der CDN-Fassung wurden beim Herunterladen verglichen). Update: neue Version laden und ersetzen. -->
+  <link rel="stylesheet" href="../assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="preload" href="../assets/vendor/bootstrap-icons/fonts/bootstrap-icons-subset.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/dist/alma.min.css">
+  
+  <script type="application/ld+json" id="ld-org">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sukedesign.github.io/alma-iberica-shop/#organization", "name": "Alma Ibérica", "alternateName": "Alma Ibérica Online Shop", "url": "https://sukedesign.github.io/alma-iberica-shop", "logo": "https://sukedesign.github.io/alma-iberica-shop/assets/img/favicon.svg", "slogan": "Die Seele der Iberischen Halbinsel – authentisch, hochwertig, mit Liebe ausgewählt.", "email": "info@alma-iberica.shop", "telephone": "+491234567890", "address": {"@type": "PostalAddress", "streetAddress": "Loremipsumstr. 422", "postalCode": "45128", "addressLocality": "Essen", "addressRegion": "Nordrhein-Westfalen", "addressCountry": "DE"}, "contactPoint": [{"@type": "ContactPoint", "contactType": "customer service", "telephone": "+491234567890", "email": "info@alma-iberica.shop", "areaServed": "DE", "availableLanguage": ["de"]}]}, {"@type": ["Store", "LocalBusiness"], "@id": "https://sukedesign.github.io/alma-iberica-shop/#store", "name": "Alma Ibérica", "description": "Online-Shop und Abholstation für portugiesische und spanische Feinkost, Wein, Bacalhau und Olivenöl in Essen.", "url": "https://sukedesign.github.io/alma-iberica-shop", "image": "https://sukedesign.github.io/alma-iberica-shop/assets/img/hero.webp", "logo": "https://sukedesign.github.io/alma-iberica-shop/assets/img/favicon.svg", "telephone": "+491234567890", "email": "info@alma-iberica.shop", "address": {"@type": "PostalAddress", "streetAddress": "Loremipsumstr. 422", "postalCode": "45128", "addressLocality": "Essen", "addressRegion": "Nordrhein-Westfalen", "addressCountry": "DE"}, "geo": {"@type": "GeoCoordinates", "latitude": "51.4556", "longitude": "7.0116"}, "hasMap": "https://www.google.com/maps/search/?api=1&query=Loremipsumstr.+422,+45128+Essen", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "10:00", "closes": "18:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "10:00", "closes": "14:00"}], "priceRange": "€€", "currenciesAccepted": "EUR", "paymentAccepted": "Kreditkarte, Google Pay, PayPal", "areaServed": [{"@type": "Country", "name": "Deutschland"}, {"@type": "City", "name": "Essen"}], "knowsAbout": ["Portugiesische Feinkost", "Spanische Feinkost", "Bacalhau", "Olivenöl", "Portwein", "Rioja", "Jamón Ibérico"], "parentOrganization": {"@id": "https://sukedesign.github.io/alma-iberica-shop/#organization"}}, {"@type": "WebSite", "@id": "https://sukedesign.github.io/alma-iberica-shop/#website", "url": "https://sukedesign.github.io/alma-iberica-shop", "name": "Alma Ibérica Online Shop", "inLanguage": "en-GB", "publisher": {"@id": "https://sukedesign.github.io/alma-iberica-shop/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://sukedesign.github.io/alma-iberica-shop/search.html?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script>
+  
+</head>
+<body class="" data-page="search" data-root="../" data-lang="en" data-free-ship="69" data-ship-cost="5.90" data-cool-cost="4.90" data-letter-cost="1.95">
+<!-- KONFIG: Öffnungszeiten, Adresse und Telefon kommen aus build.py (BRAND) -->
+<div class="topbar">
+  <div class="container d-flex flex-nowrap flex-md-wrap justify-content-between align-items-start align-items-md-center gap-2 py-2">
+    <span class="topbar-info d-flex flex-wrap gap-3">
+      <span><i class="bi bi-clock" aria-hidden="true"></i> Mon–Fri 10 am–6 pm, Sat 10 am–2 pm</span>
+      <span><i class="bi bi-geo-alt" aria-hidden="true"></i> Loremipsumstr. 422, 45128 Essen</span>
+    </span>
+    <span class="topbar-actions d-flex align-items-right gap-3">
+      <a class="topbar-phone" href="tel:+491234567890" aria-label="Call: 0123 4567890"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span class="topbar-phone-text">0123 4567890</span></a>
+      <div class="lang-switch" role="group" aria-label="Choose language">
+        <a class="lang-btn" href="../pt/search.html" lang="pt" hreflang="pt-PT" data-lang="pt" aria-label="Português"><img src="../assets/img/flags/pt.svg" width="20" height="14" alt=""><span class="lang-code">PT</span></a>
+        <a class="lang-btn" href="search.html" lang="en" hreflang="en-GB" data-lang="en" aria-current="true" aria-label="English"><img src="../assets/img/flags/en.svg" width="20" height="14" alt=""><span class="lang-code">EN</span></a>
+        <a class="lang-btn" href="../es/search.html" lang="es" hreflang="es-ES" data-lang="es" aria-label="Español"><img src="../assets/img/flags/es.svg" width="20" height="14" alt=""><span class="lang-code">ES</span></a>
+        <a class="lang-btn" href="../search.html" lang="de" hreflang="de-DE" data-lang="de" aria-label="Deutsch"><img src="../assets/img/flags/de.svg" width="20" height="14" alt=""><span class="lang-code">DE</span></a>
+      </div>
+    </span>
+  </div>
+</div>
+<header class="site-header" id="site-header">
+  <div class="container">
+    <div class="header-row d-flex align-items-center gap-2 gap-md-3 py-2">
+      <button class="hdr-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#navOffcanvas" aria-controls="navOffcanvas" aria-label="Open menu"><i class="bi bi-list" aria-hidden="true"></i></button>
+      <a class="logo" href="index.html" aria-label="Alma Ibérica – Home page">
+        <svg viewBox="0 0 40 40" role="img" aria-label="Alma Ibérica tile symbol"><rect width="40" height="40" rx="8" fill="#7F1D23"/><path d="M20 5 35 20 20 35 5 20z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5EB1BF"/></svg>
+        <span>Alma Ibérica<small>Online Shop</small></span>
+      </a>
+      <form class="search-form flex-grow-1 d-none d-md-block mx-lg-4" role="search" action="search.html" data-search>
+        <label for="q-desktop" class="visually-hidden">Search products</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="q-desktop" class="form-control" type="search" name="q" placeholder="Pastéis de nata, rissóis, bacalhau …" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-desktop" aria-autocomplete="list">
+        <div class="suggest" id="suggest-desktop" role="listbox" aria-label="Search suggestions" hidden></div>
+      </form>
+      <div class="ms-auto d-flex align-items-center">
+        <a class="hdr-btn" href="account.html" aria-label="My account" data-account-link><i class="bi bi-person" aria-hidden="true"></i></a>
+        <a class="hdr-btn d-none d-sm-inline-flex" href="account.html#wishlist" aria-label="My favourites" data-wish-link><i class="bi bi-heart" aria-hidden="true"></i><span class="cart-count" data-wish-badge hidden>0</span></a>
+        <button class="hdr-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-controls="cartOffcanvas" aria-label="Open cart" data-cart-btn><i class="bi bi-bag" aria-hidden="true"></i><span class="cart-count" data-cart-badge>0</span></button>
+      </div>
+    </div>
+    <form class="search-form d-md-none pb-2" role="search" action="search.html" data-search>
+      <label for="q-mobile" class="visually-hidden">Search products</label>
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input id="q-mobile" class="form-control" type="search" name="q" placeholder="Search products …" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-mobile" aria-autocomplete="list">
+      <div class="suggest" id="suggest-mobile" role="listbox" aria-label="Search suggestions" hidden></div>
+    </form>
+  </div>
+  <nav class="main-nav d-none d-lg-block" aria-label="Main navigation">
+    <div class="container mega-wrap">
+      <ul>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-wine" aria-expanded="false" aria-controls="mega-wine">Wine &amp; spirits <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-fish" aria-expanded="false" aria-controls="mega-fish">Fish &amp; seafood<i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-delicacies" aria-expanded="false" aria-controls="mega-delicacies">Delicatessen &amp; oil <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><a class="nav-link-ai" href="shop.html?kat=suess">Sweets &amp; pastries</a></li>
+        <li><a class="nav-link-ai" href="gifts.html">Gift baskets &amp; vouchers</a></li>
+      </ul>
+      <div class="mega-panel" id="mega-wine" hidden>
+        <div class="row g-4">
+          <div class="col-4"><h3>Portugal</h3><ul><li><a href="shop.html?region=douro">Douro</a></li><li><a href="shop.html?region=alentejo">Alentejo</a></li><li><a href="shop.html?region=minho">Vinho Verde (Minho)</a></li><li><a href="search.html?q=Portwein">Port wine</a></li></ul></div>
+          <div class="col-4"><h3>Spain</h3><ul><li><a href="shop.html?region=rioja">Rioja</a></li><li><a href="shop.html?region=andalusien">Andalusia</a></li><li><a href="shop.html?region=kastilien">Castilla-La Mancha</a></li></ul></div>
+          <div class="col-4"><h3>Discover</h3><ul><li><a href="shop.html?kat=wein">All wines</a></li><li><a href="shop.html?kat=spirituosen">Spirits &amp; liqueurs</a></li><li><a href="gifts.html">Wine gifts</a></li></ul></div>
+        </div>
+      </div>
+      <div class="mega-panel" id="mega-fish" hidden>
+        <div class="row g-4">
+          <div class="col-4"><h3>Fish</h3><ul><li><a href="shop.html?kat=bacalhau">Dried stockfish</a></li><li><a href="shop.html?kat=bacalhau&amp;kuehl=1">Fresh &amp; frozen</a></li></ul></div>
+          <div class="col-4"><h3>Tinned goods</h3><ul><li><a href="shop.html?kat=konserven">Sardines &amp; tinned fish</a></li></ul></div>
+          <div class="col-4"><h3>Tip</h3><p class="mb-0">Products that need cooling travel by chilled shipping – <a href="shipping.html">learn more</a>.</p></div>
+        </div>
+      </div>
+      <div class="mega-panel" id="mega-delicacies" hidden>
+        <div class="row g-4">
+          <div class="col-4"><h3>Meat &amp; sausages</h3><ul><li><a href="shop.html?kat=schinken">Ham &amp; sausages</a></li></ul></div>
+          <div class="col-4"><h3>Cheese</h3><ul><li><a href="shop.html?kat=kaese">All cheeses</a></li><li><a href="search.html?q=Manchego">Manchego cheese</a></li><li><a href="search.html?q=Queijo%20de%20Cabra">Goat's cheese</a></li></ul></div>
+          <div class="col-4"><h3>Oil &amp; pantry</h3><ul><li><a href="shop.html?kat=oel">Olive oil</a></li><li><a href="shop.html?kat=kaffee">Coffee</a></li><li><a href="shop.html?kat=brot">Bread &amp; pastries</a></li></ul></div>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="offcanvas offcanvas-start" tabindex="-1" id="navOffcanvas" aria-labelledby="navOffcanvasLabel">
+  <div class="offcanvas-header"><h2 class="offcanvas-title h5" id="navOffcanvasLabel">Menu</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close menu"></button></div>
+  <div class="offcanvas-body">
+    <nav aria-label="Mobile navigation">
+      <ul class="list-unstyled">
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=wein">Wine &amp; spirits</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=bacalhau">Fish &amp; seafood</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=schinken">Delicatessen &amp; oil</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=suess">Sweets &amp; pastries</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="gifts.html">Gift baskets &amp; vouchers</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="account.html#wishlist">My favourites</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="account.html">My account</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+<main id="main">
+  <div class="container page-top pb-5">
+    <h1 class="mb-2">Search results <span class="h4 text-body" data-search-term></span></h1>
+    <p role="status" aria-live="polite" data-search-status></p>
+    <p data-didyoumean hidden>Did you mean <a href="#" data-didyoumean-link></a>?</p>
+    <div class="row cols-1-narrow row-cols-2 row-cols-md-3 row-cols-xl-4 g-3" data-search-results></div>
+    <section class="ai-section" data-noresult hidden aria-labelledby="nr-title">
+      <div class="p-4 p-md-5 rounded-4 ai-tint text-center"><i class="bi bi-headset fs-1 text-danger" aria-hidden="true"></i>
+        <h2 id="nr-title" class="h3">Can't find it? We'll check whether it's possible.</h2>
+        <p class="mx-auto">Tell us what you are looking for. Our team checks availability with suppliers in Portugal and Spain and will get back to you personally.</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <a class="btn btn-primary btn-lg" href="https://wa.me/491234567890" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i> Ask via WhatsApp</a>
+          <a class="btn btn-outline-primary btn-lg" href="contact.html#kontaktformular"><i class="bi bi-envelope" aria-hidden="true"></i> Go to the contact form</a>
+        </div>
+      </div>
+    </section>
+  </div>
+  <template id="card-tpl"><article class="p-card" data-id="bacalhau-graudo" data-cat="bacalhau" data-region="douro" data-price="24.9" data-stock="14" data-cool="0" data-bio="0" data-trad="1" data-allergens="fisch (dorsch)" data-rating="4.8" data-name="Bacalhau Graúdo, dried stockfish" data-brand="Casa do Mar">
+  <div class="p-media"><a class="p-media-link" href="produkt-bacalhau-graudo.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/bacalhau.webp?v=2" alt="Bacalhau Graúdo, dried stockfish" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-import">Imported</span></div>
+    <button type="button" class="p-wish" data-wish="bacalhau-graudo" aria-pressed="false" aria-label="Add Bacalhau Graúdo, dried stockfish to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="bacalhau-graudo" aria-label="Add to cart: Bacalhau Graúdo, dried stockfish" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Casa do Mar</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-bacalhau-graudo.html">Bacalhau Graúdo, dried stockfish</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">24,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">24,90 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="azeite-alentejo" data-cat="oel" data-region="alentejo" data-price="11.9" data-stock="40" data-cool="0" data-bio="1" data-trad="1" data-allergens="keine" data-rating="4.9" data-name="Extra Virgin Olive Oil, Alentejo 0.5 l" data-brand="Herdade Aurora">
+  <div class="p-media"><a class="p-media-link" href="produkt-azeite-alentejo.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/olivenoel.webp?v=2" alt="Extra Virgin Olive Oil, Alentejo 0.5 l" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-bestseller">Bestseller</span></div>
+    <button type="button" class="p-wish" data-wish="azeite-alentejo" aria-pressed="false" aria-label="Add Extra Virgin Olive Oil, Alentejo 0.5 l to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="azeite-alentejo" aria-label="Add to cart: Extra Virgin Olive Oil, Alentejo 0.5 l" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Herdade Aurora</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-azeite-alentejo.html">Extra Virgin Olive Oil, Alentejo 0.5 l</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">11,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">23,80 € / l · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="pasteis-de-nata" data-cat="brot" data-region="minho" data-price="6.9" data-stock="3" data-cool="1" data-bio="0" data-trad="1" data-allergens="weizen, milch, eier, gluten" data-rating="4.9" data-name="Pastéis de Nata, frozen, 6 pieces" data-brand="Doçaria Lusa">
+  <div class="p-media"><a class="p-media-link" href="produkt-pasteis-de-nata.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/pasteis.webp?v=2" alt="Pastéis de Nata, frozen, 6 pieces" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-bestseller">Bestseller</span><span class="badge badge-cool">Keep chilled</span></div>
+    <button type="button" class="p-wish" data-wish="pasteis-de-nata" aria-pressed="false" aria-label="Add Pastéis de Nata, frozen, 6 pieces to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="pasteis-de-nata" aria-label="Add to cart: Pastéis de Nata, frozen, 6 pieces" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Doçaria Lusa</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-pasteis-de-nata.html">Pastéis de Nata, frozen, 6 pieces</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">6,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">19,17 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-low"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Only 3× left</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="alentejo-tinto" data-cat="wein" data-region="alentejo" data-price="12.9" data-stock="26" data-cool="0" data-bio="0" data-trad="0" data-allergens="sulfite" data-rating="4.7" data-name="Alentejo DOC Red 2021, 0.75 l" data-brand="Herdade Aurora">
+  <div class="p-media"><a class="p-media-link" href="produkt-alentejo-tinto.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/wein-alentejo.webp?v=2" alt="Alentejo DOC Red 2021, 0.75 l" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-new">New</span></div>
+    <button type="button" class="p-wish" data-wish="alentejo-tinto" aria-pressed="false" aria-label="Add Alentejo DOC Red 2021, 0.75 l to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="alentejo-tinto" aria-label="Add to cart: Alentejo DOC Red 2021, 0.75 l" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Herdade Aurora</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-alentejo-tinto.html">Alentejo DOC Red 2021, 0.75 l</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">12,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">17,20 € / l · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="rioja-reserva" data-cat="wein" data-region="rioja" data-price="16.5" data-stock="18" data-cool="0" data-bio="0" data-trad="0" data-allergens="sulfite" data-rating="4.6" data-name="Rioja Reserva 2018, 0.75 l" data-brand="Bodega Vega Alta">
+  <div class="p-media"><a class="p-media-link" href="produkt-rioja-reserva.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/wein-rioja.webp?v=2" alt="Rioja Reserva 2018, 0.75 l" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"></div>
+    <button type="button" class="p-wish" data-wish="rioja-reserva" aria-pressed="false" aria-label="Add Rioja Reserva 2018, 0.75 l to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="rioja-reserva" aria-label="Add to cart: Rioja Reserva 2018, 0.75 l" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Bodega Vega Alta</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-rioja-reserva.html">Rioja Reserva 2018, 0.75 l</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">16,50 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">22,00 € / l · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="porto-tawny-10" data-cat="wein" data-region="douro" data-price="21.9" data-stock="9" data-cool="0" data-bio="0" data-trad="1" data-allergens="sulfite" data-rating="4.8" data-name="Port Wine Tawny 10 Years, 0.75 l" data-brand="Quinta da Serra">
+  <div class="p-media"><a class="p-media-link" href="produkt-porto-tawny-10.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/portwein.webp?v=2" alt="Port Wine Tawny 10 Years, 0.75 l" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-import">Imported</span></div>
+    <button type="button" class="p-wish" data-wish="porto-tawny-10" aria-pressed="false" aria-label="Add Port Wine Tawny 10 Years, 0.75 l to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="porto-tawny-10" aria-label="Add to cart: Port Wine Tawny 10 Years, 0.75 l" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Quinta da Serra</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-porto-tawny-10.html">Port Wine Tawny 10 Years, 0.75 l</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">21,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">29,20 € / l · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="jamon-iberico-bellota" data-cat="schinken" data-region="andalusien" data-price="12.9" data-stock="22" data-cool="1" data-bio="0" data-trad="1" data-allergens="keine" data-rating="4.9" data-name="Jamón Ibérico de Bellota, hand-carved, 100 g" data-brand="Dehesa Real">
+  <div class="p-media"><a class="p-media-link" href="produkt-jamon-iberico-bellota.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/jamon.webp?v=2" alt="Jamón Ibérico de Bellota, hand-carved, 100 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-cool">Keep chilled</span></div>
+    <button type="button" class="p-wish" data-wish="jamon-iberico-bellota" aria-pressed="false" aria-label="Add Jamón Ibérico de Bellota, hand-carved, 100 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="jamon-iberico-bellota" aria-label="Add to cart: Jamón Ibérico de Bellota, hand-carved, 100 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Dehesa Real</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-jamon-iberico-bellota.html">Jamón Ibérico de Bellota, hand-carved, 100 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">12,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">129,00 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="manchego-curado" data-cat="kaese" data-region="kastilien" data-price="8.9" data-stock="31" data-cool="1" data-bio="0" data-trad="1" data-allergens="milch" data-rating="4.7" data-name="Manchego Curado D.O.P. cheese, 250 g" data-brand="Finca Llanura">
+  <div class="p-media"><a class="p-media-link" href="produkt-manchego-curado.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/manchego.webp?v=2" alt="Manchego Curado D.O.P. cheese, 250 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-cool">Keep chilled</span></div>
+    <button type="button" class="p-wish" data-wish="manchego-curado" aria-pressed="false" aria-label="Add Manchego Curado D.O.P. cheese, 250 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="manchego-curado" aria-label="Add to cart: Manchego Curado D.O.P. cheese, 250 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Finca Llanura</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-manchego-curado.html">Manchego Curado D.O.P. cheese, 250 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">8,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">35,60 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="chourico-carne" data-cat="schinken" data-region="alentejo" data-price="5.9" data-stock="45" data-cool="0" data-bio="0" data-trad="1" data-allergens="keine" data-rating="4.6" data-name="Chouriço de Carne, smoked, 250 g" data-brand="Casa do Monte">
+  <div class="p-media"><a class="p-media-link" href="produkt-chourico-carne.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/chourico.webp?v=2" alt="Chouriço de Carne, smoked, 250 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"></div>
+    <button type="button" class="p-wish" data-wish="chourico-carne" aria-pressed="false" aria-label="Add Chouriço de Carne, smoked, 250 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="chourico-carne" aria-label="Add to cart: Chouriço de Carne, smoked, 250 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Casa do Monte</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-chourico-carne.html">Chouriço de Carne, smoked, 250 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">5,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">23,60 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="sardinhas-azeite" data-cat="konserven" data-region="minho" data-price="3.9" data-stock="120" data-cool="0" data-bio="0" data-trad="1" data-allergens="fisch" data-rating="4.8" data-name="Sardinhas em Azeite, 120 g" data-brand="Conservas Atlântico">
+  <div class="p-media"><a class="p-media-link" href="produkt-sardinhas-azeite.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/sardinhas.webp?v=2" alt="Sardinhas em Azeite, 120 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-import">Imported</span></div>
+    <button type="button" class="p-wish" data-wish="sardinhas-azeite" aria-pressed="false" aria-label="Add Sardinhas em Azeite, 120 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="sardinhas-azeite" aria-label="Add to cart: Sardinhas em Azeite, 120 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Conservas Atlântico</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-sardinhas-azeite.html">Sardinhas em Azeite, 120 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">3,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">32,50 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="cafe-torrado" data-cat="kaffee" data-region="alentejo" data-price="9.9" data-stock="0" data-cool="0" data-bio="0" data-trad="1" data-allergens="keine" data-rating="4.5" data-name="Café Torrado em Grão, 500 g" data-brand="Torra Lusa">
+  <div class="p-media"><a class="p-media-link" href="produkt-cafe-torrado.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/delta-cafe.webp?v=2" alt="Café Torrado em Grão, 500 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"></div>
+    <button type="button" class="p-wish" data-wish="cafe-torrado" aria-pressed="false" aria-label="Add Café Torrado em Grão, 500 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" disabled aria-label="Not available" title="Not available"><i class="bi bi-cart-x-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Torra Lusa</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-cafe-torrado.html">Café Torrado em Grão, 500 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">9,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">19,80 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-out"><i class="bi bi-x-circle" aria-hidden="true"></i> Currently unavailable</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="ginja-licor" data-cat="spirituosen" data-region="alentejo" data-price="13.9" data-stock="16" data-cool="0" data-bio="0" data-trad="1" data-allergens="keine" data-rating="4.7" data-name="Ginja liqueur with sour cherries, 0.7 l" data-brand="Casa Óbidos">
+  <div class="p-media"><a class="p-media-link" href="produkt-ginja-licor.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/ginja.webp?v=2" alt="Ginja liqueur with sour cherries, 0.7 l" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"></div>
+    <button type="button" class="p-wish" data-wish="ginja-licor" aria-pressed="false" aria-label="Add Ginja liqueur with sour cherries, 0.7 l to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="ginja-licor" aria-label="Add to cart: Ginja liqueur with sour cherries, 0.7 l" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Casa Óbidos</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-ginja-licor.html">Ginja liqueur with sour cherries, 0.7 l</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">13,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">19,86 € / l · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="moscatel-setubal" data-cat="wein" data-region="setubal" data-price="14.9" data-stock="21" data-cool="0" data-bio="0" data-trad="1" data-allergens="sulfite" data-rating="4.7" data-name="Moscatel de Setúbal, sweet wine, 0.75 l" data-brand="Adega da Arrábida">
+  <div class="p-media"><a class="p-media-link" href="produkt-moscatel-setubal.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/moscatel.webp?v=2" alt="Moscatel de Setúbal, sweet wine, 0.75 l" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-import">Imported</span></div>
+    <button type="button" class="p-wish" data-wish="moscatel-setubal" aria-pressed="false" aria-label="Add Moscatel de Setúbal, sweet wine, 0.75 l to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="moscatel-setubal" aria-label="Add to cart: Moscatel de Setúbal, sweet wine, 0.75 l" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Adega da Arrábida</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-moscatel-setubal.html">Moscatel de Setúbal, sweet wine, 0.75 l</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">14,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">19,87 € / l · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="vinho-verde-doc" data-cat="wein" data-region="minho" data-price="8.9" data-stock="38" data-cool="0" data-bio="0" data-trad="0" data-allergens="sulfite" data-rating="4.6" data-name="Vinho Verde DOC White, 0.75 l" data-brand="Quinta do Lima">
+  <div class="p-media"><a class="p-media-link" href="produkt-vinho-verde-doc.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/vinho-verde.webp?v=2" alt="Vinho Verde DOC White, 0.75 l" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"></div>
+    <button type="button" class="p-wish" data-wish="vinho-verde-doc" aria-pressed="false" aria-label="Add Vinho Verde DOC White, 0.75 l to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="vinho-verde-doc" aria-label="Add to cart: Vinho Verde DOC White, 0.75 l" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Quinta do Lima</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-vinho-verde-doc.html">Vinho Verde DOC White, 0.75 l</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">8,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">11,87 € / l · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="queijo-de-cabra" data-cat="kaese" data-region="alentejo" data-price="7.5" data-stock="12" data-cool="1" data-bio="0" data-trad="1" data-allergens="milch" data-rating="4.7" data-name="Queijo de Cabra, goat's cheese, 250 g" data-brand="Serra Verde">
+  <div class="p-media"><a class="p-media-link" href="produkt-queijo-de-cabra.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/queijo-cabra.webp?v=2" alt="Queijo de Cabra, goat's cheese, 250 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-cool">Keep chilled</span></div>
+    <button type="button" class="p-wish" data-wish="queijo-de-cabra" aria-pressed="false" aria-label="Add Queijo de Cabra, goat's cheese, 250 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="queijo-de-cabra" aria-label="Add to cart: Queijo de Cabra, goat's cheese, 250 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Serra Verde</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-queijo-de-cabra.html">Queijo de Cabra, goat's cheese, 250 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">7,50 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">30,00 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="queijo-da-ilha" data-cat="kaese" data-region="azoren" data-price="9.9" data-stock="15" data-cool="1" data-bio="0" data-trad="1" data-allergens="milch" data-rating="4.8" data-name="Queijo da Ilha, semi-hard cheese, 300 g" data-brand="Ilha Azul">
+  <div class="p-media"><a class="p-media-link" href="produkt-queijo-da-ilha.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/queijo-ilha.webp?v=2" alt="Queijo da Ilha, semi-hard cheese, 300 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"><span class="badge badge-import">Imported</span><span class="badge badge-cool">Keep chilled</span></div>
+    <button type="button" class="p-wish" data-wish="queijo-da-ilha" aria-pressed="false" aria-label="Add Queijo da Ilha, semi-hard cheese, 300 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="queijo-da-ilha" aria-label="Add to cart: Queijo da Ilha, semi-hard cheese, 300 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Ilha Azul</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-queijo-da-ilha.html">Queijo da Ilha, semi-hard cheese, 300 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">9,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">33,00 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="farinheira" data-cat="schinken" data-region="alentejo" data-price="4.9" data-stock="33" data-cool="0" data-bio="0" data-trad="1" data-allergens="weizen, gluten" data-rating="4.5" data-name="Farinheira, Portuguese flour sausage, 200 g" data-brand="Casa do Monte">
+  <div class="p-media"><a class="p-media-link" href="produkt-farinheira.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/farinheira.webp?v=2" alt="Farinheira, Portuguese flour sausage, 200 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"></div>
+    <button type="button" class="p-wish" data-wish="farinheira" aria-pressed="false" aria-label="Add Farinheira, Portuguese flour sausage, 200 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="farinheira" aria-label="Add to cart: Farinheira, Portuguese flour sausage, 200 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Casa do Monte</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-farinheira.html">Farinheira, Portuguese flour sausage, 200 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">4,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">24,50 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article>
+<article class="p-card" data-id="mel-de-portugal" data-cat="suess" data-region="alentejo" data-price="8.9" data-stock="52" data-cool="0" data-bio="0" data-trad="1" data-allergens="keine" data-rating="4.9" data-name="Mel de Portugal, blossom honey, 500 g" data-brand="Apiário Serra">
+  <div class="p-media"><a class="p-media-link" href="produkt-mel-de-portugal.html" tabindex="-1" aria-hidden="true"><img src="../assets/img/mel.webp?v=2" alt="Mel de Portugal, blossom honey, 500 g" width="307" height="409" loading="lazy" decoding="async"></a><span class="ai-badge">AI-generated</span><div class="p-badges"></div>
+    <button type="button" class="p-wish" data-wish="mel-de-portugal" aria-pressed="false" aria-label="Add Mel de Portugal, blossom honey, 500 g to My favourites"><i class="bi bi-heart" aria-hidden="true"></i></button>
+    <div class="p-add-wrap"><button type="button" class="btn p-add" data-add="mel-de-portugal" aria-label="Add to cart: Mel de Portugal, blossom honey, 500 g" title="Add to cart"><i class="bi bi-cart-fill" aria-hidden="true"></i></button></div></div>
+  <div class="p-body">
+    <span class="p-brand">Apiário Serra</span>
+    <h3 class="p-title ai-clamp-2"><a href="produkt-mel-de-portugal.html">Mel de Portugal, blossom honey, 500 g</a></h3>
+    <div class="p-priceline"><div class="p-price ai-price">8,90 €</div><span class="p-ship ab-b-only"><i class="bi bi-truck" aria-hidden="true"></i> <span class="visually-hidden">Standard shipping </span>free from €69</span></div>
+    <div class="p-base">17,80 € / kg · incl. VAT, plus shipping</div>
+    <div><span class="stock stock-ok"><i class="bi bi-check-circle" aria-hidden="true"></i> In stock</span></div>
+  </div>
+</article></template>
+</main>
+<footer class="footer-ai on-dark pt-5 pb-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-12 col-lg-4">
+        <p class="h4 text-white mb-2" lang="pt">Alma Ibérica</p>
+        <p>The soul of the Iberian Peninsula – authentic, high quality, chosen with love.</p>
+        <!-- Local SEO: sichtbare NAP-Daten (Name, Adresse, Telefon) auf jeder Seite; müssen mit JSON-LD (build.py, BRAND) übereinstimmen -->
+        <address class="mb-0">
+          <p class="mb-1"><i class="bi bi-geo-alt" aria-hidden="true"></i> Loremipsumstr. 422, 45128 Essen (Click &amp; Collect)</p>
+          <p class="mb-1"><i class="bi bi-clock" aria-hidden="true"></i> Mon–Fri 10 am–6 pm, Sat 10 am–2 pm</p>
+          <p class="mb-1"><i class="bi bi-telephone" aria-hidden="true"></i> <a href="tel:+491234567890">0123 4567890</a></p>
+          <p><i class="bi bi-envelope" aria-hidden="true"></i> <a href="mailto:info@alma-iberica.shop">info@alma-iberica.shop</a></p>
+        </address>
+      </div>
+      <div class="col-6 col-lg-2"><h2>Shop</h2><ul><li><a href="shop.html">All products</a></li><li><a href="gifts.html">Gift baskets</a></li><li><a href="shipping.html">Shipping</a></li></ul></div>
+      <div class="col-6 col-lg-3"><h2>Service</h2><ul><li><a href="contact.html">Contact &amp; directions</a></li><li><a href="faq.html">FAQ</a></li><li><a href="withdrawal.html">Withdrawal &amp; returns</a></li></ul></div>
+      <div class="col-12 col-lg-3">
+        <h2>Secure payment</h2>
+        <ul class="pay-icons mb-3" aria-label="Accepted payment methods"><li><i class="bi bi-paypal" aria-hidden="true"></i><span class="visually-hidden">PayPal</span></li><li><i class="bi bi-credit-card-2-front" aria-hidden="true"></i><span class="visually-hidden">Credit card</span></li><li><i class="bi bi-google" aria-hidden="true"></i><span class="visually-hidden">Google Pay</span></li></ul>
+        <p class="small">All prices include statutory VAT, plus <a href="shipping.html">shipping costs</a>.</p>
+      </div>
+    </div>
+    <hr class="border-secondary my-4">
+    <nav aria-label="Legal information" class="d-flex flex-wrap gap-3 small align-items-center">
+      <a class="btn btn-outline-light" href="withdrawal.html#vertrag-widerrufen">Withdraw from contract</a>
+      <a href="imprint.html">Legal notice (Impressum)</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; conditions</a><a href="withdrawal.html">Right of withdrawal</a><a href="credits.html">Image credits</a><button type="button" class="footer-link-btn" data-cookie-settings>Privacy settings</button>
+    </nav>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+      <p class="small mb-0 footer-copy">© <span data-year>2026</span> sukedesign · Alma Ibérica Online Shop</p>
+      <button type="button" class="btn-to-top" data-to-top><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">Back to top</span></button>
+    </div>
+  </div>
+</footer>
+
+<!-- Warenkorb-Offcanvas (wird von alma.js befüllt) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel">
+  <div class="offcanvas-header"><h2 class="offcanvas-title h4" id="cartOffcanvasLabel">Cart</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close cart"></button></div>
+  <div class="offcanvas-body d-flex flex-column">
+    <div class="free-ship mb-3" data-free-ship-box>
+      <p class="mb-1 fw-semibold text-dark" data-free-ship-text aria-live="polite"></p>
+      <progress max="100" value="0" data-free-ship-bar aria-label="Progress towards free shipping"></progress>
+    </div>
+    <div data-cart-lines class="flex-grow-1"></div>
+    <div class="border-top pt-3" data-cart-footer>
+      <div class="d-flex justify-content-between fw-semibold text-dark fs-5"><span>Subtotal</span><span data-cart-subtotal>0,00 €</span></div>
+      <p class="small mb-3">Incl. VAT, plus shipping. Base prices per item.</p>
+      <a class="btn btn-primary w-100 mb-2" href="checkout.html"><i class="bi bi-lock" aria-hidden="true"></i> Checkout</a>
+      <a class="btn btn-outline-primary w-100" href="cart.html">View cart</a>
+    </div>
+  </div>
+</div>
+
+<!-- Quick-View-Modal -->
+<div class="modal fade" id="quickView" tabindex="-1" aria-labelledby="quickViewLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title h4" id="quickViewLabel" data-qv-title>Product</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body"><div class="row g-3">
+        <div class="col-md-6"><div class="qv-media"><img data-qv-img src="../assets/img/bacalhau.webp" alt="" width="308" height="410" class="w-100 rounded-3"><span class="ai-badge" data-qv-ai hidden>AI-generated</span></div></div>
+        <div class="col-md-6">
+          <p class="p-brand mb-1" data-qv-brand></p>
+          <p class="pdp-price price mb-0" data-qv-price></p>
+          <p class="small" data-qv-base></p>
+          <p data-qv-desc></p>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="qty"><button type="button" data-qty-minus aria-label="Decrease quantity"><i class="bi bi-dash" aria-hidden="true"></i></button><input type="text" inputmode="numeric" value="1" aria-label="Quantity" data-qty-input><button type="button" data-qty-plus aria-label="Increase quantity"><i class="bi bi-plus" aria-hidden="true"></i></button></div>
+            <button type="button" class="btn btn-primary" data-qv-add><i class="bi bi-bag-plus" aria-hidden="true"></i> Add to cart</button>
+          </div>
+          <p class="mt-3 mb-0"><a data-qv-link href="product.html">View all details</a></p>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Screenreader-Ansage: dauerhaft im DOM, unsichtbar; Text wird per JS gesetzt (alma.js: announce) -->
+<div class="visually-hidden" id="srAnnouncer" role="status" aria-live="polite" aria-atomic="true"></div>
+<!-- Sichtbare Toasts (bewusst ohne aria-live, sonst doppelte Ansage) -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastRegion"></div>
+
+<!-- Einwilligung zur Statistik (§ 25 TDDDG): „Ablehnen“ und „Annehmen“ gleichwertig (gleiche Klasse, gleiche Größe),
+     nichts vorausgewählt, kein Schließen-X. Bis zur Wahl wird nichts gesendet. Platz im CSS reserviert (fixed → kein CLS). -->
+<div class="cookie-bar" id="cookieBar" role="dialog" aria-modal="false" aria-labelledby="cookieTitle" aria-describedby="cookieText" tabindex="-1" hidden>
+  <div class="container">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-8">
+        <h2 class="h5 mb-1" id="cookieTitle">May Alma Ibérica count visits and save chat questions?</h2>
+        <p class="mb-1 small" id="cookieText">With your consent, we count which pages and products are viewed, what is added to the cart and whether an order is placed. We also store your questions to the chat (Galo) for 30 days as text, including spoken ones, never as a recording. No name, no address.</p>
+        <p class="mb-0 small">You can change your decision at any time at the bottom of every page under <a href="privacy.html#statistik">Privacy policy</a>.</p>
+        <p class="mb-0 small fw-semibold" id="cookieStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div class="col-lg-4 cookie-actions">
+        <button type="button" class="btn btn-primary" data-cookie="decline">Decline</button>
+        <button type="button" class="btn btn-primary" data-cookie="accept">Accept</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
+<script src="../assets/dist/i18n-en.min.js" defer></script>
+<script src="../assets/dist/products-en.min.js" defer></script>
+<script src="../assets/js/vendor/supabase.js" defer></script>
+<script src="../assets/dist/supabase-config.min.js" defer></script>
+<script src="../assets/dist/track.min.js" defer></script>
+<script src="../assets/dist/alma.min.js" defer></script>
+<script src="../assets/dist/db.min.js" defer></script>
+
+
+
+</body>
+</html>

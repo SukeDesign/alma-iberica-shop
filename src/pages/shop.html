@@ -1,98 +1,98 @@
 <main id="main">
   <div class="container page-top pb-5">
-    <h1 class="mb-3" data-shop-title>Iberische Spezialitäten</h1>
-    <p class="mb-5">Entdecken Sie portugiesische und spanische Feinkost, Weine und Bacalhau – sorgfältig kuratiert und mit Angabe von Herkunft, Allergenen und Grundpreis. Filtern Sie nach Region, Preis oder Verfügbarkeit.</p>
+    <h1 class="mb-3" data-shop-title>{{t:shop.title}}</h1>
+    <p class="mb-5">{{t:shop.intro}}</p>
 
     <!-- Toolbar: Filter ein-/ausblenden · Trefferanzahl · Sortierung -->
     <div class="shop-toolbar mb-4">
-      <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filterBar" aria-expanded="true" aria-controls="filterBar" data-filter-toggle><i class="bi bi-sliders" aria-hidden="true"></i> <span data-filter-toggle-label>Filter ausblenden</span></button>
-      <p class="mb-0" role="status" aria-live="polite"><strong data-result-count>17</strong> Produkte</p>
-      <div class="d-flex align-items-center gap-2"><label class="form-label mb-0" for="sort">Sortieren nach</label>
-        <select class="form-select w-auto" id="sort" data-sort><option value="rel">Empfohlen</option><option value="price-asc">Preis aufsteigend</option><option value="price-desc">Preis absteigend</option><option value="name">Name A–Z</option></select></div>
+      <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filterBar" aria-expanded="true" aria-controls="filterBar" data-filter-toggle><i class="bi bi-sliders" aria-hidden="true"></i> <span data-filter-toggle-label>{{t:js.filter.hide}}</span></button>
+      <p class="mb-0" role="status" aria-live="polite"><strong data-result-count>17</strong> {{t:shop.products}}</p>
+      <div class="d-flex align-items-center gap-2"><label class="form-label mb-0" for="sort">{{t:shop.sort_by}}</label>
+        <select class="form-select w-auto" id="sort" data-sort><option value="rel">{{t:shop.sort_rel}}</option><option value="price-asc">{{t:shop.sort_price_asc}}</option><option value="price-desc">{{t:shop.sort_price_desc}}</option><option value="name">{{t:shop.sort_name}}</option></select></div>
     </div>
 
     <!-- Horizontale Filterleiste (einklappbar). Jede Gruppe ist ein Dropdown; alle Checkboxen bleiben im selben Formular. -->
     <div class="collapse show" id="filterBar">
-      <form class="filter-bar mb-4" data-filter-form aria-label="Produktfilter">
-        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Kategorie<span class="filter-n" data-filter-n></span></button>
+      <form class="filter-bar mb-4" data-filter-form aria-label="{{ta:shop.filter_label}}">
+        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{t:shop.f_category}}<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu filter-menu--cols">
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-wine" name="kat" value="wein"><label for="cat-wine">Wein</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-bacalhau" name="kat" value="bacalhau"><label for="cat-bacalhau">Fisch</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-oil" name="kat" value="oel"><label for="cat-oil">Olivenöl</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-ham" name="kat" value="schinken"><label for="cat-ham">Schinken &amp; Wurst</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-cheese" name="kat" value="kaese"><label for="cat-cheese">Käse</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-canned" name="kat" value="konserven"><label for="cat-canned">Konserven</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-bread" name="kat" value="brot"><label for="cat-bread">Brot &amp; Gebäck</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-sweets" name="kat" value="suess"><label for="cat-sweets">Süßes &amp; Gebäck</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-coffee" name="kat" value="kaffee"><label for="cat-coffee">Kaffee</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-spirits" name="kat" value="spirituosen"><label for="cat-spirits">Spirituosen</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-wine" name="kat" value="wein"><label for="cat-wine">{{t:cat.wein}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-bacalhau" name="kat" value="bacalhau"><label for="cat-bacalhau">{{t:cat.bacalhau}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-oil" name="kat" value="oel"><label for="cat-oil">{{t:cat.oel}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-ham" name="kat" value="schinken"><label for="cat-ham">{{t:cat.schinken}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-cheese" name="kat" value="kaese"><label for="cat-cheese">{{t:cat.kaese}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-canned" name="kat" value="konserven"><label for="cat-canned">{{t:cat.konserven}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-bread" name="kat" value="brot"><label for="cat-bread">{{t:cat.brot}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-sweets" name="kat" value="suess"><label for="cat-sweets">{{t:cat.suess}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-coffee" name="kat" value="kaffee"><label for="cat-coffee">{{t:cat.kaffee}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="cat-spirits" name="kat" value="spirituosen"><label for="cat-spirits">{{t:cat.spirituosen}}</label></div>
           </div></div>
-        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Marke<span class="filter-n" data-filter-n></span></button>
+        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{t:shop.f_brand}}<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu">
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="m-1" name="marke" value="Quinta da Serra"><label for="m-1">Quinta da Serra</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="m-2" name="marke" value="Casa do Mar"><label for="m-2">Casa do Mar</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="m-3" name="marke" value="Herdade Aurora"><label for="m-3">Herdade Aurora</label></div>
             <div class="filter-option"><input class="form-check-input" type="checkbox" id="m-4" name="marke" value="Dehesa Real"><label for="m-4">Dehesa Real</label></div>
           </div></div>
-        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Region<span class="filter-n" data-filter-n></span></button>
+        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{t:shop.f_region}}<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu filter-menu--regions">
             <div class="filter-col">
-            <p class="filter-group">Portugal</p>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-alentejo" name="region" value="alentejo"><label for="r-alentejo">Alentejo</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-douro" name="region" value="douro"><label for="r-douro">Douro</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-minho" name="region" value="minho"><label for="r-minho">Minho</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-setubal" name="region" value="setubal"><label for="r-setubal">Setúbal</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-lisboa" name="region" value="lisboa"><label for="r-lisboa">Lisboa</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-porto" name="region" value="porto"><label for="r-porto">Porto</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-azores" name="region" value="azoren"><label for="r-azores">Azoren</label></div>
+            <p class="filter-group">{{t:nav.portugal}}</p>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-alentejo" name="region" value="alentejo"><label for="r-alentejo">{{t:region.alentejo}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-douro" name="region" value="douro"><label for="r-douro">{{t:region.douro}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-minho" name="region" value="minho"><label for="r-minho">{{t:region.minho}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-setubal" name="region" value="setubal"><label for="r-setubal">{{t:region.setubal}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-lisboa" name="region" value="lisboa"><label for="r-lisboa">{{t:region.lisboa}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-porto" name="region" value="porto"><label for="r-porto">{{t:region.porto}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-azores" name="region" value="azoren"><label for="r-azores">{{t:region.azoren}}</label></div>
             </div>
             <div class="filter-col">
-            <p class="filter-group">Spanien</p>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-rioja" name="region" value="rioja"><label for="r-rioja">Rioja</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-andalusia" name="region" value="andalusien"><label for="r-andalusia">Andalusien</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-catalonia" name="region" value="katalonien"><label for="r-catalonia">Katalonien</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-castile" name="region" value="kastilien"><label for="r-castile">Kastilien-La Mancha</label></div>
+            <p class="filter-group">{{t:nav.spain}}</p>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-rioja" name="region" value="rioja"><label for="r-rioja">{{t:region.rioja}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-andalusia" name="region" value="andalusien"><label for="r-andalusia">{{t:region.andalusien}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-catalonia" name="region" value="katalonien"><label for="r-catalonia">{{t:region.katalonien}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="r-castile" name="region" value="kastilien"><label for="r-castile">{{t:region.kastilien}}</label></div>
             </div>
           </div></div>
-        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Preis<span class="filter-n" data-filter-n></span></button>
+        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{t:shop.f_price}}<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu">
-            <label class="form-label" for="price-max">Höchstpreis: <output id="price-out" for="price-max">30 €</output></label>
+            <label class="form-label" for="price-max">{{t:shop.max_price}} <output id="price-out" for="price-max">30 €</output></label>
             <input class="form-range" type="range" id="price-max" name="preis" min="5" max="30" step="1" value="30">
           </div></div>
-        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Verfügbarkeit<span class="filter-n" data-filter-n></span></button>
+        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{t:shop.f_availability}}<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu">
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="v-in-stock" name="lager" value="1"><label for="v-in-stock">Nur lieferbare Artikel</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="v-cool" name="kuehl" value="1"><label for="v-cool">Kühlpflichtig</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="v-in-stock" name="lager" value="1"><label for="v-in-stock">{{t:shop.in_stock}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="v-cool" name="kuehl" value="1"><label for="v-cool">{{t:badge.cool}}</label></div>
           </div></div>
-        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Allergene<span class="filter-n" data-filter-n></span></button>
+        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{t:shop.f_allergens}}<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu">
-            <p class="small">Zeigt nur Produkte ohne den gewählten Stoff. Maßgeblich sind die Angaben auf der Produktseite.</p>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-fish" name="allergen" value="fisch"><label for="a-fish">ohne Fisch</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-milk" name="allergen" value="milch"><label for="a-milk">ohne Milch</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-gluten" name="allergen" value="gluten"><label for="a-gluten">ohne Gluten</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-sulfite" name="allergen" value="sulfit"><label for="a-sulfite">ohne Sulfite</label></div>
+            <p class="small">{{t:shop.allergen_note}}</p>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-fish" name="allergen" value="fisch"><label for="a-fish">{{t:shop.without_fish}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-milk" name="allergen" value="milch"><label for="a-milk">{{t:shop.without_milk}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-gluten" name="allergen" value="gluten"><label for="a-gluten">{{t:shop.without_gluten}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="a-sulfite" name="allergen" value="sulfit"><label for="a-sulfite">{{t:shop.without_sulfites}}</label></div>
           </div></div>
-        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Bio / Traditionell<span class="filter-n" data-filter-n></span></button>
+        <div class="dropdown"><button class="btn filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">{{t:shop.f_bio_trad}}<span class="filter-n" data-filter-n></span></button>
           <div class="dropdown-menu filter-menu">
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="b-bio" name="bio" value="1"><label for="b-bio">Bio</label></div>
-            <div class="filter-option"><input class="form-check-input" type="checkbox" id="b-trad" name="trad" value="1"><label for="b-trad">Traditionell hergestellt</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="b-bio" name="bio" value="1"><label for="b-bio">{{t:shop.bio}}</label></div>
+            <div class="filter-option"><input class="form-check-input" type="checkbox" id="b-trad" name="trad" value="1"><label for="b-trad">{{t:shop.trad}}</label></div>
           </div></div>
-        <button type="reset" class="btn btn-link filter-reset" data-filter-reset>Alle zurücksetzen</button>
+        <button type="reset" class="btn btn-link filter-reset" data-filter-reset>{{t:shop.reset}}</button>
       </form>
     </div>
 
     <!-- Aktive Filter als Badges mit X (werden von alma.js befüllt) -->
-    <div class="d-flex flex-wrap gap-2 mb-4" data-pills aria-label="Aktive Filter"></div>
+    <div class="d-flex flex-wrap gap-2 mb-4" data-pills aria-label="{{ta:shop.active_filters}}"></div>
 
-    <h2 class="visually-hidden">Produktliste</h2>
+    <h2 class="visually-hidden">{{t:shop.list}}</h2>
     <div class="row cols-1-narrow row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 g-xl-5" data-grid>
       {{shopcards}}
     </div>
     <div class="row cols-1-narrow row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-md-4 g-xl-5" data-skeleton hidden aria-hidden="true">
       <div class="col"><div class="skeleton"></div></div><div class="col"><div class="skeleton"></div></div><div class="col d-none d-md-block"><div class="skeleton"></div></div><div class="col d-none d-lg-block"><div class="skeleton"></div></div>
     </div>
-    <div class="alert alert-warning mt-4" data-empty hidden role="status"><i class="bi bi-search" aria-hidden="true"></i> Keine Treffer für diese Filter. <a href="search.html?q=">Wir überprüfen, ob es möglich ist.</a></div>
-    <div class="text-center mt-5"><button type="button" class="btn btn-outline-primary btn-lg" data-load-more>Mehr Produkte laden</button></div>
-    <section class="mt-5 pt-3" aria-labelledby="seo-title"><h2 id="seo-title" class="h4">Iberische Feinkost online bestellen</h2><p>Bei Alma Ibérica finden Sie portugiesische und spanische Spezialitäten an einem Ort: vom getrockneten Bacalhau über Olivenöl aus dem Alentejo bis zu Rioja-Reservas und Jamón Ibérico. Kühlpflichtige Ware reist im Kühlversand, alternativ holen Sie sie per Click &amp; Collect ab.</p></section>
+    <div class="alert alert-warning mt-4" data-empty hidden role="status"><i class="bi bi-search" aria-hidden="true"></i>{{t:shop.no_hits_html}}</div>
+    <div class="text-center mt-5"><button type="button" class="btn btn-outline-primary btn-lg" data-load-more>{{t:shop.load_more}}</button></div>
+    <section class="mt-5 pt-3" aria-labelledby="seo-title"><h2 id="seo-title" class="h4">{{t:shop.seo_title}}</h2><p>{{t:shop.seo_text}}</p></section>
   </div>
 </main>

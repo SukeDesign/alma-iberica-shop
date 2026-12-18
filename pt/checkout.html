@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finalizar compra – contacto, pagamento, resumo | Alma Ibérica</title>
+  <meta name="description" content="Encomende em segurança como convidado: contacto e modo de entrega, pagamento por cartão de crédito, Google Pay ou PayPal (Stripe, modo de teste).">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://sukedesign.github.io/alma-iberica-shop/pt/checkout.html">
+  <link rel="alternate" hreflang="de-DE" href="https://sukedesign.github.io/alma-iberica-shop/checkout.html">
+  <link rel="alternate" hreflang="x-default" href="https://sukedesign.github.io/alma-iberica-shop/checkout.html">
+  <meta name="author" content="Alma Ibérica">
+  <!-- Content-Security-Policy: erlaubt nur eigene Dateien, Bootstrap (selbst gehostet) und die Datenbank (Supabase).
+       Ändert sich die Supabase-URL, hier connect-src UND ../assets/js/supabase-config.js anpassen. -->
+  <!-- Referrer-Policy: keine Herkunftsangabe an andere Seiten (Supabase, externe Links) -->
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://ufpfhyhezxyyobyabunx.supabase.co; media-src 'self'; connect-src 'self' https://ufpfhyhezxyyobyabunx.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#7F1D23">
+  <!-- GEO / Local SEO: Standort Essen (Werte aus build.py → BRAND) -->
+  <meta name="geo.region" content="DE-NW">
+  <meta name="geo.placename" content="Essen">
+  <meta name="geo.position" content="51.4556;7.0116">
+  <meta name="ICBM" content="51.4556, 7.0116">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Alma Ibérica">
+  <meta property="og:title" content="Finalizar compra – contacto, pagamento, resumo | Alma Ibérica">
+  <meta property="og:description" content="Encomende em segurança como convidado: contacto e modo de entrega, pagamento por cartão de crédito, Google Pay ou PayPal (Stripe, modo de teste).">
+  <meta property="og:url" content="https://sukedesign.github.io/alma-iberica-shop/pt/checkout.html">
+  <meta property="og:image" content="https://sukedesign.github.io/alma-iberica-shop/assets/img/hero.webp">
+  <meta property="og:image:alt" content="Alma Ibérica – produtos gourmet ibéricos, vinho e bacalhau de Essen">
+  <meta property="og:locale" content="pt_PT">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Finalizar compra – contacto, pagamento, resumo | Alma Ibérica">
+  <meta name="twitter:description" content="Encomende em segurança como convidado: contacto e modo de entrega, pagamento por cartão de crédito, Google Pay ou PayPal (Stripe, modo de teste).">
+  <meta name="twitter:image" content="https://sukedesign.github.io/alma-iberica-shop/assets/img/hero.webp">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <!-- Bootstrap 5.3.3 und Bootstrap Icons 1.11.3: selbst gehostet (MIT-Lizenz, Lizenzdateien liegen daneben),
+       damit kein Besucher-Request an einen Drittanbieter geht (DSGVO, Webbkoll). Dateien sind unverändert
+       (SRI-Prüfsummen der CDN-Fassung wurden beim Herunterladen verglichen). Update: neue Version laden und ersetzen. -->
+  <link rel="stylesheet" href="../assets/vendor/bootstrap/bootstrap.min.css">
+  <link rel="preload" href="../assets/vendor/bootstrap-icons/fonts/bootstrap-icons-subset.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="../assets/dist/alma.min.css">
+  
+  <script type="application/ld+json" id="ld-org">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://sukedesign.github.io/alma-iberica-shop/#organization", "name": "Alma Ibérica", "alternateName": "Alma Ibérica Online Shop", "url": "https://sukedesign.github.io/alma-iberica-shop", "logo": "https://sukedesign.github.io/alma-iberica-shop/assets/img/favicon.svg", "slogan": "Die Seele der Iberischen Halbinsel – authentisch, hochwertig, mit Liebe ausgewählt.", "email": "info@alma-iberica.shop", "telephone": "+491234567890", "address": {"@type": "PostalAddress", "streetAddress": "Loremipsumstr. 422", "postalCode": "45128", "addressLocality": "Essen", "addressRegion": "Nordrhein-Westfalen", "addressCountry": "DE"}, "contactPoint": [{"@type": "ContactPoint", "contactType": "customer service", "telephone": "+491234567890", "email": "info@alma-iberica.shop", "areaServed": "DE", "availableLanguage": ["de"]}]}, {"@type": ["Store", "LocalBusiness"], "@id": "https://sukedesign.github.io/alma-iberica-shop/#store", "name": "Alma Ibérica", "description": "Online-Shop und Abholstation für portugiesische und spanische Feinkost, Wein, Bacalhau und Olivenöl in Essen.", "url": "https://sukedesign.github.io/alma-iberica-shop", "image": "https://sukedesign.github.io/alma-iberica-shop/assets/img/hero.webp", "logo": "https://sukedesign.github.io/alma-iberica-shop/assets/img/favicon.svg", "telephone": "+491234567890", "email": "info@alma-iberica.shop", "address": {"@type": "PostalAddress", "streetAddress": "Loremipsumstr. 422", "postalCode": "45128", "addressLocality": "Essen", "addressRegion": "Nordrhein-Westfalen", "addressCountry": "DE"}, "geo": {"@type": "GeoCoordinates", "latitude": "51.4556", "longitude": "7.0116"}, "hasMap": "https://www.google.com/maps/search/?api=1&query=Loremipsumstr.+422,+45128+Essen", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "10:00", "closes": "18:00"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "10:00", "closes": "14:00"}], "priceRange": "€€", "currenciesAccepted": "EUR", "paymentAccepted": "Kreditkarte, Google Pay, PayPal", "areaServed": [{"@type": "Country", "name": "Deutschland"}, {"@type": "City", "name": "Essen"}], "knowsAbout": ["Portugiesische Feinkost", "Spanische Feinkost", "Bacalhau", "Olivenöl", "Portwein", "Rioja", "Jamón Ibérico"], "parentOrganization": {"@id": "https://sukedesign.github.io/alma-iberica-shop/#organization"}}, {"@type": "WebSite", "@id": "https://sukedesign.github.io/alma-iberica-shop/#website", "url": "https://sukedesign.github.io/alma-iberica-shop", "name": "Alma Ibérica Online Shop", "inLanguage": "pt-PT", "publisher": {"@id": "https://sukedesign.github.io/alma-iberica-shop/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://sukedesign.github.io/alma-iberica-shop/search.html?q={search_term_string}"}, "query-input": "required name=search_term_string"}}]}</script>
+  
+</head>
+<body class="" data-page="checkout" data-root="../" data-lang="pt" data-free-ship="69" data-ship-cost="5.90" data-cool-cost="4.90" data-letter-cost="1.95">
+<!-- KONFIG: Öffnungszeiten, Adresse und Telefon kommen aus build.py (BRAND) -->
+<div class="topbar">
+  <div class="container d-flex flex-nowrap flex-md-wrap justify-content-between align-items-start align-items-md-center gap-2 py-2">
+    <span class="topbar-info d-flex flex-wrap gap-3">
+      <span><i class="bi bi-clock" aria-hidden="true"></i> Seg–Sex 10–18 h, Sáb 10–14 h</span>
+      <span><i class="bi bi-geo-alt" aria-hidden="true"></i> Loremipsumstr. 422, 45128 Essen</span>
+    </span>
+    <span class="topbar-actions d-flex align-items-right gap-3">
+      <a class="topbar-phone" href="tel:+491234567890" aria-label="Ligar: 0123 4567890"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span class="topbar-phone-text">0123 4567890</span></a>
+      <div class="lang-switch" role="group" aria-label="Escolher idioma">
+        <a class="lang-btn" href="checkout.html" lang="pt" hreflang="pt-PT" data-lang="pt" aria-current="true" aria-label="Português"><img src="../assets/img/flags/pt.svg" width="20" height="14" alt=""><span class="lang-code">PT</span></a>
+        <a class="lang-btn" href="../en/checkout.html" lang="en" hreflang="en-GB" data-lang="en" aria-label="English"><img src="../assets/img/flags/en.svg" width="20" height="14" alt=""><span class="lang-code">EN</span></a>
+        <a class="lang-btn" href="../es/checkout.html" lang="es" hreflang="es-ES" data-lang="es" aria-label="Español"><img src="../assets/img/flags/es.svg" width="20" height="14" alt=""><span class="lang-code">ES</span></a>
+        <a class="lang-btn" href="../checkout.html" lang="de" hreflang="de-DE" data-lang="de" aria-label="Deutsch"><img src="../assets/img/flags/de.svg" width="20" height="14" alt=""><span class="lang-code">DE</span></a>
+      </div>
+    </span>
+  </div>
+</div>
+<header class="site-header" id="site-header">
+  <div class="container">
+    <div class="header-row d-flex align-items-center gap-2 gap-md-3 py-2">
+      <button class="hdr-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#navOffcanvas" aria-controls="navOffcanvas" aria-label="Abrir menu"><i class="bi bi-list" aria-hidden="true"></i></button>
+      <a class="logo" href="index.html" aria-label="Alma Ibérica – Página inicial">
+        <svg viewBox="0 0 40 40" role="img" aria-label="Símbolo de azulejo da Alma Ibérica"><rect width="40" height="40" rx="8" fill="#7F1D23"/><path d="M20 5 35 20 20 35 5 20z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5EB1BF"/></svg>
+        <span>Alma Ibérica<small>Loja online</small></span>
+      </a>
+      <form class="search-form flex-grow-1 d-none d-md-block mx-lg-4" role="search" action="search.html" data-search>
+        <label for="q-desktop" class="visually-hidden">Pesquisar produtos</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="q-desktop" class="form-control" type="search" name="q" placeholder="Pastéis de nata, rissóis, bacalhau …" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-desktop" aria-autocomplete="list">
+        <div class="suggest" id="suggest-desktop" role="listbox" aria-label="Sugestões de pesquisa" hidden></div>
+      </form>
+      <div class="ms-auto d-flex align-items-center">
+        <a class="hdr-btn" href="account.html" aria-label="A minha conta" data-account-link><i class="bi bi-person" aria-hidden="true"></i></a>
+        <a class="hdr-btn d-none d-sm-inline-flex" href="account.html#wishlist" aria-label="Os meus favoritos" data-wish-link><i class="bi bi-heart" aria-hidden="true"></i><span class="cart-count" data-wish-badge hidden>0</span></a>
+        <button class="hdr-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-controls="cartOffcanvas" aria-label="Abrir carrinho" data-cart-btn><i class="bi bi-bag" aria-hidden="true"></i><span class="cart-count" data-cart-badge>0</span></button>
+      </div>
+    </div>
+    <form class="search-form d-md-none pb-2" role="search" action="search.html" data-search>
+      <label for="q-mobile" class="visually-hidden">Pesquisar produtos</label>
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input id="q-mobile" class="form-control" type="search" name="q" placeholder="Pesquisar produtos …" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-mobile" aria-autocomplete="list">
+      <div class="suggest" id="suggest-mobile" role="listbox" aria-label="Sugestões de pesquisa" hidden></div>
+    </form>
+  </div>
+  <nav class="main-nav d-none d-lg-block" aria-label="Navegação principal">
+    <div class="container mega-wrap">
+      <ul>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-wine" aria-expanded="false" aria-controls="mega-wine">Vinho e bebidas espirituosas <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-fish" aria-expanded="false" aria-controls="mega-fish">Peixe e marisco<i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-delicacies" aria-expanded="false" aria-controls="mega-delicacies">Gourmet e azeite <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><a class="nav-link-ai" href="shop.html?kat=suess">Doces e pastelaria</a></li>
+        <li><a class="nav-link-ai" href="gifts.html">Cabazes de oferta e vales</a></li>
+      </ul>
+      <div class="mega-panel" id="mega-wine" hidden>
+        <div class="row g-4">
+          <div class="col-4"><h3>Portugal</h3><ul><li><a href="shop.html?region=douro">Douro</a></li><li><a href="shop.html?region=alentejo">Alentejo</a></li><li><a href="shop.html?region=minho">Vinho Verde (Minho)</a></li><li><a href="search.html?q=Portwein">Vinho do Porto</a></li></ul></div>
+          <div class="col-4"><h3>Espanha</h3><ul><li><a href="shop.html?region=rioja">Rioja</a></li><li><a href="shop.html?region=andalusien">Andaluzia</a></li><li><a href="shop.html?region=kastilien">Castela-La Mancha</a></li></ul></div>
+          <div class="col-4"><h3>Descobrir</h3><ul><li><a href="shop.html?kat=wein">Todos os vinhos</a></li><li><a href="shop.html?kat=spirituosen">Bebidas espirituosas e licores</a></li><li><a href="gifts.html">Presentes de vinho</a></li></ul></div>
+        </div>
+      </div>
+      <div class="mega-panel" id="mega-fish" hidden>
+        <div class="row g-4">
+          <div class="col-4"><h3>Peixe</h3><ul><li><a href="shop.html?kat=bacalhau">Bacalhau seco</a></li><li><a href="shop.html?kat=bacalhau&amp;kuehl=1">Fresco e congelado</a></li></ul></div>
+          <div class="col-4"><h3>Conservas</h3><ul><li><a href="shop.html?kat=konserven">Sardinhas e conservas</a></li></ul></div>
+          <div class="col-4"><h3>Dica</h3><p class="mb-0">Os produtos refrigerados viajam em transporte refrigerado – <a href="shipping.html">saber mais</a>.</p></div>
+        </div>
+      </div>
+      <div class="mega-panel" id="mega-delicacies" hidden>
+        <div class="row g-4">
+          <div class="col-4"><h3>Carne e enchidos</h3><ul><li><a href="shop.html?kat=schinken">Presunto e enchidos</a></li></ul></div>
+          <div class="col-4"><h3>Queijo</h3><ul><li><a href="shop.html?kat=kaese">Todos os queijos</a></li><li><a href="search.html?q=Manchego">Queijo Manchego</a></li><li><a href="search.html?q=Queijo%20de%20Cabra">Queijo de cabra</a></li></ul></div>
+          <div class="col-4"><h3>Azeite e despensa</h3><ul><li><a href="shop.html?kat=oel">Azeite</a></li><li><a href="shop.html?kat=kaffee">Café</a></li><li><a href="shop.html?kat=brot">Pão e pastelaria</a></li></ul></div>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+<div class="offcanvas offcanvas-start" tabindex="-1" id="navOffcanvas" aria-labelledby="navOffcanvasLabel">
+  <div class="offcanvas-header"><h2 class="offcanvas-title h5" id="navOffcanvasLabel">Menu</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar menu"></button></div>
+  <div class="offcanvas-body">
+    <nav aria-label="Navegação móvel">
+      <ul class="list-unstyled">
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=wein">Vinho e bebidas espirituosas</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=bacalhau">Peixe e marisco</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=schinken">Gourmet e azeite</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=suess">Doces e pastelaria</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="gifts.html">Cabazes de oferta e vales</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="account.html#wishlist">Os meus favoritos</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="account.html">A minha conta</a></li>
+      </ul>
+    </nav>
+  </div>
+</div>
+<main id="main">
+  <div class="container page-top pb-5">
+    <h1 class="mb-3" tabindex="-1" data-step-heading>Finalizar compra</h1>
+    <ol class="stepper" aria-label="Progresso da encomenda" data-stepper>
+      <li aria-current="step">1. Contacto e entrega</li><li>2. Pagamento</li><li>3. Resumo</li>
+    </ol>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="alert alert-warning" role="status" tabindex="-1" hidden data-pay-retry>
+          <p class="mb-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <span data-pay-retry-msg>O pagamento não foi concluído. A sua encomenda está reservada e aguarda o pagamento durante cerca de 30 minutos.</span></p>
+          <button type="button" class="btn btn-primary" data-pay-retry-btn><i class="bi bi-lock" aria-hidden="true"></i> <span class="btn-label">Tentar o pagamento novamente</span></button>
+          <a class="btn btn-outline-primary ms-2" href="cart.html">Voltar ao carrinho</a>
+        </div>
+        <div class="error-summary mb-3" role="alert" tabindex="-1" hidden data-error-summary aria-labelledby="err-title">
+          <h2 class="h5" id="err-title">Verifique os seus dados</h2><ul class="mb-0" data-error-list></ul>
+        </div>
+        <form novalidate data-checkout aria-describedby="req-note">
+          <p id="req-note" class="small">Os campos com <span class="req">*</span> são obrigatórios.</p>
+
+          <section data-step="1" aria-labelledby="s1">
+            <h2 class="h4" id="s1">Contacto e entrega</h2>
+            <p class="mb-2" id="guest-note">Está a encomendar como convidado – não precisa de uma conta de cliente.</p>
+            <p class="mb-4" id="login-hint"><span class="me-2">Já é cliente?</span><a class="btn btn-outline-primary" href="account.html"><i class="bi bi-person" aria-hidden="true"></i> Iniciar sessão</a></p>
+            <fieldset class="mb-4"><legend class="h6 text-dark">Modo de entrega <span class="req" aria-hidden="true">*</span></legend>
+              <label class="choice-card mb-2" data-mode="email" hidden><input class="form-check-input" type="radio" name="lieferart" value="email" data-delivery><span><strong class="text-dark d-block">Por e-mail</strong>Vale em PDF para imprimir – gratuito</span></label>
+              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked data-delivery><span><strong class="text-dark d-block" data-ship-title data-t-voucher="Carta por correio">Envio</strong><span data-ship-desc data-t-voucher="Vale impresso em carta · Portes 0,95 € mais cartão, impressão e envelope (no total 1,95 €)">2–4 dias úteis · com produtos refrigerados, 1–2 dias úteis em transporte refrigerado</span></span></label>
+              <label class="choice-card" data-mode="abholung"><input class="form-check-input" type="radio" name="lieferart" value="abholung" data-delivery><span><strong class="text-dark d-block">Click &amp; Collect</strong>Levantamento em Essen, Loremipsumstr. 422 – sem custos de envio</span></label>
+            </fieldset>
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label" for="first-name">Nome próprio <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="first-name" name="vorname" autocomplete="given-name" required aria-describedby="first-name-err"><div class="field-error" id="first-name-err" hidden></div></div>
+              <div class="col-md-6"><label class="form-label" for="last-name">Apelido <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="last-name" name="nachname" autocomplete="family-name" required aria-describedby="last-name-err"><div class="field-error" id="last-name-err" hidden></div></div>
+              <div class="col-12"><label class="form-label" for="email">E-mail <span class="req" aria-hidden="true">*</span></label><input class="form-control" type="email" id="email" name="email" autocomplete="email" required aria-describedby="email-err"><div class="field-error" id="email-err" hidden></div></div>
+              <div class="col-8 col-md-8" data-address><label class="form-label" for="street">Rua <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="street" name="strasse" maxlength="150" required aria-describedby="street-err"><div class="field-error" id="street-err" hidden></div></div>
+              <div class="col-4 col-md-4" data-address><label class="form-label" for="house-no">N.º <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="house-no" name="hausnr" maxlength="20" required aria-describedby="house-no-err"><div class="field-error" id="house-no-err" hidden></div></div>
+              <div class="col-5 col-md-4" data-address><label class="form-label" for="zip">Código postal <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="zip" name="plz" inputmode="numeric" pattern="[0-9]{5}" autocomplete="postal-code" required aria-describedby="zip-err"><div class="field-error" id="zip-err" hidden></div></div>
+              <div class="col-7 col-md-8" data-address><label class="form-label" for="city">Localidade <span class="req" aria-hidden="true">*</span></label><input class="form-control" id="city" name="ort" autocomplete="address-level2" required aria-describedby="city-err"><div class="field-error" id="city-err" hidden></div></div>
+            </div>
+            <div class="mt-4 d-flex justify-content-end"><button type="button" class="btn btn-primary" data-next>Continuar para o pagamento</button></div>
+          </section>
+
+          <section data-step="2" aria-labelledby="s2" hidden>
+            <h2 class="h4" id="s2">Pagamento</h2>
+            <div class="choice-card mb-3" role="group" aria-labelledby="pay-info-t"><span><strong class="text-dark d-block" id="pay-info-t"><i class="bi bi-shield-lock" aria-hidden="true"></i> Pagamento seguro através da Stripe</strong>Depois de clicar em “Encomendar com obrigação de pagamento”, escolhe na página de pagamento da Stripe: cartão de crédito (Visa, Mastercard), Google Pay ou PayPal. Nunca vemos os seus dados de pagamento.</span></div>
+            <div class="mt-4 d-flex justify-content-between"><button type="button" class="btn btn-outline-primary" data-prev>Voltar</button><button type="button" class="btn btn-primary" data-next>Continuar para o resumo</button></div>
+          </section>
+
+          <section data-step="3" aria-labelledby="s3" hidden>
+            <h2 class="h4" id="s3">Resumo</h2>
+            <dl class="row" data-review></dl>
+            <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="terms" name="agb" required aria-describedby="terms-err"><label class="form-check-label" for="terms">Li os <a href="terms.html" target="_blank" rel="noopener">Termos e condições<span class="visually-hidden"> (abre num novo separador)</span></a>, a <a href="privacy.html" target="_blank" rel="noopener">Política de privacidade<span class="visually-hidden"> (abre num novo separador)</span></a> e a <a href="withdrawal.html" target="_blank" rel="noopener">Informação sobre a livre resolução<span class="visually-hidden"> (abre num novo separador)</span></a>. <span class="req" aria-hidden="true">*</span></label><div class="field-error" id="terms-err" hidden></div></div>
+            <div class="ai-hp" aria-hidden="true"><label>Deixe em branco<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="alert alert-danger mt-3" role="alert" tabindex="-1" hidden data-order-error></div>
+            <div class="mt-4 d-flex justify-content-between"><button type="button" class="btn btn-outline-primary" data-prev>Voltar</button><button type="submit" class="btn btn-primary"><i class="bi bi-lock" aria-hidden="true"></i><span class="btn-label">Encomendar com obrigação de pagamento</span></button></div>
+          </section>
+        </form>
+        <div class="alert alert-success mt-4" role="status" hidden data-success><i class="bi bi-check-circle" aria-hidden="true"></i> <span data-order-info>Muito obrigado! Isto é um protótipo – não foi feita nenhuma encomenda real.</span></div>
+      </div>
+
+      <div class="col-lg-4">
+        <aside class="buy-box summary-sticky" aria-labelledby="co-sum"><h2 class="h4" id="co-sum">A sua encomenda</h2>
+          <div data-cart-lines data-compact></div>
+          <dl class="mt-3 mb-2">
+            <div class="d-flex justify-content-between"><dt class="fw-normal">Subtotal</dt><dd class="mb-0" data-cart-subtotal>0,00 €</dd></div>
+            <div class="d-flex justify-content-between"><dt class="fw-normal" data-ship-label>Envio</dt><dd class="mb-0" data-cart-shipping>–</dd></div>
+            <div class="d-flex justify-content-between" data-cool-row hidden><dt class="fw-normal">Transporte refrigerado <button type="button" class="tip-btn" data-cool-info hidden aria-label="O que é o transporte refrigerado?"><i class="bi bi-info-circle" aria-hidden="true"></i></button></dt><dd class="mb-0" data-cart-cool>–</dd></div>
+            <div class="d-flex justify-content-between fs-5 fw-bold text-dark border-top pt-2 mt-2"><dt>Total (IVA incluído)</dt><dd class="mb-0" data-cart-total>0,00 €</dd></div>
+          </dl>
+          <p class="small mb-0">O pagamento é feito em segurança na Stripe (cartão, Google Pay, PayPal). Esta é uma loja de demonstração em <strong>modo de teste</strong>: não é debitado dinheiro real e nada é entregue.</p>
+          <p class="small mb-0 mt-2"><button type="button" class="badge badge-tint test-card-badge fx-swing" data-swing-every="5000" data-swing-times="6" data-copy="4242 4242 4242 4242" aria-label="Copiar o cartão de teste 4242 4242 4242 4242 para a área de transferência"><i class="bi bi-copy" aria-hidden="true"></i> Cartão de teste 4242 4242 4242 4242</button></p>
+          <p class="small mb-0 mt-2">Qualquer data futura e qualquer código de segurança. <a href="terms.html">Termos e condições</a> · <a href="privacy.html">Privacidade</a> · <a href="withdrawal.html">Livre resolução</a></p>
+        </aside>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="footer-ai on-dark pt-5 pb-4">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-12 col-lg-4">
+        <p class="h4 text-white mb-2" lang="pt">Alma Ibérica</p>
+        <p>A alma da Península Ibérica – autêntica, de qualidade, escolhida com carinho.</p>
+        <!-- Local SEO: sichtbare NAP-Daten (Name, Adresse, Telefon) auf jeder Seite; müssen mit JSON-LD (build.py, BRAND) übereinstimmen -->
+        <address class="mb-0">
+          <p class="mb-1"><i class="bi bi-geo-alt" aria-hidden="true"></i> Loremipsumstr. 422, 45128 Essen (Click &amp; Collect)</p>
+          <p class="mb-1"><i class="bi bi-clock" aria-hidden="true"></i> Seg–Sex 10–18 h, Sáb 10–14 h</p>
+          <p class="mb-1"><i class="bi bi-telephone" aria-hidden="true"></i> <a href="tel:+491234567890">0123 4567890</a></p>
+          <p><i class="bi bi-envelope" aria-hidden="true"></i> <a href="mailto:info@alma-iberica.shop">info@alma-iberica.shop</a></p>
+        </address>
+      </div>
+      <div class="col-6 col-lg-2"><h2>Loja</h2><ul><li><a href="shop.html">Todos os produtos</a></li><li><a href="gifts.html">Cabazes de oferta</a></li><li><a href="shipping.html">Envio</a></li></ul></div>
+      <div class="col-6 col-lg-3"><h2>Apoio ao cliente</h2><ul><li><a href="contact.html">Contacto e como chegar</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="withdrawal.html">Livre resolução e devoluções</a></li></ul></div>
+      <div class="col-12 col-lg-3">
+        <h2>Pagamento seguro</h2>
+        <ul class="pay-icons mb-3" aria-label="Métodos de pagamento aceites"><li><i class="bi bi-paypal" aria-hidden="true"></i><span class="visually-hidden">PayPal</span></li><li><i class="bi bi-credit-card-2-front" aria-hidden="true"></i><span class="visually-hidden">Cartão de crédito</span></li><li><i class="bi bi-google" aria-hidden="true"></i><span class="visually-hidden">Google Pay</span></li></ul>
+        <p class="small">Todos os preços incluem o IVA legal, acrescidos dos <a href="shipping.html">custos de envio</a>.</p>
+      </div>
+    </div>
+    <hr class="border-secondary my-4">
+    <nav aria-label="Informação legal" class="d-flex flex-wrap gap-3 small align-items-center">
+      <a class="btn btn-outline-light" href="withdrawal.html#vertrag-widerrufen">Resolver o contrato</a>
+      <a href="imprint.html">Informações legais (Impressum)</a><a href="privacy.html">Privacidade</a><a href="terms.html">Termos e condições</a><a href="withdrawal.html">Informação sobre a livre resolução</a><a href="credits.html">Créditos das imagens</a><button type="button" class="footer-link-btn" data-cookie-settings>Definições de privacidade</button>
+    </nav>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
+      <p class="small mb-0 footer-copy">© <span data-year>2026</span> sukedesign · Alma Ibérica Loja online</p>
+      <button type="button" class="btn-to-top" data-to-top><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">Voltar ao topo</span></button>
+    </div>
+  </div>
+</footer>
+
+<!-- Warenkorb-Offcanvas (wird von alma.js befüllt) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel">
+  <div class="offcanvas-header"><h2 class="offcanvas-title h4" id="cartOffcanvasLabel">Carrinho</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar carrinho"></button></div>
+  <div class="offcanvas-body d-flex flex-column">
+    <div class="free-ship mb-3" data-free-ship-box>
+      <p class="mb-1 fw-semibold text-dark" data-free-ship-text aria-live="polite"></p>
+      <progress max="100" value="0" data-free-ship-bar aria-label="Progresso para o envio gratuito"></progress>
+    </div>
+    <div data-cart-lines class="flex-grow-1"></div>
+    <div class="border-top pt-3" data-cart-footer>
+      <div class="d-flex justify-content-between fw-semibold text-dark fs-5"><span>Subtotal</span><span data-cart-subtotal>0,00 €</span></div>
+      <p class="small mb-3">IVA incluído, acrescem os custos de envio. Preços de base por artigo.</p>
+      <a class="btn btn-primary w-100 mb-2" href="checkout.html"><i class="bi bi-lock" aria-hidden="true"></i> Finalizar compra</a>
+      <a class="btn btn-outline-primary w-100" href="cart.html">Ver carrinho</a>
+    </div>
+  </div>
+</div>
+
+<!-- Quick-View-Modal -->
+<div class="modal fade" id="quickView" tabindex="-1" aria-labelledby="quickViewLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title h4" id="quickViewLabel" data-qv-title>Produto</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
+      <div class="modal-body"><div class="row g-3">
+        <div class="col-md-6"><div class="qv-media"><img data-qv-img src="../assets/img/bacalhau.webp" alt="" width="308" height="410" class="w-100 rounded-3"><span class="ai-badge" data-qv-ai hidden>Gerado por IA</span></div></div>
+        <div class="col-md-6">
+          <p class="p-brand mb-1" data-qv-brand></p>
+          <p class="pdp-price price mb-0" data-qv-price></p>
+          <p class="small" data-qv-base></p>
+          <p data-qv-desc></p>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="qty"><button type="button" data-qty-minus aria-label="Diminuir quantidade"><i class="bi bi-dash" aria-hidden="true"></i></button><input type="text" inputmode="numeric" value="1" aria-label="Quantidade" data-qty-input><button type="button" data-qty-plus aria-label="Aumentar quantidade"><i class="bi bi-plus" aria-hidden="true"></i></button></div>
+            <button type="button" class="btn btn-primary" data-qv-add><i class="bi bi-bag-plus" aria-hidden="true"></i> Adicionar ao carrinho</button>
+          </div>
+          <p class="mt-3 mb-0"><a data-qv-link href="product.html">Ver todos os detalhes</a></p>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Screenreader-Ansage: dauerhaft im DOM, unsichtbar; Text wird per JS gesetzt (alma.js: announce) -->
+<div class="visually-hidden" id="srAnnouncer" role="status" aria-live="polite" aria-atomic="true"></div>
+<!-- Sichtbare Toasts (bewusst ohne aria-live, sonst doppelte Ansage) -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastRegion"></div>
+
+<!-- Einwilligung zur Statistik (§ 25 TDDDG): „Ablehnen“ und „Annehmen“ gleichwertig (gleiche Klasse, gleiche Größe),
+     nichts vorausgewählt, kein Schließen-X. Bis zur Wahl wird nichts gesendet. Platz im CSS reserviert (fixed → kein CLS). -->
+<div class="cookie-bar" id="cookieBar" role="dialog" aria-modal="false" aria-labelledby="cookieTitle" aria-describedby="cookieText" tabindex="-1" hidden>
+  <div class="container">
+    <div class="row align-items-center g-3">
+      <div class="col-lg-8">
+        <h2 class="h5 mb-1" id="cookieTitle">A Alma Ibérica pode contar visitas e guardar perguntas do chat?</h2>
+        <p class="mb-1 small" id="cookieText">Com o seu consentimento, contamos que páginas e produtos são vistos, o que vai para o carrinho e se é feita uma encomenda. Além disso, guardamos durante 30 dias as suas perguntas ao chat (Galo) como texto, também as faladas, nunca como gravação. Sem nome, sem morada.</p>
+        <p class="mb-0 small">Pode alterar a sua decisão a qualquer momento, no fundo de cada página, em <a href="privacy.html#statistik">Política de privacidade</a>.</p>
+        <p class="mb-0 small fw-semibold" id="cookieStatus" role="status" aria-live="polite"></p>
+      </div>
+      <div class="col-lg-4 cookie-actions">
+        <button type="button" class="btn btn-primary" data-cookie="decline">Recusar</button>
+        <button type="button" class="btn btn-primary" data-cookie="accept">Aceitar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
+<script src="../assets/dist/i18n-pt.min.js" defer></script>
+<script src="../assets/dist/products-pt.min.js" defer></script>
+<script src="../assets/js/vendor/supabase.js" defer></script>
+<script src="../assets/dist/supabase-config.min.js" defer></script>
+<script src="../assets/dist/track.min.js" defer></script>
+<script src="../assets/dist/alma.min.js" defer></script>
+<script src="../assets/dist/db.min.js" defer></script>
+
+<script src="../assets/dist/checkout-prefill.min.js" defer></script>
+
+</body>
+</html>

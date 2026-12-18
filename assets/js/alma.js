@@ -11,11 +11,14 @@
   var IMG_V = '?v=2'; // Cache-Buster: bei neuen Bildern hochzählen
   // Bilder: Dateien aus assets/img; hochgeladene Bilder (Verwaltung) liegen im Speicher der Datenbank.
   // window.AI_UPLOADS füllt db.js: { kurzname: { url, small, alt } }
-  function imgSrc(name, small) { var u = (window.AI_UPLOADS || {})[name]; return u ? (small ? u.small : u.url) : 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
+  function imgSrc(name, small) { var u = (window.AI_UPLOADS || {})[name]; return u ? (small ? u.small : u.url) : ROOT + 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
   function imgAlt(name, fallback) { var u = (window.AI_UPLOADS || {})[name]; return u && u.alt ? u.alt : fallback; }
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var body = document.body;
+  var ROOT = body.dataset.root || '';   // '' im Stammordner (Deutsch), '../' in en/, pt/, es/
+  var tx = window.AI_t || function (k) { return k; };   // Texte der Seitensprache (assets/js/i18n-<sprache>.js, erzeugt von build.py)
+  var LOC = window.AI_LOCALE || 'de-DE';
   var CFG = { free: parseFloat(body.dataset.freeShip) || 69, ship: parseFloat(body.dataset.shipCost) || 5.9, cool: parseFloat(body.dataset.coolCost) || 4.9, letter: parseFloat(body.dataset.letterCost) || 1.9 };
   var PRODUCTS = window.AI_PRODUCTS || [];
   var CATS = window.AI_CATS || {};
@@ -49,7 +52,7 @@
     var t = el('div', 'toast align-items-center border-0 bg-white shadow');
     var wrap = el('div', 'd-flex'); var b = el('div', 'toast-body text-dark');
     var i = icon((ic || 'bi-check-circle-fill') + ' text-success me-2'); b.appendChild(i); b.appendChild(document.createTextNode(msg));
-    var close = el('button', 'btn-close me-2 m-auto'); close.type = 'button'; close.setAttribute('data-bs-dismiss', 'toast'); close.setAttribute('aria-label', 'Meldung schließen');
+    var close = el('button', 'btn-close me-2 m-auto'); close.type = 'button'; close.setAttribute('data-bs-dismiss', 'toast'); close.setAttribute('aria-label', tx('js.toast_close'));
     wrap.appendChild(b); wrap.appendChild(close); t.appendChild(wrap); reg.appendChild(t);
     if (window.bootstrap) { var bt = new bootstrap.Toast(t, { delay: 4000 }); t.addEventListener('hidden.bs.toast', function () { t.remove(); }); bt.show(); }
     else { setTimeout(function () { t.remove(); }, 4000); }
@@ -106,45 +109,53 @@
     return (p && typeof p.stock === 'number' && p.stock > 0 && it.qty > p.stock) ? p.stock : null;
   }
   function stockText(it, left) {
-    return it.name + ': Sie haben ' + it.qty + ' im Warenkorb, verfügbar ' + (left === 1 ? 'ist nur 1 Stück' : 'sind nur ' + left + ' Stück') + '.';
+    return left === 1 ? tx('js.cart.stock_one', { name: it.name, qty: it.qty }) : tx('js.cart.stock_many', { name: it.name, qty: it.qty, left: left });
   }
 
   function lineEl(it, compact) {
     var row = el('div', 'cart-line');
+    var nm = (!it.to && byId(it.id)) ? byId(it.id).name : it.name;   // Name in der Sprache der Seite (der Warenkorb merkt sich den Namen der Sprache beim Einlegen)
     var img = document.createElement('img'); img.src = imgSrc(it.img, true); img.alt = ''; img.width = 54; img.height = 72; img.loading = 'lazy';
-    var mid = el('div'); mid.appendChild(el('div', 'fw-semibold text-dark', it.name));
-    if (it.base) { mid.appendChild(el('div', 'small', 'Grundpreis: ' + it.base)); }
-    if (it.cool) { var c = el('div', 'small'); c.appendChild(icon('bi-snow2')); c.appendChild(document.createTextNode(' kühlpflichtig')); mid.appendChild(c); }
-    if (it.voucher) { var v = el('div', 'small'); v.appendChild(icon('bi-envelope')); v.appendChild(document.createTextNode(' als PDF per E-Mail, kein Versand')); mid.appendChild(v); }
+    var mid = el('div'); mid.appendChild(el('div', 'fw-semibold text-dark', nm));
+    if (it.base) { mid.appendChild(el('div', 'small', tx('js.cart.base', { v: it.base }))); }
+    if (it.cool) { var c = el('div', 'small'); c.appendChild(icon('bi-snow2')); c.appendChild(document.createTextNode(' ' + tx('js.cart.cool'))); mid.appendChild(c); }
+    if (it.voucher) { var v = el('div', 'small'); v.appendChild(icon('bi-envelope')); v.appendChild(document.createTextNode(' ' + tx('js.cart.voucher_mail'))); mid.appendChild(v); }
     if (it.to) {   // Gutschein mit freiem Betrag: Für/Von/Nachricht (nur textContent, kommt vom Besucher)
-      mid.appendChild(el('div', 'small', 'Für: ' + it.to + ' · Von: ' + it.from));
-      if (it.message) { mid.appendChild(el('div', 'small fst-italic', '„' + it.message + '“')); }
+      mid.appendChild(el('div', 'small', tx('js.cart.for_from', { to: it.to, from: it.from })));
+      if (it.message) { mid.appendChild(el('div', 'small fst-italic', tx('js.quote', { t: it.message }))); }
     }
     var left = availableLeft(it);
     if (left !== null) {
       var w = el('div', 'small fw-semibold text-danger'); w.appendChild(icon('bi-exclamation-triangle-fill'));
-      w.appendChild(document.createTextNode(' Nur noch ' + left + ' verfügbar, bitte Menge verringern.')); mid.appendChild(w);
+      w.appendChild(document.createTextNode(' ' + tx('js.cart.only_left', { left: left }))); mid.appendChild(w);
     }
     var single = !!it.to;   // personalisierter Gutschein: immer genau einer, nur entfernen
     if (compact) { mid.appendChild(el('div', 'small', it.qty + ' × ' + eur(it.price))); }
     else {
       var q = el('div', 'd-flex flex-wrap align-items-center gap-2 mt-2'); var s = el('div', 'qty');
-      var m = el('button'); m.type = 'button'; m.setAttribute('aria-label', 'Menge verringern: ' + it.name); m.appendChild(icon('bi-dash'));
-      var inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = it.qty; inp.setAttribute('aria-label', 'Menge: ' + it.name);
-      var p = el('button'); p.type = 'button'; p.setAttribute('aria-label', 'Menge erhöhen: ' + it.name); p.appendChild(icon('bi-plus'));
+      var m = el('button'); m.type = 'button'; m.setAttribute('aria-label', tx('js.cart.qty_minus', { name: nm })); m.appendChild(icon('bi-dash'));
+      var inp = el('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = it.qty; inp.setAttribute('aria-label', tx('js.cart.qty', { name: nm }));
+      var p = el('button'); p.type = 'button'; p.setAttribute('aria-label', tx('js.cart.qty_plus', { name: nm })); p.appendChild(icon('bi-plus'));
       m.addEventListener('click', function () { if (it.qty > 1) { cart.setQty(kid(it), it.qty - 1); } });
       p.addEventListener('click', function () { cart.setQty(kid(it), it.qty + 1); });
       inp.addEventListener('change', function () { cart.setQty(kid(it), parseInt(inp.value, 10) || 1); });
       s.appendChild(m); s.appendChild(inp); s.appendChild(p);
-      var rm = el('button', 'btn btn-link p-0'); rm.type = 'button'; rm.setAttribute('aria-label', it.name + ' entfernen');
-      rm.appendChild(icon('bi-trash')); rm.appendChild(document.createTextNode(' Entfernen'));
-      rm.addEventListener('click', function () { cart.remove(kid(it)); toast(it.name + ' entfernt', 'bi-info-circle-fill'); });
+      var rm = el('button', 'btn btn-link p-0'); rm.type = 'button'; rm.setAttribute('aria-label', tx('js.cart.remove_label', { name: nm }));
+      rm.appendChild(icon('bi-trash')); rm.appendChild(document.createTextNode(' ' + tx('js.cart.remove')));
+      rm.addEventListener('click', function () { cart.remove(kid(it)); toast(tx('js.cart.removed', { name: nm }), 'bi-info-circle-fill'); });
       if (!single) { q.appendChild(s); }
       q.appendChild(rm); mid.appendChild(q);
     }
     row.appendChild(img); row.appendChild(mid); row.appendChild(el('div', 'fw-bold price text-end', eur(it.price * it.qty))); return row;
   }
 
+  // Text über dem Fortschrittsbalken zum kostenlosen Versand (je nach Lieferart und Inhalt)
+  function freeShipText(physical, rest) {
+    if (!physical) { return cart.mode === 'email' ? tx('js.free_ship.email') : tx('js.free_ship.letter'); }
+    if (cart.mode === 'abholung') { return tx('js.free_ship.pickup'); }
+    if (cart.hasCool()) { return rest > 0 ? tx('js.free_ship.cool_rest', { rest: eur(rest), cool: eur(CFG.cool) }) : tx('js.free_ship.cool_free', { cool: eur(CFG.cool) }); }
+    return rest > 0 ? tx('js.free_ship.rest', { rest: eur(rest) }) : tx('js.free_ship.done');
+  }
   function render() {
     // Lieferart passend zum Inhalt: nur Gutscheine = E-Mail oder Brief; sonst Versand oder Abholung (Gutschein reist im Paket)
     var physical = cart.hasPhysical() || !cart.items.length;
@@ -152,19 +163,19 @@
     if (physical && cart.mode === 'email') { cart.mode = 'versand'; }
     var n = cart.count(), sub = cart.subtotal(), ship = cart.shipping();
     $$('[data-cart-badge]').forEach(function (b) { b.textContent = n; b.hidden = n === 0; });
-    $$('[data-cart-btn]').forEach(function (b) { b.setAttribute('aria-label', 'Warenkorb öffnen, ' + n + ' Artikel'); });
+    $$('[data-cart-btn]').forEach(function (b) { b.setAttribute('aria-label', tx('js.cart.open_label', { n: n })); });
     $$('[data-cart-lines]').forEach(function (box) {
       box.textContent = '';
       if (!cart.items.length) {
-        var e = el('div', 'text-start py-4'); e.appendChild(el('p', 'mb-3', 'Ihr Warenkorb ist noch leer.'));
-        var a = el('a', 'btn btn-primary', 'Zum Shop'); a.href = 'shop.html'; e.appendChild(a); box.appendChild(e);
+        var e = el('div', 'text-start py-4'); e.appendChild(el('p', 'mb-3', tx('js.cart.empty')));
+        var a = el('a', 'btn btn-primary', tx('js.cart.to_shop')); a.href = 'shop.html'; e.appendChild(a); box.appendChild(e);
       } else { cart.items.forEach(function (it) { box.appendChild(lineEl(it, box.hasAttribute('data-compact'))); }); }
     });
     $$('[data-cart-subtotal]').forEach(function (x) { x.textContent = eur(sub); });
     // Standardversand und Kühlversand getrennt zeigen, sobald Kühlware im Korb liegt
     var sp = cart.shippingParts(), coolRow = sp.cool > 0;
-    $$('[data-cart-shipping]').forEach(function (x) { x.textContent = !cart.items.length ? '–' : (sp.std === 0 ? 'kostenlos' : eur(sp.std)); });
-    $$('[data-ship-label]').forEach(function (x) { x.textContent = coolRow ? 'Standardversand' : 'Versand'; });
+    $$('[data-cart-shipping]').forEach(function (x) { x.textContent = !cart.items.length ? '–' : (sp.std === 0 ? tx('js.free') : eur(sp.std)); });
+    $$('[data-ship-label]').forEach(function (x) { x.textContent = coolRow ? tx('card.ship_std') : tx('ship.title'); });
     $$('[data-cool-row]').forEach(function (x) { x.hidden = !coolRow; });
     $$('[data-cart-cool]').forEach(function (x) { x.textContent = eur(sp.cool); });
     $$('[data-cool-info]').forEach(function (x) { x.hidden = !coolRow; });
@@ -173,7 +184,7 @@
     $$('[data-checkout-cta]').forEach(function (x) { x.classList.toggle('disabled', !cart.items.length); x.setAttribute('aria-disabled', String(!cart.items.length)); });
     var rest = Math.max(0, CFG.free - sub);
     $$('[data-free-ship-text]').forEach(function (x) {
-      x.textContent = !physical ? (cart.mode === 'email' ? 'Der Gutschein kommt kostenlos per E-Mail.' : 'Gutschein per Post: nur die Brief-Kosten fallen an (Porto, Karte, Druck, Umschlag).') : cart.mode === 'abholung' ? 'Bei Abholung fallen keine Versandkosten an.' : (cart.hasCool() ? (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Standardversand · Kühlversand ' + eur(CFG.cool) : 'Standardversand kostenlos · Kühlversand ' + eur(CFG.cool)) : (rest > 0 ? 'Noch ' + eur(rest) + ' bis zum kostenlosen Versand' : 'Sie erhalten kostenlosen Versand!'));
+      x.textContent = freeShipText(physical, rest);
     });
     $$('[data-free-ship-bar]').forEach(function (x) { x.value = Math.min(100, Math.round(sub / CFG.free * 100)); });
     $$('[data-delivery]').forEach(function (r) { r.checked = (r.value === cart.mode); });
@@ -186,7 +197,7 @@
       var t = physical ? x.dataset.tPhys : x.dataset.tVoucher;
       // Lieferzeit passend zum Inhalt: Kühlware reist im Kühlversand in 1–2 Werktagen (FAQ, Versandseite)
       if (physical && cart.mode === 'versand' && x.hasAttribute('data-ship-desc') && cart.hasCool()) {
-        t = '1–2 Werktage im Kühlversand, die ganze Bestellung reist zusammen';   // alles in einem Paket: auch die übrige Ware wird schneller
+        t = tx('js.cart.cool_time');   // alles in einem Paket: auch die übrige Ware wird schneller
       }
       x.textContent = t;
     });
@@ -200,17 +211,17 @@
     btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
     setTimeout(function () {
       btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy');
-      cart.add(item, qty); bump(); toast(qty + ' × ' + item.name + ' im Warenkorb');
+      cart.add(item, qty); bump(); toast(tx('js.cart.added', { qty: qty, name: item.name }));
     }, reduceMotion ? 0 : 350);
   }
 
   /* ---------- Kontaktformular (contact.html): sendet an die Edge Function send_contact (E-Mail-Versand dort, Empfänger nur in den Supabase-Secrets) ---------- */
   var contactForm = document.getElementById('contactForm');
   if (contactForm) {
-    var CMSG = { name: 'Bitte geben Sie Ihren Namen ein.', email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.', message: 'Bitte schreiben Sie uns eine Nachricht.' };
+    var CMSG = { name: tx('js.err.name'), email: tx('js.err.email'), message: tx('js.contact.err_message') };
     var CERR = {
-      zu_viele: 'Sie haben in kurzer Zeit schon mehrere Nachrichten gesendet. Bitte warten Sie ein paar Minuten.',
-      eingabe: 'Ihre Angaben konnten nicht verarbeitet werden. Bitte prüfen Sie Name, E-Mail und Nachricht (höchstens 3000 Zeichen).'
+      zu_viele: tx('js.contact.too_many'),
+      eingabe: tx('js.contact.invalid')
     };
     var cOk = document.getElementById('contact-ok'), cFail = document.getElementById('contact-fail'), cBtn = contactForm.querySelector('[type="submit"]'), cSending = false;
     contactForm.addEventListener('submit', function (e) {
@@ -227,7 +238,7 @@
       });
       if (first) { first.focus(); announce(CMSG[first.name]); return; }
       var C = window.AI_SUPABASE, fail = function (m) { cSending = false; cBtn.classList.remove('is-loading'); cBtn.removeAttribute('aria-busy'); cFail.textContent = m; cFail.hidden = false; cFail.focus(); };
-      if (!C || !C.url) { fail('Die Nachricht konnte nicht gesendet werden (keine Verbindung). Bitte laden Sie die Seite neu.'); return; }
+      if (!C || !C.url) { fail(tx('js.contact.no_conn')); return; }
       var v = function (n) { return contactForm.elements[n].value.trim(); };
       cSending = true; cBtn.classList.add('is-loading'); cBtn.setAttribute('aria-busy', 'true');
       fetch(C.url + '/functions/v1/send_contact', {
@@ -236,11 +247,11 @@
         body: JSON.stringify({ name: v('name'), email: v('email'), message: v('message'), website: v('website') })
       }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; }, function () { return { ok: false, j: {} }; }); })
         .then(function (x) {
-          if (!x.ok) { fail(CERR[x.j.error] || 'Die Nachricht konnte gerade nicht gesendet werden. Bitte versuchen Sie es später erneut oder schreiben Sie uns direkt per E-Mail.'); return; }
+          if (!x.ok) { fail(CERR[x.j.error] || tx('js.contact.failed')); return; }
           cSending = false; cBtn.classList.remove('is-loading'); cBtn.removeAttribute('aria-busy');
           contactForm.reset(); $$('.is-invalid-ai', contactForm).forEach(function (f) { f.classList.remove('is-invalid-ai'); f.removeAttribute('aria-invalid'); });
           cOk.hidden = false; cOk.focus();
-        }, function () { fail('Keine Verbindung. Bitte versuchen Sie es später erneut oder schreiben Sie uns direkt per E-Mail.'); });
+        }, function () { fail(tx('js.contact.offline')); });
     });
   }
 
@@ -249,13 +260,13 @@
      Kein Widerrufsgrund, kein Login nötig (Gastbestellungen). Texte aus Eingaben nur per textContent. ---------- */
   var wdForm = document.getElementById('withdrawForm');
   if (wdForm) {
-    var WMSG = { name: 'Bitte geben Sie Ihren Namen ein.', order: 'Bitte geben Sie Ihre Bestellnummer ein (nur Ziffern, zum Beispiel 00012).', email: 'Bitte geben Sie die E-Mail-Adresse Ihrer Bestellung ein.', items: 'Bitte nennen Sie die Artikel, die Sie widerrufen möchten.' };
-    var WFALL = ' Sie können Ihren Widerruf auch jederzeit per E-Mail an uns senden (Adresse siehe Kontaktseite).';
+    var WMSG = { name: tx('js.err.name'), order: tx('js.wd.err_order'), email: tx('js.wd.err_email'), items: tx('js.wd.err_items') };
+    var WFALL = ' ' + tx('js.wd.fallback');
     var WERR = {
-      zu_viele: 'Sie haben in kurzer Zeit schon mehrere Widerrufe gesendet. Bitte warten Sie ein paar Minuten.' + WFALL,
-      eingabe: 'Ihre Angaben konnten nicht verarbeitet werden. Bitte prüfen Sie Name, Bestellnummer und E-Mail.',
-      nicht_gefunden: 'Zu dieser Bestellnummer und E-Mail-Adresse haben wir keine Bestellung gefunden. Bitte prüfen Sie Ihre Angaben (die E-Mail-Adresse der Bestellung).' + WFALL,
-      datenbank: 'Ihr Widerruf konnte gerade nicht gespeichert werden. Es wurde nichts gesendet.' + WFALL
+      zu_viele: tx('js.wd.too_many') + WFALL,
+      eingabe: tx('js.wd.invalid'),
+      nicht_gefunden: tx('js.wd.not_found') + WFALL,
+      datenbank: tx('js.wd.db_error') + WFALL
     };
     var wStep1 = wdForm.querySelector('[data-wd-step="1"]'), wStep2 = wdForm.querySelector('[data-wd-step="2"]');
     var wReview = document.getElementById('wd-review'), wOk = document.getElementById('wd-ok'), wFail = document.getElementById('wd-fail');
@@ -294,10 +305,10 @@
         var dd = document.createElement('dd'); dd.className = 'col-sm-8'; dd.textContent = v;
         wReview.appendChild(dt); wReview.appendChild(dd);
       };
-      row('Name', el.name.value.trim());
-      row('Bestellnummer', wDigits().padStart(5, '0'));
-      row('E-Mail-Adresse', el.email.value.trim());
-      row('Umfang', wScope() === 'ganz' ? 'Gesamte Bestellung' : 'Nur diese Artikel: ' + wItems.value.trim());
+      row(tx('js.label.name'), el.name.value.trim());
+      row(tx('js.wd.label_order'), wDigits().padStart(5, '0'));
+      row(tx('js.wd.label_email'), el.email.value.trim());
+      row(tx('js.wd.label_scope'), wScope() === 'ganz' ? tx('js.wd.scope_all') : tx('js.wd.scope_part', { items: wItems.value.trim() }));
       wShow(2);
     });
     document.getElementById('wd-back').addEventListener('click', function () { wFail.hidden = true; wShow(1); });
@@ -306,7 +317,7 @@
       wFail.hidden = true;
       var C = window.AI_SUPABASE, el = wdForm.elements;
       var fail = function (m) { wSending = false; wConfirm.classList.remove('is-loading'); wConfirm.removeAttribute('aria-busy'); wFail.textContent = m; wFail.hidden = false; wFail.focus(); };
-      if (!C || !C.url) { fail('Keine Verbindung. Bitte laden Sie die Seite neu.' + WFALL); return; }
+      if (!C || !C.url) { fail(tx('js.wd.no_conn_reload') + WFALL); return; }
       wSending = true; wConfirm.classList.add('is-loading'); wConfirm.setAttribute('aria-busy', 'true');
       fetch(C.url + '/functions/v1/withdraw', {
         method: 'POST',
@@ -314,17 +325,17 @@
         body: JSON.stringify({ name: el.name.value.trim(), email: el.email.value.trim(), order_id: parseInt(wDigits(), 10), scope: wScope(), items_note: wScope() === 'teil' ? wItems.value.trim() : '', website: el.website.value.trim() })
       }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; }, function () { return { ok: false, j: {} }; }); })
         .then(function (x) {
-          if (!x.ok) { fail(WERR[x.j.error] || 'Ihr Widerruf konnte gerade nicht gesendet werden. Es wurde nichts gespeichert.' + WFALL); return; }
+          if (!x.ok) { fail(WERR[x.j.error] || tx('js.wd.send_failed') + WFALL); return; }
           wSending = false; wConfirm.classList.remove('is-loading'); wConfirm.removeAttribute('aria-busy');
           var when = '';
-          try { when = new Date(x.j.at).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'long', timeStyle: 'medium' }) + ' Uhr'; } catch (e2) { when = ''; }
-          wOk.textContent = 'Ihr Widerruf ist bei uns eingegangen' + (when ? ' (' + when + ')' : '') + '. ' +
-            (x.j.mail_sent === false ? 'Die Bestätigung per E-Mail konnten wir gerade nicht senden. Bitte notieren Sie sich diese Angaben; wir melden uns bei Ihnen.' : 'Die Bestätigung mit Datum und Uhrzeit haben wir Ihnen per E-Mail gesendet.');
+          try { when = tx('js.wd.when', { d: new Date(x.j.at).toLocaleString(LOC, { timeZone: 'Europe/Berlin', dateStyle: 'long', timeStyle: 'medium' }) }); } catch (e2) { when = ''; }
+          wOk.textContent = tx('js.wd.received') + (when ? ' (' + when + ')' : '') + '. ' +
+            (x.j.mail_sent === false ? tx('js.wd.mail_failed') : tx('js.wd.mail_ok'));
           wdForm.reset(); wItemsWrap.hidden = true; wItems.required = false;
           $$('.is-invalid-ai', wdForm).forEach(function (f) { f.classList.remove('is-invalid-ai'); f.removeAttribute('aria-invalid'); });
           wStep1.hidden = false; wStep2.hidden = true;
           wOk.hidden = false; wOk.focus();
-        }, function () { fail('Keine Verbindung. Bitte versuchen Sie es später erneut.' + WFALL); });
+        }, function () { fail(tx('js.wd.no_conn_later') + WFALL); });
     });
   }
 
@@ -376,7 +387,7 @@
   if (WISH_KEY !== 'ai_wish') {
     $$('[data-account-link]').forEach(function (a) {
       a.classList.add('is-signed-in');
-      a.setAttribute('aria-label', 'Mein Konto (angemeldet)');
+      a.setAttribute('aria-label', tx('js.account_signed_in'));
       var ic = $('.bi', a); if (ic) { ic.classList.replace('bi-person', 'bi-person-check'); }
     });
   }
@@ -384,16 +395,16 @@
   function syncWish() {
     $$('[data-wish]').forEach(function (b) {
       var on = wishes.indexOf(b.dataset.wish) > -1; b.setAttribute('aria-pressed', String(on));
-      var p = byId(b.dataset.wish); var nm = p ? p.name + ' ' : '';
-      b.setAttribute('aria-label', nm + (on ? (nm ? 'aus Meine Lieblinge entfernen' : 'Aus Meine Lieblinge entfernen') : (nm ? 'zu Meine Lieblinge hinzufügen' : 'Zu Meine Lieblinge hinzufügen')));
+      var p = byId(b.dataset.wish); var nm = p ? p.name : '';
+      b.setAttribute('aria-label', on ? (nm ? tx('js.wish.remove_named', { name: nm }) : tx('js.wish.remove')) : (nm ? tx('wish.add_named', { name: nm }) : tx('js.wish.add')));
       var ic = $('.bi', b); if (ic) { ic.classList.toggle('bi-heart-fill', on); ic.classList.toggle('bi-heart', !on); }
     });
     $$('[data-wish-badge]').forEach(function (x) { x.textContent = wishes.length; x.hidden = !wishes.length; });
-    $$('[data-wish-link]').forEach(function (x) { x.setAttribute('aria-label', 'Meine Lieblinge, ' + wishes.length + ' Artikel'); });
+    $$('[data-wish-link]').forEach(function (x) { x.setAttribute('aria-label', tx('js.wish.link_label', { n: wishes.length })); });
   }
   function toggleWish(id) {
-    var i = wishes.indexOf(id); var p = byId(id); var nm = p ? p.name : 'Artikel';
-    if (i > -1) { wishes.splice(i, 1); toast(nm + ' aus Meine Lieblinge entfernt', 'bi-info-circle-fill'); } else { wishes.push(id); toast(nm + ' zu Meine Lieblinge hinzugefügt', 'bi-heart-fill'); if (p) { track({ name: 'add_to_wishlist', product_id: id }); } }
+    var i = wishes.indexOf(id); var p = byId(id); var nm = p ? p.name : tx('js.item');
+    if (i > -1) { wishes.splice(i, 1); toast(tx('js.wish.removed', { name: nm }), 'bi-info-circle-fill'); } else { wishes.push(id); toast(tx('js.wish.added', { name: nm }), 'bi-heart-fill'); if (p) { track({ name: 'add_to_wishlist', product_id: id }); } }
     store(WISH_KEY, wishes); syncWish();
   }
   function cardsFromTemplate(ids) {
@@ -416,7 +427,7 @@
     var p = byId(id); var m = $('#quickView'); if (!p || !m || !window.bootstrap) { return; }
     qvProduct = p;
     $('[data-qv-title]', m).textContent = p.name; $('[data-qv-brand]', m).textContent = p.brand; $('[data-qv-price]', m).textContent = eur(p.price);
-    $('[data-qv-base]', m).textContent = 'Grundpreis: ' + p.base + ' · inkl. MwSt., zzgl. Versand'; $('[data-qv-desc]', m).textContent = p.desc;
+    $('[data-qv-base]', m).textContent = tx('js.cart.base', { v: p.base }) + ' · ' + tx('card.vat'); $('[data-qv-desc]', m).textContent = p.desc;
     var im = $('[data-qv-img]', m); im.src = imgSrc(p.img); im.alt = imgAlt(p.img, p.name); $('[data-qv-ai]', m).hidden = !p.ai;
     $('[data-qty-input]', m).value = 1; $('[data-qv-link]', m).href = p.url || 'product.html?id=' + p.id;
     $('[data-qv-add]', m).disabled = p.stock === 0;
@@ -425,7 +436,7 @@
   var qvAdd = $('[data-qv-add]');
   if (qvAdd) { qvAdd.addEventListener('click', function () {
     var m = $('#quickView'); var q = parseInt($('[data-qty-input]', m).value, 10) || 1;
-    cart.add(itemFrom(qvProduct), q); bump(); toast(q + ' × ' + qvProduct.name + ' im Warenkorb'); bootstrap.Modal.getInstance(m).hide();
+    cart.add(itemFrom(qvProduct), q); bump(); toast(tx('js.cart.added', { qty: q, name: qvProduct.name })); bootstrap.Modal.getInstance(m).hide();
   }); }
 
   /* ---------- Sticky-Header ---------- */
@@ -475,9 +486,9 @@
         if (img) { var im = document.createElement('img'); im.src = imgSrc(img, true); im.alt = ''; im.width = 36; im.height = 48; a.appendChild(im); }
         a.appendChild(el('span', '', label)); box.appendChild(a);
       }
-      if (prods.length) { box.appendChild(el('h2', '', 'Produkte')); prods.forEach(function (p) { opt(p.url || 'product.html?id=' + p.id, p.name, p.img); }); }
-      if (cats.length) { box.appendChild(el('h2', '', 'Kategorien')); cats.forEach(function (k) { opt('shop.html?kat=' + k, CATS[k]); }); }
-      if (!prods.length && !cats.length) { box.appendChild(el('h2', '', 'Keine Vorschläge')); opt('search.html?q=' + encodeURIComponent(q), 'Alle Ergebnisse für „' + input.value.trim() + '“ anzeigen'); }
+      if (prods.length) { box.appendChild(el('h2', '', tx('js.search.products'))); prods.forEach(function (p) { opt(p.url || 'product.html?id=' + p.id, p.name, p.img); }); }
+      if (cats.length) { box.appendChild(el('h2', '', tx('js.search.categories'))); cats.forEach(function (k) { opt('shop.html?kat=' + k, CATS[k]); }); }
+      if (!prods.length && !cats.length) { box.appendChild(el('h2', '', tx('js.search.none'))); opt('search.html?q=' + encodeURIComponent(q), tx('js.search.all', { q: input.value.trim() })); }
       box.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
     });
     input.addEventListener('keydown', function (e) {
@@ -494,7 +505,7 @@
   var sr = $('[data-search-results]');
   if (sr) {
     var sq = (new URLSearchParams(location.search).get('q') || '').trim(); var ql = sq.toLowerCase();
-    $('[data-search-term]').textContent = sq ? '„' + sq + '“' : '';
+    $('[data-search-term]').textContent = sq ? tx('js.quote', { t: sq }) : '';
     // neu aufbauen: beim Laden und nachdem db.js die Produkte aktualisiert hat (auch neue aus der Datenbank)
     var searchSent = false;
     var renderSearch = function () {
@@ -502,7 +513,7 @@
     $('[data-noresult]').hidden = true; $('[data-didyoumean]').hidden = true;
     var hits = sq ? PRODUCTS.filter(function (p) { return (p.name + ' ' + p.brand + ' ' + (CATS[p.cat] || '')).toLowerCase().indexOf(ql) > -1; }).map(function (p) { return p.id; }) : [];
     cardsFromTemplate(hits).forEach(function (c) { sr.appendChild(c); });
-    $('[data-search-status]').textContent = !sq ? 'Bitte geben Sie einen Suchbegriff ein.' : hits.length + ' Treffer gefunden.';
+    $('[data-search-status]').textContent = !sq ? tx('js.search.enter_term') : tx('js.search.hits', { n: hits.length });
     if (sq && !searchSent) { searchSent = true; track({ name: 'search', has_results: hits.length > 0 }); }   // Statistik: nur Treffer ja/nein, nie der Suchbegriff
     if (!hits.length) {
       $('[data-noresult]').hidden = false;
@@ -549,18 +560,18 @@
       if (v === 'price-asc') { a.sort(function (x, y) { return n(x, 'price') - n(y, 'price'); }); }
       if (v === 'price-desc') { a.sort(function (x, y) { return n(y, 'price') - n(x, 'price'); }); }
       if (v === 'rating') { a.sort(function (x, y) { return n(y, 'rating') - n(x, 'rating'); }); }
-      if (v === 'name') { a.sort(function (x, y) { return x.card.dataset.name.localeCompare(y.card.dataset.name, 'de'); }); }
+      if (v === 'name') { a.sort(function (x, y) { return x.card.dataset.name.localeCompare(y.card.dataset.name, LOC); }); }
       return a;
     };
     var pills = function () {
       var box = $('[data-pills]'); box.textContent = '';
       var add = function (label, input) {
-        var p = el('span', 'filter-pill', label); var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Filter entfernen: ' + label); b.appendChild(icon('bi-x-lg'));
+        var p = el('span', 'filter-pill', label); var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', tx('js.filter.remove', { label: label })); b.appendChild(icon('bi-x-lg'));
         b.addEventListener('click', function () { if (input.type === 'range') { input.value = input.max; } else { input.checked = false; } apply(true); });
         p.appendChild(b); box.appendChild(p);
       };
       $$('input[type=checkbox]:checked', form).forEach(function (c) { add($('label[for="' + c.id + '"]', form).textContent, c); });
-      if (parseFloat(priceIn.value) < parseFloat(priceIn.max)) { add('bis ' + priceIn.value + ' €', priceIn); }
+      if (parseFloat(priceIn.value) < parseFloat(priceIn.max)) { add(tx('js.filter.up_to', { v: priceIn.value }), priceIn); }
     };
     var apply = function (reset) {
       if (reset) { shown = BATCH; }
@@ -578,14 +589,14 @@
         var r = $('input[type=range]', dd); if (r && parseFloat(r.value) < parseFloat(r.max)) { n += 1; }
         var btn = $('.filter-btn', dd), out = $('[data-filter-n]', dd);
         btn.classList.toggle('has-value', n > 0); out.textContent = n > 0 ? n : '';
-        if (n > 0) { out.setAttribute('aria-label', n + ' aktiv'); } else { out.removeAttribute('aria-label'); }
+        if (n > 0) { out.setAttribute('aria-label', tx('js.filter.active', { n: n })); } else { out.removeAttribute('aria-label'); }
       });
     };
     /* Text des Ein-/Ausblenden-Buttons passend umschalten */
     var bar = $('#filterBar'), barLabel = $('[data-filter-toggle-label]');
     if (bar && barLabel) {
-      bar.addEventListener('shown.bs.collapse', function () { barLabel.textContent = 'Filter ausblenden'; });
-      bar.addEventListener('hidden.bs.collapse', function () { barLabel.textContent = 'Filter einblenden'; });
+      bar.addEventListener('shown.bs.collapse', function () { barLabel.textContent = tx('js.filter.hide'); });
+      bar.addEventListener('hidden.bs.collapse', function () { barLabel.textContent = tx('js.filter.show'); });
     }
     form.addEventListener('change', function () { apply(true); });
     form.addEventListener('input', function (e) { if (e.target === priceIn) { apply(true); } });
@@ -593,7 +604,7 @@
     sortSel.addEventListener('change', function () { apply(true); });
     $('[data-load-more]').addEventListener('click', function (e) {
       var btn = e.currentTarget, sk = $('[data-skeleton]'); sk.hidden = false; btn.disabled = true;
-      setTimeout(function () { sk.hidden = true; btn.disabled = false; shown += BATCH; apply(false); toast('Weitere Produkte geladen', 'bi-box-seam'); }, reduceMotion ? 0 : 600);
+      setTimeout(function () { sk.hidden = true; btn.disabled = false; shown += BATCH; apply(false); toast(tx('js.shop.more_loaded'), 'bi-box-seam'); }, reduceMotion ? 0 : 600);
     });
     var up = new URLSearchParams(location.search);
     ['kat', 'region'].forEach(function (k) {
@@ -630,22 +641,22 @@
     if (!isStatic && pp.id !== 'bacalhau-graudo') {  // Produkt nur in der Datenbank: Kernfelder austauschen (vorab erzeugte Seiten haben sie schon im HTML)
       var set = function (sel, v) { var x = $(sel); if (x) { x.textContent = v; } };
       set('[data-pdp-name]', pp.name); set('[data-pdp-brand]', pp.brand); set('[data-pdp-price]', eur(pp.price)); set('[data-pdp-price-sticky]', eur(pp.price));
-      set('[data-pdp-base]', pp.base); set('[data-pdp-desc]', pp.desc); document.title = pp.name + ' | Alma Ibérica Online Shop';
+      set('[data-pdp-base]', pp.base); set('[data-pdp-desc]', pp.desc); document.title = tx('js.pdp.title', { name: pp.name });
       var pim = $('[data-pdp-img]'); pim.src = imgSrc(pp.img); pim.alt = imgAlt(pp.img, pp.name); $('[data-ai-badge]').hidden = !pp.ai;
       $$('[data-add]', document).forEach(function (b) { if (b.hasAttribute('data-pdp-add')) { b.dataset.add = pp.id; b.disabled = pp.stock === 0; } });
       $$('[data-pdp] [data-wish], .sticky-buy [data-wish]').forEach(function (b) { b.dataset.wish = pp.id; });
       var th = $('[data-thumb="bacalhau"]'); th.dataset.thumb = pp.img; $('img', th).src = imgSrc(pp.img, true);
-      var stk = $('[data-pdp-stock]'); stk.textContent = pp.stock === 0 ? 'Derzeit nicht verfügbar' : (pp.stock <= 5 ? 'Nur noch ' + pp.stock + '× verfügbar' : 'Auf Lager');
+      var stk = $('[data-pdp-stock]'); stk.textContent = pp.stock === 0 ? tx('stock.out') : (pp.stock <= 5 ? tx('stock.low', { n: pp.stock }) : tx('stock.ok'));
     }
     var gm = $('[data-gallery-main]'), gi = $('img', gm);
-    gm.tabIndex = 0; gm.setAttribute('role', 'button'); gm.setAttribute('aria-label', 'Bild vergrößern');
-    var zoom = function () { var z = gm.classList.toggle('is-zoomed'); gm.setAttribute('aria-label', z ? 'Vergrößerung beenden' : 'Bild vergrößern'); };
+    gm.tabIndex = 0; gm.setAttribute('role', 'button'); gm.setAttribute('aria-label', tx('js.pdp.zoom_in'));
+    var zoom = function () { var z = gm.classList.toggle('is-zoomed'); gm.setAttribute('aria-label', z ? tx('js.pdp.zoom_out') : tx('js.pdp.zoom_in')); };
     gm.addEventListener('click', zoom);
     gm.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } });
     gm.addEventListener('mousemove', function (e) { var r = gm.getBoundingClientRect(); gm.style.setProperty('--zoom-x', ((e.clientX - r.left) / r.width * 100) + '%'); gm.style.setProperty('--zoom-y', ((e.clientY - r.top) / r.height * 100) + '%'); });
     $$('[data-thumb]').forEach(function (t) { t.addEventListener('click', function () {
       gi.src = imgSrc(t.dataset.thumb); $$('[data-thumb]').forEach(function (o) { o.setAttribute('aria-current', 'false'); }); t.setAttribute('aria-current', 'true'); gm.classList.remove('is-zoomed'); }); });
-    var addWork = function (n) { var d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) { n--; } } return d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }); };
+    var addWork = function (n) { var d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) { n--; } } return d.toLocaleDateString(LOC, { weekday: 'short', day: '2-digit', month: '2-digit' }); };
     var coolPdp = pp && pp.id === pid && !!pp.cool;   // Kühlware reist im Kühlversand: 1–2 statt 2–4 Werktage
     $('[data-delivery-date]').textContent = coolPdp ? addWork(1) + ' – ' + addWork(2) : addWork(2) + ' – ' + addWork(4);
     // Statistik: Produktseite angesehen (Preis nur, wenn das Produkt schon bekannt ist)
@@ -667,7 +678,7 @@
   var co = $('[data-checkout]');
   if (co) {
     var step = 1, steps = $$('[data-step]', co), stepper = $$('[data-stepper] li'), summary = $('[data-error-summary]'), elist = $('[data-error-list]');
-    var MSG = { vorname: 'Bitte geben Sie Ihren Vornamen ein.', nachname: 'Bitte geben Sie Ihren Nachnamen ein.', email: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.', strasse: 'Bitte geben Sie die Straße ein.', hausnr: 'Bitte geben Sie die Hausnummer ein.', plz: 'Bitte geben Sie eine fünfstellige PLZ ein.', ort: 'Bitte geben Sie Ihren Ort ein.', agb: 'Bitte bestätigen Sie AGB, Datenschutz und Widerruf.' };
+    var MSG = { vorname: tx('js.err.first_name'), nachname: tx('js.err.last_name'), email: tx('js.err.email'), strasse: tx('js.err.street'), hausnr: tx('js.err.house_no'), plz: tx('js.err.zip'), ort: tx('js.err.city'), agb: tx('js.err.terms') };
     var show = function (n) {
       step = n; steps.forEach(function (s) { s.hidden = Number(s.dataset.step) !== n; });
       stepper.forEach(function (li, i) { li.removeAttribute('aria-current'); li.classList.toggle('is-done', i < n - 1); if (i === n - 1) { li.setAttribute('aria-current', 'step'); } });
@@ -694,9 +705,9 @@
     var streetLine = function (f) { return (String(f.get('strasse') || '').trim() + ' ' + String(f.get('hausnr') || '').trim()).trim(); };
     var review = function () {
       var dl = $('[data-review]'); dl.textContent = ''; var f = new FormData(co);
-      var mode = f.get('lieferart'), rows = [['Lieferart', mode === 'abholung' ? 'Click & Collect am [Standort auswählen]' : mode === 'email' ? 'Gutschein per E-Mail (PDF zum Selbstausdrucken)' : !cart.hasPhysical() ? 'Gutschein per Post (Brief)' : 'Versand'], ['Name', f.get('vorname') + ' ' + f.get('nachname')], ['E-Mail', f.get('email')]];
-      if (mode !== 'abholung' && mode !== 'email') { rows.push(['Adresse', streetLine(f) + ', ' + f.get('plz') + ' ' + f.get('ort')]); }
-      rows.push(['Zahlung', 'Online bei Stripe (Karte, Google Pay oder PayPal)']);
+      var mode = f.get('lieferart'), rows = [[tx('delivery.legend'), mode === 'abholung' ? tx('js.review.cc') : mode === 'email' ? tx('js.review.email') : !cart.hasPhysical() ? tx('js.review.letter') : tx('ship.title')], [tx('js.label.name'), f.get('vorname') + ' ' + f.get('nachname')], [tx('form.email'), f.get('email')]];
+      if (mode !== 'abholung' && mode !== 'email') { rows.push([tx('js.label.address'), streetLine(f) + ', ' + f.get('plz') + ' ' + f.get('ort')]); }
+      rows.push([tx('checkout.s2'), tx('js.review.payment')]);
       rows.forEach(function (r) { dl.appendChild(el('dt', 'col-sm-3', r[0])); dl.appendChild(el('dd', 'col-sm-9', r[1])); });
     };
     $$('[data-next]', co).forEach(function (b) { b.addEventListener('click', function () { if (validate(steps[step - 1])) { show(step + 1); } }); });
@@ -706,15 +717,15 @@
        und Summe berechnet die Datenbank selbst. Auch Gäste dürfen bestellen; wer angemeldet
        ist (Sitzung 'ai_auth' aus account.js), bekommt automatisch seinen Rabatt. */
     var ORDER_ERR = {
-      leer: 'Ihr Warenkorb ist leer.',
-      menge: 'Eine Menge ist nicht erlaubt (1 bis 99 je Produkt, höchstens 30 Positionen).',
-      eingabe: 'Bitte prüfen Sie Ihre Angaben (Name, E-Mail-Adresse, Adresse).',
-      adresse: 'Bitte geben Sie eine vollständige Adresse mit fünfstelliger PLZ ein.',
-      zustimmung: 'Bitte bestätigen Sie AGB, Datenschutz und Widerruf.',
-      nicht_verfuegbar: 'Ein Produkt in Ihrem Warenkorb ist nicht mehr verfügbar. Bitte entfernen Sie es aus dem Warenkorb.',
-      bestand: 'Von einem Produkt ist nicht mehr genug auf Lager. Bitte verringern Sie die Menge im Warenkorb.',
-      preis_geaendert: 'Die Preise haben sich geändert. Bitte laden Sie die Seite neu und prüfen Sie Ihren Warenkorb.',
-      zu_viele_bestellungen: 'Im Moment sind sehr viele Bestellungen eingegangen. Bitte versuchen Sie es in einigen Minuten erneut.'
+      leer: tx('js.order.err_leer'),
+      menge: tx('js.order.err_menge'),
+      eingabe: tx('js.order.err_eingabe'),
+      adresse: tx('js.order.err_adresse'),
+      zustimmung: tx('js.err.terms'),
+      nicht_verfuegbar: tx('js.order.err_nicht_verfuegbar'),
+      bestand: tx('js.order.err_bestand'),
+      preis_geaendert: tx('js.order.err_preis_geaendert'),
+      zu_viele_bestellungen: tx('js.order.err_zu_viele')
     };
     var orderClient = null, sending = false;
     var getOrderClient = function () {
@@ -729,7 +740,7 @@
     };
     var showDone = function (data) {
       co.hidden = true; var ok = $('[data-success]'), info = $('[data-order-info]', ok);
-      if (info && data) { info.textContent = 'Vielen Dank! Ihre Bestellung Nr. ' + String(data.order_id).padStart(5, '0') + ' (Summe ' + eur(data.total_cents / 100) + ') wurde gespeichert. Das ist ein Prototyp: Es wurde keine Zahlung ausgelöst und nichts versendet.'; }
+      if (info && data) { info.textContent = tx('js.order.done', { nr: String(data.order_id).padStart(5, '0'), sum: eur(data.total_cents / 100) }); }
       ok.hidden = false; ok.tabIndex = -1; ok.focus(); cart.clear();
     };
     /* Bezahlung (datenmodell.md 4.10b): Nach place_order ruft der Shop die Edge Function create_checkout
@@ -740,14 +751,14 @@
     var payGet = function () { try { return JSON.parse(sessionStorage.getItem(PAY_KEY) || 'null'); } catch (e) { return null; } };
     var paySet = function (v) { try { if (v) { sessionStorage.setItem(PAY_KEY, JSON.stringify(v)); } else { sessionStorage.removeItem(PAY_KEY); } } catch (e) { /* Speicher gesperrt */ } };
     var PAY_ERR = {
-      bereits_bezahlt: 'Diese Bestellung ist schon bezahlt.',
-      nicht_offen: 'Diese Bestellung wartet nicht mehr auf Zahlung (zum Beispiel weil die Zeit abgelaufen ist). Bitte bestellen Sie noch einmal.',
-      nicht_gefunden: 'Diese Bestellung wurde nicht gefunden. Bitte bestellen Sie noch einmal.',
-      zahlungsdienst: 'Der Zahlungsdienst ist gerade nicht erreichbar. Ihre Bestellung bleibt etwa 30 Minuten reserviert, Sie können es gleich noch einmal versuchen.'
+      bereits_bezahlt: tx('js.pay.err_bereits_bezahlt'),
+      nicht_offen: tx('js.pay.err_nicht_offen'),
+      nicht_gefunden: tx('js.pay.err_nicht_gefunden'),
+      zahlungsdienst: tx('js.pay.err_zahlungsdienst')
     };
     var startPayment = function (id, token, fail) {
       var C = window.AI_SUPABASE;
-      if (!C || !C.url) { fail('Die Bezahlung ist gerade nicht möglich (keine Verbindung). Bitte laden Sie die Seite neu.'); return; }
+      if (!C || !C.url) { fail(tx('js.pay.no_conn')); return; }
       fetch(C.url + '/functions/v1/create_checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: C.key },
@@ -756,8 +767,8 @@
         .then(function (x) {
           // nur die echte Stripe-Bezahlseite akzeptieren
           if (x.ok && /^https:\/\/checkout\.stripe\.com\//.test(String(x.j.url))) { window.location.assign(x.j.url); return; }
-          fail(PAY_ERR[x.j.error] || 'Die Bezahlung konnte nicht gestartet werden. Bitte versuchen Sie es später erneut.');
-        }, function () { fail('Keine Verbindung zum Zahlungsdienst. Bitte versuchen Sie es später erneut.'); });
+          fail(PAY_ERR[x.j.error] || tx('js.pay.start_failed'));
+        }, function () { fail(tx('js.pay.no_service')); });
     };
     // Zurück-Taste von Stripe: Seite aus dem Zwischenspeicher neu laden, damit nichts "hängt"
     window.addEventListener('pageshow', function (ev) { if (ev.persisted) { window.location.reload(); } });
@@ -766,7 +777,7 @@
       if (back === 'ok' && cart.items.length) {
         paySet(null); cart.clear(); track({ name: 'purchase' });   // ohne Betrag und Artikel (datenmodell.md 4.15)
         co.hidden = true; var ok = $('[data-success]'), info = $('[data-order-info]', ok);
-        if (info) { info.textContent = 'Vielen Dank! Ihre Zahlung wurde bei Stripe abgeschlossen, Ihre Bestellung wird bestätigt. Das ist ein Demo-Shop im Testmodus: Es wurde kein echtes Geld abgebucht und nichts versendet.'; }
+        if (info) { info.textContent = tx('js.pay.done'); }
         ok.hidden = false; ok.tabIndex = -1; ok.focus();
       } else if (back === 'abbruch' && retry) {
         var p = payGet(); if (!p) { return; }
@@ -781,16 +792,16 @@
     co.addEventListener('submit', function (e) {
       e.preventDefault();
       if (sending) { return; }
-      if (!cart.items.length) { toast('Ihr Warenkorb ist leer.', 'bi-exclamation-circle-fill'); return; }
+      if (!cart.items.length) { toast(tx('js.order.err_leer'), 'bi-exclamation-circle-fill'); return; }
       if (!validate(steps[2])) { return; }
       var f = new FormData(co), box = $('[data-order-error]', co); if (box) { box.hidden = true; }
       if (f.get('website')) { showDone(null); return; }           // Honeypot: nur Bots füllen das Feld aus
       var gifts = cart.items.filter(function (x) { return String(x.id).indexOf('x-') === 0; });
-      if (gifts.length) { orderError('Diese Artikel können noch nicht online bestellt werden: ' + gifts.map(function (x) { return x.name; }).join(', ') + '. Bitte entfernen Sie sie aus dem Warenkorb.'); return; }
+      if (gifts.length) { orderError(tx('js.order.gifts', { list: gifts.map(function (x) { return x.name; }).join(', ') })); return; }
       var tooMany = cart.items.filter(function (x) { return availableLeft(x) !== null; });
-      if (tooMany.length) { orderError('Von diesem Produkt ist nicht genug auf Lager. Bitte verringern Sie die Menge im Warenkorb. ' + tooMany.map(function (x) { return stockText(x, availableLeft(x)); }).join(' ')); return; }
+      if (tooMany.length) { orderError(tx('js.order.stock_prefix') + ' ' + tooMany.map(function (x) { return stockText(x, availableLeft(x)); }).join(' ')); return; }
       var client = getOrderClient();
-      if (!client) { orderError('Die Bestellung ist gerade nicht möglich (keine Verbindung zur Datenbank). Bitte laden Sie die Seite neu.'); return; }
+      if (!client) { orderError(tx('js.order.no_db')); return; }
       cart.items.forEach(function (x) { var p = x.to ? null : byId(x.id); if (p) { x.price = p.price; x.cool = !!p.cool; } });   // aktuelle Preise aus der Datenbank
       cart.save(); render();
       var btn = $('button[type=submit]', co), mode = f.get('lieferart'), pickup = mode === 'abholung' || mode === 'email';
@@ -816,12 +827,12 @@
           p_expected_total_cents: guest ? Math.round((cart.subtotal() + cart.shipping()) * 100) : null
         });
       }).then(function (r) {
-        if (r.error) { done(); orderError(ORDER_ERR[String(r.error.message || '').trim()] || 'Die Bestellung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.'); return; }
-        if (!r.data || !r.data.pay_token) { done(); orderError('Die Bestellung konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.'); return; }
+        if (r.error) { done(); orderError(ORDER_ERR[String(r.error.message || '').trim()] || tx('js.order.save_failed')); return; }
+        if (!r.data || !r.data.pay_token) { done(); orderError(tx('js.order.save_failed')); return; }
         // Bestellung ist gespeichert (Status "offen"): jetzt bezahlen. Der Warenkorb bleibt, bis die Zahlung da ist.
         paySet({ id: r.data.order_id, token: r.data.pay_token });
-        startPayment(r.data.order_id, r.data.pay_token, function (m) { done(); orderError(m + ' Ihre Bestellung Nr. ' + String(r.data.order_id).padStart(5, '0') + ' ist reserviert.'); });
-      }, function () { done(); orderError('Keine Verbindung zur Datenbank. Bitte versuchen Sie es später erneut.'); });
+        startPayment(r.data.order_id, r.data.pay_token, function (m) { done(); orderError(m + ' ' + tx('js.order.reserved', { nr: String(r.data.order_id).padStart(5, '0') })); });
+      }, function () { done(); orderError(tx('js.order.no_db_later')); });
     });
   }
 
@@ -864,13 +875,13 @@
     vForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var a = amountOf(), to = vTo.value.trim(), from = vFrom.value.trim(), msg = vMsg.value.trim(), bad = [];
-      var aMsg = a === null ? 'Bitte geben Sie den Betrag in ganzen Euro ein, zum Beispiel 50.' : a < V_MIN ? 'Der Mindestbetrag ist ' + V_MIN + ' €.' : a > V_MAX ? 'Der Höchstbetrag ist ' + V_MAX + ' €.' : '';
+      var aMsg = a === null ? tx('js.voucher.amount_whole') : a < V_MIN ? tx('js.voucher.min', { v: V_MIN }) : a > V_MAX ? tx('js.voucher.max', { v: V_MAX }) : '';
       fieldErr(vAmount, aMsg); if (aMsg) { bad.push([vAmount, aMsg]); }
-      fieldErr(vTo, to ? '' : 'Bitte tragen Sie den Namen der beschenkten Person ein.'); if (!to) { bad.push([vTo, 'Name der beschenkten Person fehlt.']); }
-      fieldErr(vFrom, from ? '' : 'Bitte tragen Sie Ihren Namen ein.'); if (!from) { bad.push([vFrom, 'Ihr Name fehlt.']); }
+      fieldErr(vTo, to ? '' : tx('js.voucher.err_to')); if (!to) { bad.push([vTo, tx('js.voucher.list_to')]); }
+      fieldErr(vFrom, from ? '' : tx('js.voucher.err_from')); if (!from) { bad.push([vFrom, tx('js.voucher.list_from')]); }
       vErrBox.textContent = '';
       if (bad.length) {
-        vErrBox.appendChild(el('p', 'mb-1 fw-semibold', 'Bitte prüfen Sie Ihre Angaben:'));
+        vErrBox.appendChild(el('p', 'mb-1 fw-semibold', tx('js.voucher.check')));
         var ul = el('ul', 'mb-0');
         bad.forEach(function (b) { var li = el('li'); var l = el('a', '', b[1]); l.href = '#' + b[0].id; l.addEventListener('click', function (ev) { ev.preventDefault(); b[0].focus(); }); li.appendChild(l); ul.appendChild(li); });
         vErrBox.appendChild(ul); vErrBox.hidden = false; vErrBox.focus(); return;
@@ -878,7 +889,7 @@
       vErrBox.hidden = true;
       var key = 'gutschein-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
       var btn = $('button[type=submit]', vForm);
-      addToCart(btn, { id: 'wertgutschein', key: key, name: 'Wertgutschein ' + eur(a).replace(',00', ''), price: a, amountCents: a * 100, img: 'gutschein', cool: false, voucher: true, to: to, from: from, message: msg }, 1);
+      addToCart(btn, { id: 'wertgutschein', key: key, name: tx('js.voucher.name', { v: eur(a).replace(',00', '') }), price: a, amountCents: a * 100, img: 'gutschein', cool: false, voucher: true, to: to, from: from, message: msg }, 1);
     });
     preview();
   }
@@ -892,9 +903,9 @@
   /* ---------- Kühlversand erklären (Popover: Klick, Tippen oder Enter; Esc und Klick daneben schließen) ---------- */
   var coolTips = [];
   if (window.bootstrap && window.bootstrap.Popover) {
-    var coolText = 'Kühlpflichtige Ware (z. B. Käse, Schinken) reist gekühlt und schneller. Liegt ein solcher Artikel im Warenkorb, reist die gesamte Bestellung zusammen im Kühlversand und kommt in 1–2 Werktagen. Der Aufschlag von ' + eur(CFG.cool) + ' fällt einmal je Bestellung an, nicht je Artikel.';
+    var coolText = tx('js.cool.text', { cost: eur(CFG.cool) });
     $$('[data-cool-info]').forEach(function (b) {
-      coolTips.push(new window.bootstrap.Popover(b, { title: 'Was ist Kühlversand?', content: coolText, trigger: 'click', placement: 'top', container: 'body' }));
+      coolTips.push(new window.bootstrap.Popover(b, { title: tx('cool.what'), content: coolText, trigger: 'click', placement: 'top', container: 'body' }));
     });
     var closeTips = function () { coolTips.forEach(function (t) { t.hide(); }); };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeTips(); } });
@@ -911,14 +922,14 @@
     var statusEl = $('#cookieStatus');
     var showStatus = function () {
       var c = current();
-      statusEl.textContent = c ? (c.stat ? 'Aktuell: Sie haben Statistik und Chat-Speicherung angenommen.' : 'Aktuell: Sie haben Statistik und Chat-Speicherung abgelehnt.') : '';
+      statusEl.textContent = c ? (c.stat ? tx('js.cookie.status_on') : tx('js.cookie.status_off')) : '';
     };
     var consent = function (stat) {
       store('ai_consent', { stat: !!stat, v: 5 });
       if (!stat) { try { sessionStorage.removeItem('ai_sid'); sessionStorage.removeItem('ai_ab'); } catch (e) { /* ignorieren */ } }
       bar.hidden = true;
       document.dispatchEvent(new CustomEvent('ai:consent-changed', { detail: { stat: !!stat } }));
-      toast(stat ? 'Danke, Statistik und Chat-Speicherung sind an.' : 'Alles klar, es wird nichts gezählt oder gespeichert.');
+      toast(stat ? tx('js.cookie.thanks_on') : tx('js.cookie.thanks_off'));
     };
     if (!current()) { bar.hidden = false; }
     $$('[data-cookie]').forEach(function (b) { b.addEventListener('click', function () { consent(b.dataset.cookie === 'accept'); }); });
@@ -961,13 +972,13 @@
     var dotWrap = document.createElement('div'); dotWrap.className = 'hero-dots';
     var dots = slides.map(function (s, i) {
       var d = document.createElement('button'); d.type = 'button'; d.className = 'hero-dot';
-      d.setAttribute('aria-label', 'Bild ' + (i + 1) + ' von ' + slides.length);
+      d.setAttribute('aria-label', tx('js.hero.image', { n: i + 1, total: slides.length }));
       d.addEventListener('click', function () { show(i); if (playing) { schedule(); } });
       dotWrap.appendChild(d); return d;
     });
     heroBox.insertBefore(dotWrap, heroBtn);
     var setHeroBtn = function (on) {
-      heroBtn.setAttribute('aria-label', on ? 'Animation anhalten' : 'Animation fortsetzen');
+      heroBtn.setAttribute('aria-label', on ? tx('js.hero.pause') : tx('js.hero.play'));
       heroBtn.firstElementChild.className = 'bi ' + (on ? 'bi-pause-fill' : 'bi-play-fill');
     };
     /* Folien 2 bis 9 laden erst nach dem Seitenstart (Ladezeit): Die Bilder tragen data-src/data-srcset
@@ -1008,24 +1019,20 @@
   $$('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var txt = b.getAttribute('data-copy');
-      function ok() { toast('Kopiert: ' + txt, 'bi-clipboard-check'); }
+      function ok() { toast(tx('js.copied', { t: txt }), 'bi-clipboard-check'); }
       function fallback() {
         var t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0';
         document.body.appendChild(t); t.select();
-        try { document.execCommand('copy'); ok(); } catch (e) { toast('Kopieren nicht möglich, bitte von Hand markieren.', 'bi-exclamation-circle-fill'); }
+        try { document.execCommand('copy'); ok(); } catch (e) { toast(tx('js.copy_failed'), 'bi-exclamation-circle-fill'); }
         document.body.removeChild(t);
       }
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(ok, fallback); } else { fallback(); }
     });
   });
 
-  /* ---------- Sprachumschalter (Prototyp: nur Auswahl, noch keine Übersetzungen) ---------- */
-  var langBtns = $$('.lang-btn');
-  langBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      langBtns.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
-      if (b.dataset.lang !== 'de') { toast('Prototyp: Sprachversion „' + b.textContent + '“ ist noch nicht verfügbar.', 'bi-translate'); }
-    });
+  /* ---------- Sprachumschalter: Links in die andere Sprachfassung (Abfrage und Anker der Seite, z. B. ?kat=wein, bleiben erhalten) ---------- */
+  $$('.lang-btn').forEach(function (a) {
+    a.addEventListener('click', function () { a.href = a.getAttribute('href').split(/[?#]/)[0] + location.search + location.hash; });
   });
 
   /* ---------- Karussell: Pfeile (Desktop) und Punkte (kleine Geräte) ---------- */
@@ -1036,7 +1043,7 @@
       var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label);
       b.innerHTML = '<i class="bi ' + icon + '" aria-hidden="true"></i>'; return b;
     }
-    var prev = mk('ai-car-btn ai-car-prev', 'bi-chevron-left', 'Zurück'), next = mk('ai-car-btn ai-car-next', 'bi-chevron-right', 'Weiter');
+    var prev = mk('ai-car-btn ai-car-prev', 'bi-chevron-left', tx('js.car.prev')), next = mk('ai-car-btn ai-car-next', 'bi-chevron-right', tx('js.car.next'));
     var dots = document.createElement('div'); dots.className = 'ai-car-dots';
     wrap.insertBefore(prev, car); wrap.appendChild(next); wrap.appendChild(dots);
     function pages() { return Math.max(1, Math.ceil((car.scrollWidth - 2) / car.clientWidth)); }
@@ -1045,7 +1052,7 @@
       dots.innerHTML = '';
       for (var i = 0; i < pages(); i++) {
         (function (n) {
-          var d = document.createElement('button'); d.type = 'button'; d.className = 'ai-car-dot'; d.setAttribute('aria-label', 'Seite ' + (n + 1) + ' von ' + pages());
+          var d = document.createElement('button'); d.type = 'button'; d.className = 'ai-car-dot'; d.setAttribute('aria-label', tx('js.car.page', { n: n + 1, total: pages() }));
           d.addEventListener('click', function () { var max = car.scrollWidth - car.clientWidth; car.scrollTo({ left: pages() > 1 ? max * n / (pages() - 1) : 0 }); });
           dots.appendChild(d);
         })(i);
@@ -1070,7 +1077,7 @@
   $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });
   $$('form').forEach(function (f) {
     var own = f.hasAttribute('data-checkout') || f.hasAttribute('data-search') || f.hasAttribute('data-filter-form') || f.id === 'withdrawForm';
-    if (!own) { f.addEventListener('submit', function (e) { e.preventDefault(); toast('Prototyp: Formular wurde nicht gesendet.', 'bi-info-circle-fill'); }); }
+    if (!own) { f.addEventListener('submit', function (e) { e.preventDefault(); toast(tx('js.prototype_form'), 'bi-info-circle-fill'); }); }
   });
   render(); syncWish();
 

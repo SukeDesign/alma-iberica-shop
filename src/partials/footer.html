@@ -6,46 +6,46 @@
         <p>{{promise}}</p>
         <!-- Local SEO: sichtbare NAP-Daten (Name, Adresse, Telefon) auf jeder Seite; müssen mit JSON-LD (build.py, BRAND) übereinstimmen -->
         <address class="mb-0">
-          <p class="mb-1"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{street}}, {{zip}} {{city}} (Click &amp; Collect)</p>
+          <p class="mb-1"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{street}}, {{zip}} {{city}} ({{t:footer.cc}})</p>
           <p class="mb-1"><i class="bi bi-clock" aria-hidden="true"></i> {{hours}}</p>
           <p class="mb-1"><i class="bi bi-telephone" aria-hidden="true"></i> <a href="tel:{{phone_raw}}">{{phone}}</a></p>
           <p><i class="bi bi-envelope" aria-hidden="true"></i> <a href="mailto:{{email}}">{{email}}</a></p>
         </address>
       </div>
-      <div class="col-6 col-lg-2"><h2>Shop</h2><ul><li><a href="shop.html">Alle Produkte</a></li><li><a href="gifts.html">Geschenkkörbe</a></li><li><a href="shipping.html">Versand</a></li></ul></div>
-      <div class="col-6 col-lg-3"><h2>Service</h2><ul><li><a href="contact.html">Kontakt &amp; Anfahrt</a></li><li><a href="faq.html">FAQ</a></li><li><a href="withdrawal.html">Widerruf &amp; Rückgabe</a></li></ul></div>
+      <div class="col-6 col-lg-2"><h2>{{t:footer.shop}}</h2><ul><li><a href="shop.html">{{t:footer.all_products}}</a></li><li><a href="gifts.html">{{t:footer.gifts}}</a></li><li><a href="shipping.html">{{t:ship.title}}</a></li></ul></div>
+      <div class="col-6 col-lg-3"><h2>{{t:footer.service}}</h2><ul><li><a href="contact.html">{{t:footer.contact}}</a></li><li><a href="faq.html">{{t:footer.faq}}</a></li><li><a href="withdrawal.html">{{t:footer.withdrawal}}</a></li></ul></div>
       <div class="col-12 col-lg-3">
-        <h2>Sichere Zahlung</h2>
-        <ul class="pay-icons mb-3" aria-label="Akzeptierte Zahlungsarten"><li><i class="bi bi-paypal" aria-hidden="true"></i><span class="visually-hidden">PayPal</span></li><li><i class="bi bi-credit-card-2-front" aria-hidden="true"></i><span class="visually-hidden">Kreditkarte</span></li><li><i class="bi bi-google" aria-hidden="true"></i><span class="visually-hidden">Google Pay</span></li></ul>
-        <p class="small">Alle Preise inkl. gesetzl. MwSt., zzgl. <a href="shipping.html">Versandkosten</a>.</p>
+        <h2>{{t:footer.pay}}</h2>
+        <ul class="pay-icons mb-3" aria-label="{{ta:footer.pay_methods}}"><li><i class="bi bi-paypal" aria-hidden="true"></i><span class="visually-hidden">PayPal</span></li><li><i class="bi bi-credit-card-2-front" aria-hidden="true"></i><span class="visually-hidden">{{t:footer.credit_card}}</span></li><li><i class="bi bi-google" aria-hidden="true"></i><span class="visually-hidden">Google Pay</span></li></ul>
+        <p class="small">{{t:footer.prices_html}}</p>
       </div>
     </div>
     <hr class="border-secondary my-4">
-    <nav aria-label="Rechtliches" class="d-flex flex-wrap gap-3 small align-items-center">
-      <a class="btn btn-outline-light" href="withdrawal.html#vertrag-widerrufen">Vertrag widerrufen</a>
-      <a href="imprint.html">Impressum</a><a href="privacy.html">Datenschutz</a><a href="terms.html">AGB</a><a href="withdrawal.html">Widerrufsbelehrung</a><a href="credits.html">Bildnachweis</a><button type="button" class="footer-link-btn" data-cookie-settings>Datenschutz-Einstellungen</button>
+    <nav aria-label="{{ta:footer.legal}}" class="d-flex flex-wrap gap-3 small align-items-center">
+      <a class="btn btn-outline-light" href="withdrawal.html#vertrag-widerrufen">{{t:footer.withdraw_btn}}</a>
+      <a href="imprint.html">{{t:footer.imprint}}</a><a href="privacy.html">{{t:footer.privacy}}</a><a href="terms.html">{{t:footer.terms}}</a><a href="withdrawal.html">{{t:footer.withdrawal_notice}}</a><a href="credits.html">{{t:footer.credits}}</a><button type="button" class="footer-link-btn" data-cookie-settings>{{t:footer.privacy_settings}}</button>
     </nav>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3">
-      <p class="small mb-0 footer-copy">© <span data-year>2026</span> sukedesign · {{brand}} Online Shop</p>
-      <button type="button" class="btn-to-top" data-to-top><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">Nach oben</span></button>
+      <p class="small mb-0 footer-copy">© <span data-year>2026</span> {{t:footer.copy}}</p>
+      <button type="button" class="btn-to-top" data-to-top><i class="bi bi-arrow-up" aria-hidden="true"></i><span class="visually-hidden">{{t:footer.top}}</span></button>
     </div>
   </div>
 </footer>
 
 <!-- Warenkorb-Offcanvas (wird von alma.js befüllt) -->
 <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel">
-  <div class="offcanvas-header"><h2 class="offcanvas-title h4" id="cartOffcanvasLabel">Warenkorb</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Warenkorb schließen"></button></div>
+  <div class="offcanvas-header"><h2 class="offcanvas-title h4" id="cartOffcanvasLabel">{{t:cart.title}}</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ta:cart.close}}"></button></div>
   <div class="offcanvas-body d-flex flex-column">
     <div class="free-ship mb-3" data-free-ship-box>
       <p class="mb-1 fw-semibold text-dark" data-free-ship-text aria-live="polite"></p>
-      <progress max="100" value="0" data-free-ship-bar aria-label="Fortschritt zum kostenlosen Versand"></progress>
+      <progress max="100" value="0" data-free-ship-bar aria-label="{{ta:cart.progress}}"></progress>
     </div>
     <div data-cart-lines class="flex-grow-1"></div>
     <div class="border-top pt-3" data-cart-footer>
-      <div class="d-flex justify-content-between fw-semibold text-dark fs-5"><span>Zwischensumme</span><span data-cart-subtotal>0,00 €</span></div>
-      <p class="small mb-3">inkl. MwSt., zzgl. Versand. Grundpreise je Artikel.</p>
-      <a class="btn btn-primary w-100 mb-2" href="checkout.html"><i class="bi bi-lock" aria-hidden="true"></i> Zur Kasse</a>
-      <a class="btn btn-outline-primary w-100" href="cart.html">Warenkorb ansehen</a>
+      <div class="d-flex justify-content-between fw-semibold text-dark fs-5"><span>{{t:cart.subtotal}}</span><span data-cart-subtotal>0,00 €</span></div>
+      <p class="small mb-3">{{t:cart.vat_note}}</p>
+      <a class="btn btn-primary w-100 mb-2" href="checkout.html"><i class="bi bi-lock" aria-hidden="true"></i> {{t:cart.checkout}}</a>
+      <a class="btn btn-outline-primary w-100" href="cart.html">{{t:cart.view}}</a>
     </div>
   </div>
 </div>
@@ -54,19 +54,19 @@
 <div class="modal fade" id="quickView" tabindex="-1" aria-labelledby="quickViewLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
-      <div class="modal-header"><h2 class="modal-title h4" id="quickViewLabel" data-qv-title>Produkt</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button></div>
+      <div class="modal-header"><h2 class="modal-title h4" id="quickViewLabel" data-qv-title>{{t:qv.product}}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ta:common.close}}"></button></div>
       <div class="modal-body"><div class="row g-3">
-        <div class="col-md-6"><div class="qv-media"><img data-qv-img src="assets/img/bacalhau.webp" alt="" width="308" height="410" class="w-100 rounded-3"><span class="ai-badge" data-qv-ai hidden>KI-generiert</span></div></div>
+        <div class="col-md-6"><div class="qv-media"><img data-qv-img src="assets/img/bacalhau.webp" alt="" width="308" height="410" class="w-100 rounded-3"><span class="ai-badge" data-qv-ai hidden>{{t:badge.ai}}</span></div></div>
         <div class="col-md-6">
           <p class="p-brand mb-1" data-qv-brand></p>
           <p class="pdp-price price mb-0" data-qv-price></p>
           <p class="small" data-qv-base></p>
           <p data-qv-desc></p>
           <div class="d-flex flex-wrap gap-2 align-items-center">
-            <div class="qty"><button type="button" data-qty-minus aria-label="Menge verringern"><i class="bi bi-dash" aria-hidden="true"></i></button><input type="text" inputmode="numeric" value="1" aria-label="Menge" data-qty-input><button type="button" data-qty-plus aria-label="Menge erhöhen"><i class="bi bi-plus" aria-hidden="true"></i></button></div>
-            <button type="button" class="btn btn-primary" data-qv-add><i class="bi bi-bag-plus" aria-hidden="true"></i> In den Warenkorb</button>
+            <div class="qty"><button type="button" data-qty-minus aria-label="{{ta:qty.minus}}"><i class="bi bi-dash" aria-hidden="true"></i></button><input type="text" inputmode="numeric" value="1" aria-label="{{ta:qty.label}}" data-qty-input><button type="button" data-qty-plus aria-label="{{ta:qty.plus}}"><i class="bi bi-plus" aria-hidden="true"></i></button></div>
+            <button type="button" class="btn btn-primary" data-qv-add><i class="bi bi-bag-plus" aria-hidden="true"></i> {{t:card.add}}</button>
           </div>
-          <p class="mt-3 mb-0"><a data-qv-link href="product.html">Alle Details ansehen</a></p>
+          <p class="mt-3 mb-0"><a data-qv-link href="product.html">{{t:qv.details}}</a></p>
         </div>
       </div></div>
     </div>
@@ -84,21 +84,22 @@
   <div class="container">
     <div class="row align-items-center g-3">
       <div class="col-lg-8">
-        <h2 class="h5 mb-1" id="cookieTitle">Darf {{brand}} mitzählen und Chat-Fragen speichern?</h2>
-        <p class="mb-1 small" id="cookieText">Mit Ihrer Einwilligung zählen wir, welche Seiten und Produkte angesehen werden, was in den Warenkorb kommt und ob bestellt wird. Außerdem speichern wir Ihre Fragen an den Chat (Galo) 30 Tage als Text, auch gesprochene, nie als Aufnahme. Ohne Namen, ohne Adresse.</p>
-        <p class="mb-0 small">Ändern können Sie Ihre Entscheidung jederzeit unten auf jeder Seite unter <a href="privacy.html#statistik">Datenschutzerklärung</a>.</p>
+        <h2 class="h5 mb-1" id="cookieTitle">{{t:cookie.title}}</h2>
+        <p class="mb-1 small" id="cookieText">{{t:cookie.text}}</p>
+        <p class="mb-0 small">{{t:cookie.change_html}}</p>
         <p class="mb-0 small fw-semibold" id="cookieStatus" role="status" aria-live="polite"></p>
       </div>
       <div class="col-lg-4 cookie-actions">
-        <button type="button" class="btn btn-primary" data-cookie="decline">Ablehnen</button>
-        <button type="button" class="btn btn-primary" data-cookie="accept">Annehmen</button>
+        <button type="button" class="btn btn-primary" data-cookie="decline">{{t:cookie.decline}}</button>
+        <button type="button" class="btn btn-primary" data-cookie="accept">{{t:cookie.accept}}</button>
       </div>
     </div>
   </div>
 </div>
 {{galo_widget}}
 <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
-<script src="assets/dist/products.min.js" defer></script>
+{{i18n_script}}
+{{products_script}}
 <script src="assets/js/vendor/supabase.js" defer></script>
 <script src="assets/dist/supabase-config.min.js" defer></script>
 <script src="assets/dist/track.min.js" defer></script>

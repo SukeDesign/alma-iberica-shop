@@ -1,0 +1,6 @@
+{
+  "de": { "name": "Deutsch",   "hreflang": "de-DE", "og_locale": "de_DE", "freigegeben": true },
+  "pt": { "name": "Português", "hreflang": "pt-PT", "og_locale": "pt_PT", "freigegeben": false, "status": "Entwurf, noch nicht geprüft" },
+  "en": { "name": "English",   "hreflang": "en-GB", "og_locale": "en_GB", "freigegeben": false, "status": "Entwurf, noch nicht geprüft" },
+  "es": { "name": "Español",   "hreflang": "es-ES", "og_locale": "es_ES", "freigegeben": false, "status": "Entwurf, noch nicht geprüft" }
+}

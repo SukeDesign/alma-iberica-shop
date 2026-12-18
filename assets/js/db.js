@@ -20,6 +20,9 @@
 (function () {
   'use strict';
   var CFG = window.AI_SUPABASE;
+  var ROOT = document.body.dataset.root || '';   // '' im Stammordner (Deutsch), '../' in en/, pt/, es/
+  var LANG = window.AI_LANG || 'de', LOC = window.AI_LOCALE || 'de-DE';
+  var tx = window.AI_t || function (k) { return k; };   // Texte der Seitensprache (assets/js/i18n-<sprache>.js, erzeugt von build.py)
   var PRODUCTS = window.AI_PRODUCTS || [];
   var COLS = 'id,name,brand,price_cents,amount,unit,stock,cool,description,allergens,region_id,category_id,bio,trad,rating,rating_count,badges,img';
   var IMG_V = '?v=2';   // wie in alma.js
@@ -28,7 +31,7 @@
   // Hochgeladene Bilder (Verwaltung, Reiter „Bilder“): Datei im öffentlichen Speicher, Alt-Text und Bildnachweis in der Tabelle images.
   // window.AI_UPLOADS = { kurzname: { url, small, alt } } liest auch alma.js (Warenkorb, Suche, Schnellansicht).
   var UPLOADS = window.AI_UPLOADS = window.AI_UPLOADS || {};
-  function imgSrc(name, small) { var u = UPLOADS[name]; return u ? (small ? u.small : u.url) : 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
+  function imgSrc(name, small) { var u = UPLOADS[name]; return u ? (small ? u.small : u.url) : ROOT + 'assets/img/' + name + (small ? '-s' : '') + '.webp' + IMG_V; }
   function imgAlt(name, fallback) { var u = UPLOADS[name]; return u && u.alt ? u.alt : fallback; }
   function storageUrl(path) { return CFG.url.replace(/\/$/, '') + '/storage/v1/object/public/product-images/' + path; }
   // Seite „Bildnachweis“ (credits.html): Nachweis der hochgeladenen Bilder unter die feste Liste hängen (nur textContent)
@@ -36,7 +39,7 @@
     var td = document.createElement('td'); td.setAttribute('data-label', label);
     if (href && /^https:\/\//.test(href)) {
       var a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
-      var v = document.createElement('span'); v.className = 'visually-hidden'; v.textContent = ' (öffnet in neuem Tab)'; a.appendChild(v); td.appendChild(a);
+      var v = document.createElement('span'); v.className = 'visually-hidden'; v.textContent = ' ' + tx('js.new_tab'); a.appendChild(v); td.appendChild(a);
     } else { td.textContent = text; }
     return td;
   }
@@ -45,11 +48,11 @@
     rows.forEach(function (r) {
       var tr = document.createElement('tr'), th = document.createElement('th');
       th.scope = 'row'; th.textContent = r.alt; tr.appendChild(th);
-      var origin = r.credit_open ? '[Herkunft noch offen]' : (r.origin_note || '–');
-      if (r.ai_generated) { origin += ' Im Shop als „KI-generiert“ gekennzeichnet.'; }
-      tr.appendChild(creditCell('Herkunft', origin));
-      tr.appendChild(creditCell('Urheber/in', r.author || '[noch offen]'));
-      tr.appendChild(creditCell('Lizenz', r.license || '[noch offen]', r.source_url));
+      var origin = r.credit_open ? tx('js.credits.open_origin') : (r.origin_note || '–');
+      if (r.ai_generated) { origin += ' ' + tx('js.credits.ai_note'); }
+      tr.appendChild(creditCell(tx('credits.col.herkunft'), origin));
+      tr.appendChild(creditCell(tx('credits.col.urheber'), r.author || tx('js.credits.open')));
+      tr.appendChild(creditCell(tx('credits.col.lizenz'), r.license || tx('js.credits.open'), r.source_url));
       tb.appendChild(tr);
     });
   }
@@ -97,7 +100,7 @@
     var box = document.createElement('div');
     box.className = 'alert alert-warning mb-0 rounded-0 text-center';
     box.setAttribute('role', 'alert'); box.setAttribute('data-db-error', '');
-    box.textContent = 'Die aktuellen Preise und Bestände konnten gerade nicht geladen werden. Bestellen ist vorübergehend nicht möglich. Bitte lade die Seite in einem Moment neu.';
+    box.textContent = tx('js.db.error');
     main.insertBefore(box, main.firstChild);
     lockButtons();
   }
@@ -106,9 +109,9 @@
   function stockNode(stock) {
     var s = document.createElement('span'), i = document.createElement('i');
     i.setAttribute('aria-hidden', 'true');
-    if (stock === 0) { s.className = 'stock stock-out'; i.className = 'bi bi-x-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' Derzeit nicht verfügbar')); }
-    else if (stock !== null && stock <= 5) { s.className = 'stock stock-low'; i.className = 'bi bi-exclamation-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' Nur noch ' + stock + '× verfügbar')); }
-    else { s.className = 'stock stock-ok'; i.className = 'bi bi-check-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' Auf Lager')); }
+    if (stock === 0) { s.className = 'stock stock-out'; i.className = 'bi bi-x-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' ' + tx('stock.out'))); }
+    else if (stock !== null && stock <= 5) { s.className = 'stock stock-low'; i.className = 'bi bi-exclamation-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' ' + tx('stock.low', { n: stock }))); }
+    else { s.className = 'stock stock-ok'; i.className = 'bi bi-check-circle'; s.appendChild(i); s.appendChild(document.createTextNode(' ' + tx('stock.ok'))); }
     return s;
   }
   function setText(root, sel, text) { var x = $(sel, root); if (x) { x.textContent = text; } }
@@ -116,8 +119,8 @@
   function addButton(p) {
     var b = document.createElement('button'), i = document.createElement('i');
     b.type = 'button'; b.className = 'btn p-add'; i.setAttribute('aria-hidden', 'true');
-    if (p.stock === 0) { b.disabled = true; b.title = 'Nicht verfügbar'; b.setAttribute('aria-label', 'Nicht verfügbar'); i.className = 'bi bi-cart-x-fill'; }
-    else { b.setAttribute('data-add', p.id); b.title = 'In den Warenkorb'; b.setAttribute('aria-label', 'In den Warenkorb: ' + p.name); i.className = 'bi bi-cart-fill'; }
+    if (p.stock === 0) { b.disabled = true; b.title = tx('card.unavailable'); b.setAttribute('aria-label', tx('card.unavailable')); i.className = 'bi bi-cart-x-fill'; }
+    else { b.setAttribute('data-add', p.id); b.title = tx('card.add'); b.setAttribute('aria-label', tx('card.add_named', { name: p.name })); i.className = 'bi bi-cart-fill'; }
     b.appendChild(i); return b;
   }
 
@@ -128,7 +131,7 @@
     setText(card, '.p-brand', p.brand);
     var a = $('.p-title a', card); if (a) { a.textContent = p.name; }
     setText(card, '.p-price', eur(p.price));
-    setText(card, '.p-base', p.base + ' · inkl. MwSt., zzgl. Versand');
+    setText(card, '.p-base', p.base + ' · ' + tx('card.vat'));
     var img = $('.p-media img', card);
     if (img) {
       img.alt = imgAlt(p.img, p.name);
@@ -136,7 +139,7 @@
         img.src = imgSrc(p.img);
         // Badge „KI-generiert“ passend zum gewählten Bild
         var badge = $('.p-media .ai-badge', card);
-        if (AI_IMG[p.img] && !badge) { badge = document.createElement('span'); badge.className = 'ai-badge'; badge.textContent = 'KI-generiert'; img.parentNode.after(badge); }
+        if (AI_IMG[p.img] && !badge) { badge = document.createElement('span'); badge.className = 'ai-badge'; badge.textContent = tx('badge.ai'); img.parentNode.after(badge); }
         else if (!AI_IMG[p.img] && badge) { badge.remove(); }
       }
     }
@@ -149,7 +152,7 @@
      Für sie gibt es keine fertige Karte im HTML. Wir kopieren eine vorhandene Karte als
      Vorlage und füllen sie mit den Datenbankwerten. Ohne Bild (img leer) wird ein neues
      Produkt nicht gezeigt, damit keine kaputten Bilder im Shop erscheinen. */
-  var BADGES = { bestseller: ['badge-bestseller', 'Bestseller'], 'new': ['badge-new', 'Neu'], cool: ['badge-cool', 'Kühlpflichtig'], 'import': ['badge-import', 'Importiert'] };
+  var BADGES = { bestseller: ['badge-bestseller', tx('badge.bestseller')], 'new': ['badge-new', tx('badge.new')], cool: ['badge-cool', tx('badge.cool')], 'import': ['badge-import', tx('badge.import')] };
   function fillBadges(box, p) {
     if (!box) { return; }
     box.textContent = '';
@@ -162,7 +165,7 @@
     var s = document.createElement('span'), v = r == null ? 0 : Number(r);
     var full = Math.floor(v), half = v - full >= 0.5 ? 1 : 0;
     s.className = 'stars'; s.setAttribute('role', 'img');
-    s.setAttribute('aria-label', r == null ? 'Noch keine Bewertung' : 'Bewertung ' + String(v).replace('.', ',') + ' von 5 Sternen');
+    s.setAttribute('aria-label', r == null ? tx('rating.none') : tx('rating.aria', { v: String(v).replace('.', ',') }));
     for (var i = 0; i < 5; i++) {
       var ic = document.createElement('i'); ic.setAttribute('aria-hidden', 'true');
       ic.className = 'bi ' + (i < full ? 'bi-star-fill' : (i === full && half ? 'bi-star-half' : 'bi-star'));
@@ -175,7 +178,7 @@
     c.removeAttribute('hidden'); c.dataset.id = p.id; c.dataset.rating = p.rating == null ? '0' : String(p.rating);
     $$('a[href^="product.html"]', c).forEach(function (a) { a.href = 'product.html?id=' + encodeURIComponent(p.id); });
     var w = $('[data-wish]', c);
-    if (w) { w.dataset.wish = p.id; w.setAttribute('aria-pressed', 'false'); w.setAttribute('aria-label', p.name + ' zu Meine Lieblinge hinzufügen'); var wi = $('i', w); if (wi) { wi.className = 'bi bi-heart'; } }
+    if (w) { w.dataset.wish = p.id; w.setAttribute('aria-pressed', 'false'); w.setAttribute('aria-label', tx('wish.add_named', { name: p.name })); var wi = $('i', w); if (wi) { wi.className = 'bi bi-heart'; } }
     fillBadges($('.p-badges', c), p);
     var st = $('.stars', c); if (st) { st.parentNode.replaceChild(starsNode(p.rating), st); }
     setText(c, '.rating-count', '(' + p.ratingCount + ')');
@@ -203,17 +206,17 @@
     $$('[data-pdp] [data-wish], .sticky-buy [data-wish]').forEach(function (b) { b.dataset.wish = d.id; });
     fillBadges($('[data-pdp-badges]', pdp), d);
     var st = $('.stars', pdp);
-    if (st) { st.parentNode.replaceChild(starsNode(d.rating), st); var cnt = $('[data-pdp-badges] ~ h1 + p > span:last-child', pdp); if (cnt) { cnt.textContent = d.ratingCount + ' Bewertungen'; } }
+    if (st) { st.parentNode.replaceChild(starsNode(d.rating), st); var cnt = $('[data-pdp-badges] ~ h1 + p > span:last-child', pdp); if (cnt) { cnt.textContent = tx('rating.count', { n: d.ratingCount }); } }
     var cat = (window.AI_CATS || {})[d.cat];
-    var ing = $('#p-ingredients p'); if (ing) { ing.textContent = ''; var b = document.createElement('strong'); b.textContent = 'Zutaten:'; ing.appendChild(b); ing.appendChild(document.createTextNode(' [Zutatenliste noch nicht hinterlegt]')); }
+    var ing = $('#p-ingredients p'); if (ing) { ing.textContent = ''; var b = document.createElement('strong'); b.textContent = tx('pdp.ingredients_label'); ing.appendChild(b); ing.appendChild(document.createTextNode(' ' + tx('pdp.no_ingredients'))); }
     var nut = $('#p-nutrition'); if (nut) { nut.closest('.accordion-item').hidden = true; }
     var org = $('#p-origin .accordion-body');
     if (org) {
-      org.textContent = 'Herkunft: [wird geladen]. Hersteller: ' + d.brand + ', [Anschrift des Lebensmittelunternehmers eintragen].';
+      org.textContent = tx('js.pdp.origin_loading', { brand: d.brand });
       if (d.region) {
         client.from('regions').select('name,country').eq('id', d.region).maybeSingle().then(function (r) {
-          var place = r.data ? r.data.name + ', ' + r.data.country : '[nicht angegeben]';
-          org.textContent = 'Herkunft: ' + place + '. Hersteller: ' + d.brand + ', [Anschrift des Lebensmittelunternehmers eintragen].';
+          var place = r.data ? r.data.name + ', ' + r.data.country : tx('js.pdp.no_place');
+          org.textContent = tx('js.pdp.origin', { place: place, brand: d.brand });
         });
       }
     }
@@ -223,10 +226,13 @@
      Das HTML (aus build.py) ist der Rückfall. Antwortet die Datenbank mit Kategorien, ersetzen sie
      die feste Liste: neue Kategorien erscheinen, umbenannte tragen den neuen Namen, gelöschte
      verschwinden. window.AI_CATS wird an Ort und Stelle geändert, weil alma.js dasselbe Objekt hält. */
+  // Auf Seiten in anderen Sprachen gelten die Namen aus i18n/<sprache>.json (cat.<id>, region.<id>); nur Neues aus der Datenbank bleibt, wie es dort steht.
+  function catName(r) { var k = 'cat.' + r.id, t = tx(k); return LANG !== 'de' && t !== k ? t : r.name; }
+  function regName(r) { var k = 'region.' + r.id, t = tx(k); return LANG !== 'de' && t !== k ? t : r.name; }
   function applyCategories(rows) {
     var CATS = window.AI_CATS; if (!CATS) { return; }
     Object.keys(CATS).forEach(function (k) { delete CATS[k]; });
-    rows.forEach(function (r) { CATS[r.id] = r.name; });
+    rows.forEach(function (r) { CATS[r.id] = catName(r); });
 
     var first = $('[data-filter-form] input[name="kat"]');
     var menu = first && first.closest('.filter-menu'); if (!menu) { return; }
@@ -239,7 +245,7 @@
       box.className = 'filter-option';
       inp.className = 'form-check-input'; inp.type = 'checkbox'; inp.id = 'cat-' + r.id; inp.name = 'kat'; inp.value = r.id;
       inp.checked = !!checked[r.id];
-      lab.htmlFor = inp.id; lab.textContent = r.name;   // Text aus der Datenbank nur per textContent
+      lab.htmlFor = inp.id; lab.textContent = catName(r);   // Text aus der Datenbank nur per textContent
       box.appendChild(inp); box.appendChild(lab); menu.appendChild(box);
     });
     var names = fromUrl.filter(function (k) { return CATS[k]; }).map(function (k) { return CATS[k]; });
@@ -257,22 +263,22 @@
     menu.textContent = '';
     ['Portugal', 'Spanien'].forEach(function (country) {
       var list = rows.filter(function (r) { return r.country === country; })
-        .sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+        .sort(function (a, b) { return regName(a).localeCompare(regName(b), LOC); });
       if (!list.length) { return; }
       var col = document.createElement('div'), head = document.createElement('p');
-      col.className = 'filter-col'; head.className = 'filter-group'; head.textContent = country; col.appendChild(head);
+      col.className = 'filter-col'; head.className = 'filter-group'; head.textContent = country === 'Portugal' ? tx('nav.portugal') : tx('nav.spain'); col.appendChild(head);
       list.forEach(function (r) {
         var box = document.createElement('div'), inp = document.createElement('input'), lab = document.createElement('label');
         box.className = 'filter-option';
         inp.className = 'form-check-input'; inp.type = 'checkbox'; inp.id = 'r-' + r.id; inp.name = 'region'; inp.value = r.id;
         inp.checked = !!checked[r.id];
-        lab.htmlFor = inp.id; lab.textContent = r.name;   // Text aus der Datenbank nur per textContent
+        lab.htmlFor = inp.id; lab.textContent = regName(r);   // Text aus der Datenbank nur per textContent
         box.appendChild(inp); box.appendChild(lab); col.appendChild(box);
       });
       menu.appendChild(col);
     });
     var title = $('[data-shop-title]');
-    if (title && fromUrl) { var hit = rows.filter(function (r) { return r.id === fromUrl; })[0]; if (hit) { title.textContent = hit.name; } }
+    if (title && fromUrl) { var hit = rows.filter(function (r) { return r.id === fromUrl; })[0]; if (hit) { title.textContent = regName(hit); } }
   }
 
   /* ---------- Daten anwenden ---------- */
@@ -291,6 +297,8 @@
 
     // Produkte, die build.py kennt (haben fertige Karten im HTML)
     var known = {}; PRODUCTS.forEach(function (p) { known[p.id] = true; });
+    // Andere Sprachen: Name und Beschreibung der bekannten Produkte kommen aus products-<sprache>.js (Übersetzung), nicht aus der Datenbank (Deutsch)
+    if (LANG !== 'de') { PRODUCTS.forEach(function (p) { if (byId[p.id]) { byId[p.id].name = p.name; byId[p.id].desc = p.desc; } }); }
 
     // 1) products.js: gleiche Objekte in place ändern (alma.js hält dieselbe Liste)
     for (var i = PRODUCTS.length - 1; i >= 0; i--) {
@@ -322,21 +330,21 @@
       var d = byId[pid];
       if (d && !known[pid] && !d.img) { d = null; }   // neues Produkt ohne Bild: noch nicht zeigen
       if (!d) {
-        setText(pdp, '[data-pdp-stock]', 'Dieses Produkt ist nicht mehr verfügbar.');
+        setText(pdp, '[data-pdp-stock]', tx('js.pdp.gone'));
         $$('[data-pdp-add]').forEach(function (b) { b.disabled = true; b.removeAttribute('data-db-locked'); });
       } else {
         setText(pdp, '[data-pdp-name]', d.name); setText(pdp, '[data-pdp-brand]', d.brand);
         setText(pdp, '[data-pdp-price]', eur(d.price)); setText(document, '[data-pdp-price-sticky]', eur(d.price));
         setText(pdp, '[data-pdp-base]', d.base);
         if (d.desc) { setText(pdp, '[data-pdp-desc]', d.desc); }
-        if (d.allergens) { setText(pdp, '[data-pdp-allergens]', d.allergens); }
+        if (d.allergens && LANG === 'de') { setText(pdp, '[data-pdp-allergens]', d.allergens); }   // andere Sprachen: übersetzte Angabe aus dem HTML behalten
         if (d.weight) { setText(pdp, '[data-pdp-weight]', d.weight.replace('.', ',')); }
         if (d.img) {
           var pim = $('[data-pdp-img]'); if (pim) { pim.src = imgSrc(d.img); pim.alt = imgAlt(d.img, d.name); }
           var aib = $('[data-ai-badge]'); if (aib) { aib.hidden = !AI_IMG[d.img]; }
           var th = $('[data-thumb]'); if (th) { th.dataset.thumb = d.img; var ti = $('img', th); if (ti) { ti.src = imgSrc(d.img, true); } }
         }
-        document.title = d.name + ' | Alma Ibérica Online Shop';
+        document.title = tx('js.pdp.title', { name: d.name });
         var st = $('[data-pdp-stock]', pdp); if (st) { st.textContent = ''; st.appendChild(stockNode(d.stock)); }
         $$('[data-pdp-add]').forEach(function (b) { b.dataset.add = d.id; if (d.stock === 0) { b.disabled = true; b.removeAttribute('data-db-locked'); } });
         if (!known[pid]) { fillNewPdp(pdp, d); }

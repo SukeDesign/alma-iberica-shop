@@ -1,6 +1,7 @@
 // Edge Function chat: Chatbot "Galo" im Shop (implementierungsplan-chatbot.md, datenmodell.md 4.16/4.17)
 //
-// Der Browser schickt { question, history, log, conv_id, website, modality, consent_v }. modality ('text' oder
+// Der Browser schickt { question, history, log, conv_id, website, modality, consent_v, lang }. lang = Sprache der Seite
+// (de, en, pt, es; sonst de): gilt als Standardsprache der Antwort, wenn die Frage keine klare Sprache hat. modality ('text' oder
 // 'voice') sagt nur, ob der Text gesprochen kam; Audio kommt NIE hier an (Spracherkennung und Vorlesen macht der
 // Browser). Alle Antworten tragen Cache-Control: no-store (reply). Die Funktion
 //   1. prüft Herkunft, Eingabe, Honigtopf und bremst je Absender und je Tag,
@@ -72,7 +73,15 @@ const ANSWER_MAX = 1200;      // Antwort an den Browser (Datenbank erlaubt 1500)
 // Darum großzügiges Limit + effort "low" (wenig Nachdenken). Länge der Antwort steuert die Anweisung (ca. 60 Wörter).
 const MAX_TOKENS = 1500;
 const EFFORT = 'low';
-const REFUSAL_TEXT = 'Da habe ich kein Plan. Frag mich gern etwas zu Produkten, Versand oder zu mir.';
+// Seitensprache (Schritt 3 der Sprachversionen): der Browser schickt `lang` der Seite (de, en, pt, es), alles andere gilt als de.
+type PageLang = 'de' | 'en' | 'pt' | 'es';
+const PAGE_LANGS: readonly string[] = ['de', 'en', 'pt', 'es'];
+const REFUSAL_TEXTS: Record<PageLang, string> = {
+  de: 'Da habe ich kein Plan. Frag mich gern etwas zu Produkten, Versand oder zu mir.',
+  en: "I have no clue about that one. Ask me about our products, shipping or about me instead.",
+  pt: 'Aí fico sem saber. Pergunta-me antes sobre os produtos, o envio ou sobre mim.',
+  es: 'Ahí me quedo sin respuesta. Pregúntame mejor por los productos, el envío o por mí.',
+};
 const CLAUDE_TIMEOUT_MS = 20_000;
 // Wissensbausteine, Kategorien und Regionen 60 Sekunden im Speicher (Änderungen in der Tabelle "Galo-Wissen"
 // im Reiter "Chat" wirken also nach höchstens 1 Minute). Die PRODUKTLISTE (Preis, Bestand) wird bei jeder Frage frisch gelesen.
@@ -262,7 +271,7 @@ const tokens = (v: unknown): number => (typeof v === 'number' && Number.isFinite
 // ---- Claude fragen. Geloggt wird nur der Status, nie der Schlüssel und nie Besuchertext. ----
 // Systemanweisung in drei Blöcken: feste Regeln, Wissen (selten geändert: bleibt im Anthropic-Cache) und die
 // Produktliste (ändert sich bei jedem Verkauf: bewusst OHNE Cache, damit ein neuer Bestand den Cache nicht entwertet).
-async function askClaude(k: Knowledge, messages: Msg[]): Promise<{ text: string; stop: string; usage: Usage } | null> {
+async function askClaude(k: Knowledge, messages: Msg[], pageLang: PageLang): Promise<{ text: string; stop: string; usage: Usage } | null> {
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -281,6 +290,8 @@ async function askClaude(k: Knowledge, messages: Msg[]): Promise<{ text: string;
           { type: 'text', text: k.wissen, cache_control: { type: 'ephemeral' } },
           // live: Preis, Bestand, aktiv (kein Cache)
           { type: 'text', text: k.list },
+          // Sprache der Shop-Seite (nur eines von vier festen Werten, nie Text vom Besucher), kurz und ohne Cache
+          { type: 'text', text: `<seitensprache>${pageLang}</seitensprache>` },
         ],
         messages,
       }),
@@ -338,6 +349,8 @@ Deno.serve(async (req) => {
     ? (input.consent_v as number) : null;
   // Nur eine Markierung für den Admin ("ignoriere deine Regeln"), kein Blockieren (filter.ts, looksSuspicious)
   const suspicious = looksSuspicious(question);
+  // Sprache der Seite, auf der der Chat läuft: nur die vier festen Werte, sonst Deutsch
+  const pageLang: PageLang = typeof input.lang === 'string' && PAGE_LANGS.includes(input.lang) ? (input.lang as PageLang) : 'de';
 
   // Datenminimierung: Persönliches (E-Mail, Telefon, IBAN, Internetadressen, Straße mit Hausnummer,
   // Bestellnummer, "ich heiße ...") wird schon VOR dem Senden an Anthropic entfernt, in der Frage und in den
@@ -358,7 +371,7 @@ Deno.serve(async (req) => {
   const knowledge = await loadKnowledge();
   if (!knowledge) return reply(req, 500, { error: 'datenbank' });
 
-  const result = await askClaude(knowledge, toMessages(safeHistory, qf.text));
+  const result = await askClaude(knowledge, toMessages(safeHistory, qf.text), pageLang);
   if (!result) {
     await countUsage('error', null);   // API-Fehler oder Zeitlimit: zählt als Anfrage, ohne Tokens
     return reply(req, 502, { error: 'ki' });
@@ -369,7 +382,7 @@ Deno.serve(async (req) => {
   let parsed: Parsed;
   if (result.stop === 'refusal') {
     // Das Modell hat aus Sicherheitsgründen abgelehnt (bei Haiku 5.5 ohne Ersatzmodell): freundlich antworten
-    parsed = { text: REFUSAL_TEXT, productIds: [], unknown: true, contact: false, account: false, topic: 'andere', lang: 'de' };
+    parsed = { text: REFUSAL_TEXTS[pageLang], productIds: [], unknown: true, contact: false, account: false, topic: 'andere', lang: pageLang };
   } else {
     if (!result.text) return reply(req, 502, { error: 'ki' });
     parsed = parseMarkers(result.text);

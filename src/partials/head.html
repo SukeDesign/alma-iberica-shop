@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{html_lang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,8 +7,7 @@
   <meta name="description" content="{{description}}">
   <meta name="robots" content="{{robots}}">
   <link rel="canonical" href="{{canonical}}">
-  <link rel="alternate" hreflang="de-DE" href="{{canonical}}">
-  <link rel="alternate" hreflang="x-default" href="{{canonical}}">
+  {{hreflang_links}}
   <meta name="author" content="{{brand}}">
   <!-- Content-Security-Policy: erlaubt nur eigene Dateien, Bootstrap (selbst gehostet) und die Datenbank (Supabase).
        Ändert sich die Supabase-URL, hier connect-src UND assets/js/supabase-config.js anpassen. -->
@@ -28,7 +27,7 @@
   <meta property="og:url" content="{{canonical}}">
   <meta property="og:image" content="{{og_image}}">
   <meta property="og:image:alt" content="{{og_alt}}">
-  <meta property="og:locale" content="de_DE">
+  <meta property="og:locale" content="{{og_locale}}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{title}}">
   <meta name="twitter:description" content="{{description}}">
@@ -45,4 +44,4 @@
   <script type="application/ld+json" id="ld-org">{{ld_org}}</script>
   {{ld_page}}
 </head>
-<body class="{{body_class}}" data-page="{{page}}" data-free-ship="{{free_ship}}" data-ship-cost="{{ship_cost}}" data-cool-cost="{{cool_cost}}" data-letter-cost="{{letter_cost}}">
+<body class="{{body_class}}" data-page="{{page}}" data-root="{{root}}" data-lang="{{lang}}" data-free-ship="{{free_ship}}" data-ship-cost="{{ship_cost}}" data-cool-cost="{{cool_cost}}" data-letter-cost="{{letter_cost}}">

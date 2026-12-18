@@ -2,21 +2,21 @@
      Geladen von assets/js/galo.js + assets/css/galo.css. Antworten kommen NUR per textContent in die Seite (nie innerHTML).
      Das Widget bringt kein H1 mit. Der Hahn-SVG stammt aus dem Prototyp galo-chatbot.html (IDs mit Präfix galo-).
      Die Zeichnung ist KI-generiert (Bildnachweis, Impressum); das Werkzeug muss nicht genannt werden (implementierungsplan-chatbot.md, Abschnitt 11). -->
-<section class="galo-chat" id="galoChat" aria-label="Chat mit Galo">
+<section class="galo-chat" id="galoChat" aria-label="{{ta:galo.region}}">
   <div class="galo-bubble" id="galoBubble" hidden>
     <div class="galo-bar">
-      <button type="button" class="galo-bar-btn galo-close" id="galoClose" aria-label="Chat schließen"><span aria-hidden="true">✕</span></button>
+      <button type="button" class="galo-bar-btn galo-close" id="galoClose" aria-label="{{ta:galo.close}}"><span aria-hidden="true">✕</span></button>
     </div>
-    <div class="galo-log" id="galoLog" role="log" aria-live="polite" aria-label="Gespräch mit Galo" tabindex="0"></div>
+    <div class="galo-log" id="galoLog" role="log" aria-live="polite" aria-label="{{ta:galo.log}}" tabindex="0"></div>
     <!-- Audio-Version: Ein Klick auf das Mikrofon (unten im Eingabefeld) = zuhören, antworten und die Antwort vorlesen. Zustand in der Statuszeile. -->
     <p class="galo-voice-state" id="galoVoiceState" role="status" aria-live="polite" hidden></p>
     <form class="galo-composer" id="galoForm" autocomplete="off" novalidate>
-      <label class="visually-hidden" for="galoQ">Deine Frage an Galo</label>
-      <input class="galo-input" id="galoQ" type="text" maxlength="500" placeholder="Frag mich was" enterkeyhint="send">
-      <button type="button" class="galo-mic" id="galoMic" aria-pressed="false" aria-label="Frage einsprechen">
+      <label class="visually-hidden" for="galoQ">{{t:galo.q_label}}</label>
+      <input class="galo-input" id="galoQ" type="text" maxlength="500" placeholder="{{ta:galo.q_ph}}" enterkeyhint="send">
+      <button type="button" class="galo-mic" id="galoMic" aria-pressed="false" aria-label="{{ta:galo.mic.bereit}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
       </button>
-      <button type="submit" class="galo-send" aria-label="Frage senden">
+      <button type="submit" class="galo-send" aria-label="{{ta:galo.send}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h14"/><path d="M12 5l7 7-7 7"/></svg>
       </button>
     </form>
@@ -25,7 +25,7 @@
       <path class="galo-tail-sides" d="M3 5 C 8 14 15 23 22 29 C 34 21 48 13 57 5"/>
     </svg>
   </div>
-  <button type="button" class="galo-mascot" id="galoToggle" aria-expanded="false" aria-controls="galoBubble" aria-label="Chat mit Galo öffnen">
+  <button type="button" class="galo-mascot" id="galoToggle" aria-expanded="false" aria-controls="galoBubble" aria-label="{{ta:galo.toggle_open}}">
       <svg id="galo-svg" viewBox="30 138 300 300" aria-hidden="true" focusable="false">
       <defs>
       <linearGradient id="galo-g-black" x1="0" y1="0" x2="1" y2="1">

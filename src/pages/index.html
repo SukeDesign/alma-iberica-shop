@@ -4,65 +4,65 @@
     <div class="container">
       <div class="row align-items-center g-4 g-lg-5">
         <div class="col-lg-6 hero-text order-2 order-lg-1">
-          <p class="ai-eyebrow mb-2 fx-fade-left">Portugal &amp; Spanien unter einem Dach</p>
-          <h1 id="hero-title" class="mb-3 fx-fade-left fx-delay-1">Die Seele der Iberischen Halbinsel</h1>
-          <p class="lead mb-4">Authentisch, hochwertig, mit Liebe ausgewählt: Bacalhau, Olivenöl, Wein, Feinkost und Pastéis de Nata – direkt zu Ihnen nach Hause.</p>
+          <p class="ai-eyebrow mb-2 fx-fade-left">{{t:home.eyebrow}}</p>
+          <h1 id="hero-title" class="mb-3 fx-fade-left fx-delay-1">{{t:home.h1}}</h1>
+          <p class="lead mb-4">{{t:home.lead}}</p>
           <div class="d-flex flex-wrap gap-3">
-            <a class="btn btn-blue btn-lg fx-swing" href="shop.html">Zum Shop <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            <a class="btn btn-outline-light btn-lg" href="#story">Unsere Geschichte</a>
+            <a class="btn btn-blue btn-lg fx-swing" href="shop.html">{{t:home.to_shop}} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            <a class="btn btn-outline-light btn-lg" href="#story">{{t:home.story_link}}</a>
           </div>
         </div>
         <div class="col-lg-6 order-1 order-lg-2 py-lg-4">
           <!-- HERO-SLIDER: Überblendung (Fade), startet automatisch und läuft einmal durch (kein Loop).
                Punkte + Pause-Button erscheinen nur bei Hover/Fokus (Punkte werden in alma.js erzeugt).
                Barrierefrei: Pause-Button (WCAG 2.2.2); bei prefers-reduced-motion keine Automatik. -->
-          <div class="hero-media hero-anim" id="hero-slider" role="region" aria-roledescription="Bildergalerie" aria-label="Eindrücke aus Portugal">
-            <div class="hero-slide is-active" role="group" aria-roledescription="Folie" aria-label="Bild 1 von 9">
+          <div class="hero-media hero-anim" id="hero-slider" role="region" aria-roledescription="{{ta:home.slider_type}}" aria-label="{{ta:home.slider_label}}">
+            <div class="hero-slide is-active" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=1|total=9}}">
               <img src="assets/img/slider/slide-1-640.webp"
                    srcset="assets/img/slider/slide-1-320.webp 320w, assets/img/slider/slide-1-480.webp 480w, assets/img/slider/slide-1-640.webp 640w, assets/img/slider/slide-1-800.webp 800w, assets/img/slider/slide-1-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Frische Pastéis de Nata auf einem Holzbrett" fetchpriority="high">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt1}}" fetchpriority="high">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 2 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=2|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-2-640.webp"
                    data-srcset="assets/img/slider/slide-2-320.webp 320w, assets/img/slider/slide-2-480.webp 480w, assets/img/slider/slide-2-640.webp 640w, assets/img/slider/slide-2-800.webp 800w, assets/img/slider/slide-2-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Gelbe Straßenbahn Linie 25 in einer Lissabonner Straße">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt2}}">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 3 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=3|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-3-640.webp"
                    data-srcset="assets/img/slider/slide-3-320.webp 320w, assets/img/slider/slide-3-480.webp 480w, assets/img/slider/slide-3-640.webp 640w, assets/img/slider/slide-3-800.webp 800w, assets/img/slider/slide-3-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Pastéis de Nata und Gebäck in der Vitrine einer Pastelaria">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt3}}">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 4 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=4|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-4-640.webp"
                    data-srcset="assets/img/slider/slide-4-320.webp 320w, assets/img/slider/slide-4-480.webp 480w, assets/img/slider/slide-4-640.webp 640w, assets/img/slider/slide-4-800.webp 800w, assets/img/slider/slide-4-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Atlantikbrandung mit Felsen an der portugiesischen Küste">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt4}}">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 5 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=5|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-5-640.webp"
                    data-srcset="assets/img/slider/slide-5-320.webp 320w, assets/img/slider/slide-5-480.webp 480w, assets/img/slider/slide-5-640.webp 640w, assets/img/slider/slide-5-800.webp 800w, assets/img/slider/slide-5-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Drei Pastéis de Nata mit karamellisierter Oberfläche und Zimt auf einem Teller">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt5}}">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 6 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=6|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-6-640.webp"
                    data-srcset="assets/img/slider/slide-6-320.webp 320w, assets/img/slider/slide-6-480.webp 480w, assets/img/slider/slide-6-640.webp 640w, assets/img/slider/slide-6-800.webp 800w, assets/img/slider/slide-6-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Bunte Azulejo-Fliesen neben einem Jugendstil-Gitter">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt6}}">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 7 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=7|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-7-640.webp"
                    data-srcset="assets/img/slider/slide-7-320.webp 320w, assets/img/slider/slide-7-480.webp 480w, assets/img/slider/slide-7-640.webp 640w, assets/img/slider/slide-7-800.webp 800w, assets/img/slider/slide-7-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Das Denkmal der Entdeckungen in Lissabon vor blauem Himmel">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt7}}">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 8 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=8|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-8-640.webp"
                    data-srcset="assets/img/slider/slide-8-320.webp 320w, assets/img/slider/slide-8-480.webp 480w, assets/img/slider/slide-8-640.webp 640w, assets/img/slider/slide-8-800.webp 800w, assets/img/slider/slide-8-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Blau-weiße Azulejo-Wand mit lateinischer Inschrift und Engelsfiguren">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt8}}">
             </div>
-            <div class="hero-slide" role="group" aria-roledescription="Folie" aria-label="Bild 9 von 9">
+            <div class="hero-slide" role="group" aria-roledescription="{{ta:home.slide_type}}" aria-label="{{ta:home.slide_label|n=9|total=9}}">
               <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="assets/img/slider/slide-9-640.webp"
                    data-srcset="assets/img/slider/slide-9-320.webp 320w, assets/img/slider/slide-9-480.webp 480w, assets/img/slider/slide-9-640.webp 640w, assets/img/slider/slide-9-800.webp 800w, assets/img/slider/slide-9-1280.webp 1280w"
-                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="Azulejo-Fassade mit brauner Holztür und Hausnummer 422">
+                   sizes="(min-width: 576px) 540px, 100vw" width="640" height="360" alt="{{ta:home.alt9}}">
             </div>
-            <button type="button" class="drone-toggle" aria-label="Animation anhalten" aria-controls="hero-slider"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
+            <button type="button" class="drone-toggle" aria-label="{{ta:js.hero.pause}}" aria-controls="hero-slider"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
           </div>
         </div>
       </div>
@@ -70,24 +70,24 @@
   </section>
 
   <!-- TRUST-BAR -->
-  <section class="border-bottom" aria-label="Unsere Vorteile">
+  <section class="border-bottom" aria-label="{{ta:home.trust_label}}">
     <div class="container"><ul class="row list-unstyled mb-0 py-2">
-      <li class="col-6 col-md-3 trust-item"><i class="bi bi-snow2" aria-hidden="true"></i><div><strong>Kühlversand</strong><span>Frische Ware sicher geliefert</span></div></li>
-      <li class="col-6 col-md-3 trust-item"><i class="bi bi-shop" aria-hidden="true"></i><div><strong>Abholung</strong><span>Click &amp; Collect am Essen</span></div></li>
-      <li class="col-6 col-md-3 trust-item"><i class="bi bi-box-seam" aria-hidden="true"></i><div><strong>5.000+ Artikel</strong><span>Kuratiert aus Portugal &amp; Spanien</span></div></li>
-      <li class="col-6 col-md-3 trust-item"><i class="bi bi-house-heart" aria-hidden="true"></i><div><strong>Familienbetrieb</strong><span>Persönliche Beratung per WhatsApp</span></div></li>
+      <li class="col-6 col-md-3 trust-item"><i class="bi bi-snow2" aria-hidden="true"></i><div><strong>{{t:sum.cool}}</strong><span>{{t:home.trust1}}</span></div></li>
+      <li class="col-6 col-md-3 trust-item"><i class="bi bi-shop" aria-hidden="true"></i><div><strong>{{t:home.trust2_t}}</strong><span>{{t:home.trust2}}</span></div></li>
+      <li class="col-6 col-md-3 trust-item"><i class="bi bi-box-seam" aria-hidden="true"></i><div><strong>{{t:home.trust3_t}}</strong><span>{{t:home.trust3}}</span></div></li>
+      <li class="col-6 col-md-3 trust-item"><i class="bi bi-house-heart" aria-hidden="true"></i><div><strong>{{t:home.trust4_t}}</strong><span>{{t:home.trust4}}</span></div></li>
     </ul></div>
   </section>
 
   <!-- KATEGORIEN -->
   <section class="ai-section" aria-labelledby="cat-title">
     <div class="container">
-      <h2 id="cat-title" class="mb-4">Entdecken Sie unser Sortiment</h2>
+      <h2 id="cat-title" class="mb-4">{{t:home.cat_title}}</h2>
       <div class="row g-3">
-        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=wein,spirituosen"><img src="assets/img/wein-alentejo.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>Wein &amp; Spirituosen</span></a></div>
-        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=bacalhau"><img src="assets/img/bacalhau.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>Fisch &amp; Meeresfrüchte</span></a></div>
-        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=schinken"><img src="assets/img/chourico.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>Feinkost &amp; Wurst</span></a></div>
-        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=suess"><img src="assets/img/pasteis.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>Süßes &amp; Gebäck</span></a></div>
+        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=wein,spirituosen"><img src="assets/img/wein-alentejo.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>{{t:nav.wine}}</span></a></div>
+        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=bacalhau"><img src="assets/img/bacalhau.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>{{t:nav.fish}}</span></a></div>
+        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=schinken"><img src="assets/img/chourico.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>{{t:home.tile_ham}}</span></a></div>
+        <div class="col-6 col-lg-3"><a class="cat-tile" href="shop.html?kat=suess"><img src="assets/img/pasteis.webp?v=2" alt="" width="307" height="409" loading="lazy" decoding="async"><span>{{t:cat.suess}}</span></a></div>
       </div>
     </div>
   </section>
@@ -95,8 +95,8 @@
   <!-- BESTSELLER -->
   <section class="ai-section ai-tint" aria-labelledby="best-title">
     <div class="container">
-      <div class="d-flex justify-content-between align-items-end mb-3"><h2 id="best-title" class="mb-0">Unsere Bestseller</h2><a href="shop.html">Alle ansehen</a></div>
-      <div class="ai-carousel" tabindex="0" role="region" aria-label="Bestseller – seitlich scrollen">
+      <div class="d-flex justify-content-between align-items-end mb-3"><h2 id="best-title" class="mb-0">{{t:home.best_title}}</h2><a href="shop.html">{{t:home.view_all}}</a></div>
+      <div class="ai-carousel" tabindex="0" role="region" aria-label="{{ta:home.best_scroll}}">
         {{cards:bestseller}}
       </div>
     </div>
@@ -105,13 +105,13 @@
   <!-- STORY -->
   <section class="ai-section" id="story" aria-labelledby="story-title">
     <div class="container"><div class="row align-items-center g-4 g-lg-5">
-      <div class="col-md-6"><img class="teaser-img" src="assets/img/import.webp" alt="Türkis-weinrotes Kachelmuster als Symbol für den Import von der Iberischen Halbinsel" width="800" height="600" loading="lazy" decoding="async"></div>
+      <div class="col-md-6"><img class="teaser-img" src="assets/img/import.webp" alt="{{ta:home.story_img_alt}}" width="800" height="600" loading="lazy" decoding="async"></div>
       <div class="col-md-6">
-        <p class="ai-eyebrow">Unsere Geschichte</p>
-        <h2 id="story-title">Von der Iberischen Halbinsel importiert</h2>
-        <p>„Alma“ heißt Seele. Wir wählen jedes Produkt selbst aus – bei kleinen Erzeugern im Alentejo, im Douro-Tal, in der Rioja und in Andalusien.</p>
-        <p>Dazu gehört auch unser Importservice: <strong>Produkt nicht gefunden? Wir überprüfen, ob es möglich ist.</strong></p>
-        <a class="btn btn-primary" href="search.html?q=">Wunschprodukt anfragen</a>
+        <p class="ai-eyebrow">{{t:home.story_link}}</p>
+        <h2 id="story-title">{{t:home.story_title}}</h2>
+        <p>{{t:home.story_p1}}</p>
+        <p>{{t:home.story_p2_html}}</p>
+        <a class="btn btn-primary" href="search.html?q=">{{t:home.story_btn}}</a>
       </div>
     </div></div>
   </section>
@@ -121,12 +121,12 @@
   <section class="gift-parallax on-dark" aria-labelledby="gift-title">
     <div class="container">
       <div class="gift-parallax-box">
-        <p class="ai-eyebrow">Geschenke mit Seele</p>
-        <h2 id="gift-title">Geschenkkörbe &amp; Gutscheine</h2>
-        <p>Für Geburtstag, Weihnachten, Danke oder als Firmengeschenk – fertig gepackt oder individuell zusammengestellt.</p>
-        <a class="btn btn-light-ai btn-lg" href="gifts.html">Geschenke entdecken</a>
+        <p class="ai-eyebrow">{{t:home.gift_eyebrow}}</p>
+        <h2 id="gift-title">{{t:nav.gifts}}</h2>
+        <p>{{t:home.gift_text}}</p>
+        <a class="btn btn-light-ai btn-lg" href="gifts.html">{{t:home.gift_btn}}</a>
       </div>
     </div>
-    <span class="ai-badge ai-badge-right">KI-generiert</span>
+    <span class="ai-badge ai-badge-right">{{t:badge.ai}}</span>
   </section>
 </main>

@@ -3,10 +3,10 @@
     <article data-pdp data-pid="{{p_id}}"{{p_static}}>
       <div class="row g-4 g-lg-5">
         <div class="col-lg-7">
-          <div class="gallery-main" data-gallery-main><img src="assets/img/{{p_img}}.webp" alt="{{p_name_attr}}" width="308" height="410" fetchpriority="high" decoding="async" data-pdp-img><span class="ai-badge" data-ai-badge{{p_ai_hidden}}>KI-generiert</span></div>
-          <p class="small mt-2"><i class="bi bi-zoom-in" aria-hidden="true"></i> Klicken oder Enter drücken zum Vergrößern</p>
-          <ul class="d-flex gap-2 list-unstyled mt-2 mb-0" aria-label="Weitere Produktbilder">
-            <li><button class="thumb" type="button" data-thumb="{{p_img}}" aria-current="true" aria-label="Bild 1: Packung"><img src="assets/img/{{p_img}}-s.webp" alt="" width="180" height="240"></button></li>
+          <div class="gallery-main" data-gallery-main><img src="assets/img/{{p_img}}.webp" alt="{{p_name_attr}}" width="308" height="410" fetchpriority="high" decoding="async" data-pdp-img><span class="ai-badge" data-ai-badge{{p_ai_hidden}}>{{t:badge.ai}}</span></div>
+          <p class="small mt-2"><i class="bi bi-zoom-in" aria-hidden="true"></i> {{t:pdp.zoom_hint}}</p>
+          <ul class="d-flex gap-2 list-unstyled mt-2 mb-0" aria-label="{{ta:pdp.more_images}}">
+            <li><button class="thumb" type="button" data-thumb="{{p_img}}" aria-current="true" aria-label="{{ta:pdp.image1}}"><img src="assets/img/{{p_img}}-s.webp" alt="" width="180" height="240"></button></li>
             <li class="thumb thumb-placeholder" aria-hidden="true"></li>
             <li class="thumb thumb-placeholder" aria-hidden="true"></li>
             <li class="thumb thumb-placeholder" aria-hidden="true"></li>
@@ -19,41 +19,41 @@
           {{p_rating}}
           <div class="buy-box">
             <p class="pdp-price price mb-0" data-pdp-price>{{p_price}}</p>
-            <p class="small mb-1"><span data-pdp-base>{{p_base}}</span> · Nettogewicht: <span data-pdp-weight>{{p_weight}}</span> · inkl. MwSt., zzgl. <a href="shipping.html">Versand</a><span class="ab-b-only"> · Standardversand frei ab {{free_ship}} €</span></p>
+            <p class="small mb-1"><span data-pdp-base>{{p_base}}</span> {{t:pdp.net_weight}} <span data-pdp-weight>{{p_weight}}</span> {{t:pdp.vat_pre}} <a href="shipping.html">{{t:ship.title}}</a><span class="ab-b-only"> {{t:pdp.free_ship_b}}</span></p>
             <p class="mb-3" data-pdp-stock>{{p_stock}}</p>
             <div class="d-flex flex-wrap gap-2 mb-3">
-              <div class="qty"><button type="button" data-qty-minus aria-label="Menge verringern"><i class="bi bi-dash" aria-hidden="true"></i></button><input type="text" inputmode="numeric" value="1" aria-label="Menge" data-qty-input><button type="button" data-qty-plus aria-label="Menge erhöhen"><i class="bi bi-plus" aria-hidden="true"></i></button></div>
-              <button type="button" class="btn btn-primary flex-grow-1" data-add="{{p_id}}" data-pdp-add{{p_add_disabled}}><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">In den Warenkorb</span></button>
-              <button type="button" class="btn btn-outline-primary btn-icon" data-wish="{{p_id}}" aria-pressed="false" aria-label="Zu Meine Lieblinge hinzufügen"><i class="bi bi-heart" aria-hidden="true"></i></button>
+              <div class="qty"><button type="button" data-qty-minus aria-label="{{ta:qty.minus}}"><i class="bi bi-dash" aria-hidden="true"></i></button><input type="text" inputmode="numeric" value="1" aria-label="{{ta:qty.label}}" data-qty-input><button type="button" data-qty-plus aria-label="{{ta:qty.plus}}"><i class="bi bi-plus" aria-hidden="true"></i></button></div>
+              <button type="button" class="btn btn-primary flex-grow-1" data-add="{{p_id}}" data-pdp-add{{p_add_disabled}}><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">{{t:card.add}}</span></button>
+              <button type="button" class="btn btn-outline-primary btn-icon" data-wish="{{p_id}}" aria-pressed="false" aria-label="{{ta:js.wish.add}}"><i class="bi bi-heart" aria-hidden="true"></i></button>
             </div>
-            <fieldset class="mb-3"><legend class="h6 text-dark">Lieferart</legend>
-              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked><span><strong class="text-dark d-block">Versand</strong>Lieferung in 2–4 Werktagen; mit kühlpflichtiger Ware 1–2 Werktage im Kühlversand (+4,90 € je Bestellung)</span></label>
-              <label class="choice-card"><input class="form-check-input" type="radio" name="lieferart" value="abholung"><span><strong class="text-dark d-block">Click &amp; Collect</strong>Abholung am <span>{{pickup}}</span> – kostenlos</span></label>
+            <fieldset class="mb-3"><legend class="h6 text-dark">{{t:delivery.legend}}</legend>
+              <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked><span><strong class="text-dark d-block">{{t:ship.title}}</strong>{{t:pdp.ship_desc}}</span></label>
+              <label class="choice-card"><input class="form-check-input" type="radio" name="lieferart" value="abholung"><span><strong class="text-dark d-block">{{t:delivery.cc}}</strong>{{t:pdp.pickup_html}}</span></label>
             </fieldset>
-            <p class="small mb-0"><i class="bi bi-truck" aria-hidden="true"></i> Voraussichtliche Lieferung: <strong data-delivery-date>in 2–4 Werktagen</strong> · <i class="bi bi-snow2" aria-hidden="true"></i> kühlpflichtig ab 4,90 €</p>
+            <p class="small mb-0"><i class="bi bi-truck" aria-hidden="true"></i> {{t:pdp.delivery_est}} <strong data-delivery-date>{{t:pdp.delivery_default}}</strong> · <i class="bi bi-snow2" aria-hidden="true"></i> {{t:pdp.cool_from}}</p>
           </div>
-          <ul class="list-unstyled mt-3 small"><li><i class="bi bi-patch-check text-danger" aria-hidden="true"></i> Kuratiertes Sortiment von der Iberischen Halbinsel</li><li><i class="bi bi-shield-lock" aria-hidden="true"></i> Sichere Zahlung · Widerrufsrecht nach <a href="withdrawal.html">Widerrufsbelehrung</a></li></ul>
+          <ul class="list-unstyled mt-3 small"><li><i class="bi bi-patch-check text-danger" aria-hidden="true"></i> {{t:pdp.curated}}</li><li><i class="bi bi-shield-lock" aria-hidden="true"></i> {{t:pdp.secure_pre}} <a href="withdrawal.html">{{t:footer.withdrawal_notice}}</a></li></ul>
         </div>
       </div>
 
       <div class="accordion mt-5" id="pdpAcc">
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#p-desc" aria-expanded="true" aria-controls="p-desc">Beschreibung</button></h2><div id="p-desc" class="accordion-collapse collapse show"><div class="accordion-body" data-pdp-desc>{{p_desc}}</div></div></div>
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-ingredients" aria-expanded="false" aria-controls="p-ingredients">Zutaten &amp; Allergene</button></h2><div id="p-ingredients" class="accordion-collapse collapse"><div class="accordion-body"><p><strong>Zutaten:</strong> {{p_ingredients}}</p><p class="mb-0"><strong>Allergene:</strong> <span data-pdp-allergens>{{p_allergens}}</span></p></div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#p-desc" aria-expanded="true" aria-controls="p-desc">{{t:pdp.acc_desc}}</button></h2><div id="p-desc" class="accordion-collapse collapse show"><div class="accordion-body" data-pdp-desc>{{p_desc}}</div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-ingredients" aria-expanded="false" aria-controls="p-ingredients">{{t:pdp.acc_ingredients}}</button></h2><div id="p-ingredients" class="accordion-collapse collapse"><div class="accordion-body"><p><strong>{{t:pdp.ingredients_label}}</strong> {{p_ingredients}}</p><p class="mb-0"><strong>{{t:pdp.allergens_label}}</strong> <span data-pdp-allergens>{{p_allergens}}</span></p></div></div></div>
         {{p_nutrition}}
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-origin" aria-expanded="false" aria-controls="p-origin">Herkunft &amp; Produzent</button></h2><div id="p-origin" class="accordion-collapse collapse"><div class="accordion-body">Herkunft: <span data-pdp-origin>{{p_origin}}</span>. Hersteller: {{p_brand}}, [Anschrift des Lebensmittelunternehmers eintragen].</div></div></div>
-        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-shipping" aria-expanded="false" aria-controls="p-shipping">Versand &amp; Lagerung</button></h2><div id="p-shipping" class="accordion-collapse collapse"><div class="accordion-body">Kühl und trocken lagern. Versand innerhalb Deutschlands, Kühlversand optional. Siehe <a href="shipping.html">Versandinformationen</a>.</div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-origin" aria-expanded="false" aria-controls="p-origin">{{t:pdp.acc_origin}}</button></h2><div id="p-origin" class="accordion-collapse collapse"><div class="accordion-body">{{t:pdp.origin_body_html}}</div></div></div>
+        <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#p-shipping" aria-expanded="false" aria-controls="p-shipping">{{t:pdp.acc_shipping}}</button></h2><div id="p-shipping" class="accordion-collapse collapse"><div class="accordion-body">{{t:pdp.shipping_body_html}}</div></div></div>
       </div>
     </article>
 
-    <section class="mt-5" id="similar" aria-labelledby="rel-title"><h2 id="rel-title" class="mb-3">Ähnliche Produkte</h2>
-      <div class="ai-carousel" tabindex="0" role="region" aria-label="Ähnliche Produkte – seitlich scrollen">{{cards:related}}</div></section>
-    <section class="mt-5" aria-labelledby="rec-title"><h2 id="rec-title" class="mb-3">Zuletzt angesehen</h2>
-      <div class="row cols-1-narrow row-cols-2 row-cols-md-4 g-3" data-recent><p class="col-12" data-recent-empty>Noch keine Produkte angesehen.</p></div></section>
+    <section class="mt-5" id="similar" aria-labelledby="rel-title"><h2 id="rel-title" class="mb-3">{{t:pdp.similar}}</h2>
+      <div class="ai-carousel" tabindex="0" role="region" aria-label="{{ta:pdp.similar_scroll}}">{{cards:related}}</div></section>
+    <section class="mt-5" aria-labelledby="rec-title"><h2 id="rec-title" class="mb-3">{{t:pdp.recent}}</h2>
+      <div class="row cols-1-narrow row-cols-2 row-cols-md-4 g-3" data-recent><p class="col-12" data-recent-empty>{{t:pdp.recent_empty}}</p></div></section>
   </div>
   <!-- Sticky Kaufleiste (nur mobil) -->
-  <div class="sticky-buy" role="region" aria-label="Schnellkauf">
-    <div class="container d-flex align-items-center gap-3"><div class="flex-grow-1"><div class="price fw-bold fs-5" data-pdp-price-sticky>{{p_price}}</div><div class="small">inkl. MwSt.</div></div>
-      <button type="button" class="btn btn-primary" data-add="{{p_id}}" data-pdp-add{{p_add_disabled}}><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">In den Warenkorb</span></button></div>
+  <div class="sticky-buy" role="region" aria-label="{{ta:pdp.quickbuy}}">
+    <div class="container d-flex align-items-center gap-3"><div class="flex-grow-1"><div class="price fw-bold fs-5" data-pdp-price-sticky>{{p_price}}</div><div class="small">{{t:pdp.incl_vat}}</div></div>
+      <button type="button" class="btn btn-primary" data-add="{{p_id}}" data-pdp-add{{p_add_disabled}}><i class="bi bi-bag-plus" aria-hidden="true"></i><span class="btn-label">{{t:card.add}}</span></button></div>
   </div>
   <template id="card-tpl">{{cards:all}}</template>
 </main>

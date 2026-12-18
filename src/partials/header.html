@@ -6,12 +6,9 @@
       <span><i class="bi bi-geo-alt" aria-hidden="true"></i> {{address}}</span>
     </span>
     <span class="topbar-actions d-flex align-items-right gap-3">
-      <a class="topbar-phone" href="tel:{{phone_raw}}" aria-label="Anrufen: {{phone}}"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span class="topbar-phone-text">{{phone}}</span></a>
-      <div class="lang-switch" role="group" aria-label="Sprache wählen">
-        <button type="button" class="lang-btn" data-lang="pt" lang="pt" aria-pressed="false" aria-label="Português"><img src="assets/img/flags/pt.svg" width="20" height="14" alt=""><span class="lang-code">PT</span></button>
-        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-pressed="false" aria-label="English"><img src="assets/img/flags/en.svg" width="20" height="14" alt=""><span class="lang-code">EN</span></button>
-        <button type="button" class="lang-btn" data-lang="es" lang="es" aria-pressed="false" aria-label="Español"><img src="assets/img/flags/es.svg" width="20" height="14" alt=""><span class="lang-code">ES</span></button>
-        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-pressed="true" aria-label="Deutsch"><img src="assets/img/flags/de.svg" width="20" height="14" alt=""><span class="lang-code">DE</span></button>
+      <a class="topbar-phone" href="tel:{{phone_raw}}" aria-label="{{ta:header.call}}"><i class="bi bi-telephone-fill" aria-hidden="true"></i><span class="topbar-phone-text">{{phone}}</span></a>
+      <div class="lang-switch" role="group" aria-label="{{ta:lang.label}}">
+        {{lang_switch}}
       </div>
     </span>
   </div>
@@ -19,75 +16,75 @@
 <header class="site-header" id="site-header">
   <div class="container">
     <div class="header-row d-flex align-items-center gap-2 gap-md-3 py-2">
-      <button class="hdr-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#navOffcanvas" aria-controls="navOffcanvas" aria-label="Menü öffnen"><i class="bi bi-list" aria-hidden="true"></i></button>
-      <a class="logo" href="index.html" aria-label="{{brand}} – Startseite">
-        <svg viewBox="0 0 40 40" role="img" aria-label="Alma-Ibérica-Kachelsymbol"><rect width="40" height="40" rx="8" fill="#7F1D23"/><path d="M20 5 35 20 20 35 5 20z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5EB1BF"/></svg>
-        <span>{{brand}}<small>Online Shop</small></span>
+      <button class="hdr-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#navOffcanvas" aria-controls="navOffcanvas" aria-label="{{ta:header.menu_open}}"><i class="bi bi-list" aria-hidden="true"></i></button>
+      <a class="logo" href="index.html" aria-label="{{ta:header.logo}}">
+        <svg viewBox="0 0 40 40" role="img" aria-label="{{ta:header.logo_icon}}"><rect width="40" height="40" rx="8" fill="#7F1D23"/><path d="M20 5 35 20 20 35 5 20z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5EB1BF"/></svg>
+        <span>{{brand}}<small>{{t:header.tagline}}</small></span>
       </a>
       <form class="search-form flex-grow-1 d-none d-md-block mx-lg-4" role="search" action="search.html" data-search>
-        <label for="q-desktop" class="visually-hidden">Produkte suchen</label>
+        <label for="q-desktop" class="visually-hidden">{{t:header.search_label}}</label>
         <i class="bi bi-search" aria-hidden="true"></i>
-        <input id="q-desktop" class="form-control" type="search" name="q" placeholder="Pastéis de nata, Rissóis, Bacalhau …" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-desktop" aria-autocomplete="list">
-        <div class="suggest" id="suggest-desktop" role="listbox" aria-label="Suchvorschläge" hidden></div>
+        <input id="q-desktop" class="form-control" type="search" name="q" placeholder="{{ta:header.search_ph_desktop}}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-desktop" aria-autocomplete="list">
+        <div class="suggest" id="suggest-desktop" role="listbox" aria-label="{{ta:header.suggestions}}" hidden></div>
       </form>
       <div class="ms-auto d-flex align-items-center">
-        <a class="hdr-btn" href="account.html" aria-label="Mein Konto" data-account-link><i class="bi bi-person" aria-hidden="true"></i></a>
-        <a class="hdr-btn d-none d-sm-inline-flex" href="account.html#wishlist" aria-label="Meine Lieblinge" data-wish-link><i class="bi bi-heart" aria-hidden="true"></i><span class="cart-count" data-wish-badge hidden>0</span></a>
-        <button class="hdr-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-controls="cartOffcanvas" aria-label="Warenkorb öffnen" data-cart-btn><i class="bi bi-bag" aria-hidden="true"></i><span class="cart-count" data-cart-badge>0</span></button>
+        <a class="hdr-btn" href="account.html" aria-label="{{ta:header.account}}" data-account-link><i class="bi bi-person" aria-hidden="true"></i></a>
+        <a class="hdr-btn d-none d-sm-inline-flex" href="account.html#wishlist" aria-label="{{ta:header.wishlist}}" data-wish-link><i class="bi bi-heart" aria-hidden="true"></i><span class="cart-count" data-wish-badge hidden>0</span></a>
+        <button class="hdr-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-controls="cartOffcanvas" aria-label="{{ta:header.cart_open}}" data-cart-btn><i class="bi bi-bag" aria-hidden="true"></i><span class="cart-count" data-cart-badge>0</span></button>
       </div>
     </div>
     <form class="search-form d-md-none pb-2" role="search" action="search.html" data-search>
-      <label for="q-mobile" class="visually-hidden">Produkte suchen</label>
+      <label for="q-mobile" class="visually-hidden">{{t:header.search_label}}</label>
       <i class="bi bi-search" aria-hidden="true"></i>
-      <input id="q-mobile" class="form-control" type="search" name="q" placeholder="Produkte suchen …" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-mobile" aria-autocomplete="list">
-      <div class="suggest" id="suggest-mobile" role="listbox" aria-label="Suchvorschläge" hidden></div>
+      <input id="q-mobile" class="form-control" type="search" name="q" placeholder="{{ta:header.search_ph_mobile}}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest-mobile" aria-autocomplete="list">
+      <div class="suggest" id="suggest-mobile" role="listbox" aria-label="{{ta:header.suggestions}}" hidden></div>
     </form>
   </div>
-  <nav class="main-nav d-none d-lg-block" aria-label="Hauptnavigation">
+  <nav class="main-nav d-none d-lg-block" aria-label="{{ta:nav.main}}">
     <div class="container mega-wrap">
       <ul>
-        <li><button class="nav-link-ai" type="button" data-mega="mega-wine" aria-expanded="false" aria-controls="mega-wine">Wein &amp; Spirituosen <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
-        <li><button class="nav-link-ai" type="button" data-mega="mega-fish" aria-expanded="false" aria-controls="mega-fish">Fisch &amp; Meeresfrüchte<i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
-        <li><button class="nav-link-ai" type="button" data-mega="mega-delicacies" aria-expanded="false" aria-controls="mega-delicacies">Feinkost &amp; Öl <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
-        <li><a class="nav-link-ai" href="shop.html?kat=suess">Süßes &amp; Gebäck</a></li>
-        <li><a class="nav-link-ai" href="gifts.html">Geschenkkörbe &amp; Gutscheine</a></li>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-wine" aria-expanded="false" aria-controls="mega-wine">{{t:nav.wine}} <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-fish" aria-expanded="false" aria-controls="mega-fish">{{t:nav.fish}}<i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><button class="nav-link-ai" type="button" data-mega="mega-delicacies" aria-expanded="false" aria-controls="mega-delicacies">{{t:nav.delicacies}} <i class="bi bi-chevron-down" aria-hidden="true"></i></button></li>
+        <li><a class="nav-link-ai" href="shop.html?kat=suess">{{t:cat.suess}}</a></li>
+        <li><a class="nav-link-ai" href="gifts.html">{{t:nav.gifts}}</a></li>
       </ul>
       <div class="mega-panel" id="mega-wine" hidden>
         <div class="row g-4">
-          <div class="col-4"><h3>Portugal</h3><ul><li><a href="shop.html?region=douro">Douro</a></li><li><a href="shop.html?region=alentejo">Alentejo</a></li><li><a href="shop.html?region=minho">Vinho Verde (Minho)</a></li><li><a href="search.html?q=Portwein">Portwein</a></li></ul></div>
-          <div class="col-4"><h3>Spanien</h3><ul><li><a href="shop.html?region=rioja">Rioja</a></li><li><a href="shop.html?region=andalusien">Andalusien</a></li><li><a href="shop.html?region=kastilien">Kastilien-La Mancha</a></li></ul></div>
-          <div class="col-4"><h3>Entdecken</h3><ul><li><a href="shop.html?kat=wein">Alle Weine</a></li><li><a href="shop.html?kat=spirituosen">Spirituosen &amp; Likör</a></li><li><a href="gifts.html">Weingeschenke</a></li></ul></div>
+          <div class="col-4"><h3>{{t:nav.portugal}}</h3><ul><li><a href="shop.html?region=douro">{{t:region.douro}}</a></li><li><a href="shop.html?region=alentejo">{{t:region.alentejo}}</a></li><li><a href="shop.html?region=minho">{{t:nav.vinho_verde}}</a></li><li><a href="search.html?q=Portwein">{{t:nav.port}}</a></li></ul></div>
+          <div class="col-4"><h3>{{t:nav.spain}}</h3><ul><li><a href="shop.html?region=rioja">{{t:region.rioja}}</a></li><li><a href="shop.html?region=andalusien">{{t:region.andalusien}}</a></li><li><a href="shop.html?region=kastilien">{{t:region.kastilien}}</a></li></ul></div>
+          <div class="col-4"><h3>{{t:nav.discover}}</h3><ul><li><a href="shop.html?kat=wein">{{t:nav.all_wines}}</a></li><li><a href="shop.html?kat=spirituosen">{{t:nav.spirits}}</a></li><li><a href="gifts.html">{{t:nav.wine_gifts}}</a></li></ul></div>
         </div>
       </div>
       <div class="mega-panel" id="mega-fish" hidden>
         <div class="row g-4">
-          <div class="col-4"><h3>Fisch</h3><ul><li><a href="shop.html?kat=bacalhau">Stockfisch getrocknet</a></li><li><a href="shop.html?kat=bacalhau&amp;kuehl=1">Frisch &amp; tiefgekühlt</a></li></ul></div>
-          <div class="col-4"><h3>Konserven</h3><ul><li><a href="shop.html?kat=konserven">Sardinen &amp; Konserven</a></li></ul></div>
-          <div class="col-4"><h3>Tipp</h3><p class="mb-0">Kühlpflichtige Ware reist im Kühlversand – <a href="shipping.html">mehr erfahren</a>.</p></div>
+          <div class="col-4"><h3>{{t:cat.bacalhau}}</h3><ul><li><a href="shop.html?kat=bacalhau">{{t:nav.fish_dried}}</a></li><li><a href="shop.html?kat=bacalhau&amp;kuehl=1">{{t:nav.fish_fresh}}</a></li></ul></div>
+          <div class="col-4"><h3>{{t:cat.konserven}}</h3><ul><li><a href="shop.html?kat=konserven">{{t:nav.sardines}}</a></li></ul></div>
+          <div class="col-4"><h3>{{t:nav.tip}}</h3><p class="mb-0">{{t:nav.tip_text_html}}</p></div>
         </div>
       </div>
       <div class="mega-panel" id="mega-delicacies" hidden>
         <div class="row g-4">
-          <div class="col-4"><h3>Fleisch &amp; Wurst</h3><ul><li><a href="shop.html?kat=schinken">Schinken &amp; Wurst</a></li></ul></div>
-          <div class="col-4"><h3>Käse</h3><ul><li><a href="shop.html?kat=kaese">Alle Käsesorten</a></li><li><a href="search.html?q=Manchego">Queijo Manchego</a></li><li><a href="search.html?q=Queijo%20de%20Cabra">Queijo de cabra</a></li></ul></div>
-          <div class="col-4"><h3>Öl &amp; Vorrat</h3><ul><li><a href="shop.html?kat=oel">Olivenöl</a></li><li><a href="shop.html?kat=kaffee">Kaffee</a></li><li><a href="shop.html?kat=brot">Brot &amp; Gebäck</a></li></ul></div>
+          <div class="col-4"><h3>{{t:nav.meat}}</h3><ul><li><a href="shop.html?kat=schinken">{{t:cat.schinken}}</a></li></ul></div>
+          <div class="col-4"><h3>{{t:cat.kaese}}</h3><ul><li><a href="shop.html?kat=kaese">{{t:nav.all_cheeses}}</a></li><li><a href="search.html?q=Manchego">{{t:nav.manchego}}</a></li><li><a href="search.html?q=Queijo%20de%20Cabra">{{t:nav.goat_cheese}}</a></li></ul></div>
+          <div class="col-4"><h3>{{t:nav.oil_pantry}}</h3><ul><li><a href="shop.html?kat=oel">{{t:cat.oel}}</a></li><li><a href="shop.html?kat=kaffee">{{t:cat.kaffee}}</a></li><li><a href="shop.html?kat=brot">{{t:cat.brot}}</a></li></ul></div>
         </div>
       </div>
     </div>
   </nav>
 </header>
 <div class="offcanvas offcanvas-start" tabindex="-1" id="navOffcanvas" aria-labelledby="navOffcanvasLabel">
-  <div class="offcanvas-header"><h2 class="offcanvas-title h5" id="navOffcanvasLabel">Menü</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Menü schließen"></button></div>
+  <div class="offcanvas-header"><h2 class="offcanvas-title h5" id="navOffcanvasLabel">{{t:nav.menu}}</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ta:nav.menu_close}}"></button></div>
   <div class="offcanvas-body">
-    <nav aria-label="Mobile Navigation">
+    <nav aria-label="{{ta:nav.mobile}}">
       <ul class="list-unstyled">
-        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=wein">Wein &amp; Spirituosen</a></li>
-        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=bacalhau">Fisch &amp; Meeresfrüchte</a></li>
-        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=schinken">Feinkost &amp; Öl</a></li>
-        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=suess">Süßes &amp; Gebäck</a></li>
-        <li><a class="d-block py-3 fw-semibold" href="gifts.html">Geschenkkörbe &amp; Gutscheine</a></li>
-        <li><a class="d-block py-3 fw-semibold" href="account.html#wishlist">Meine Lieblinge</a></li>
-        <li><a class="d-block py-3 fw-semibold" href="account.html">Mein Konto</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=wein">{{t:nav.wine}}</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=bacalhau">{{t:nav.fish}}</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=schinken">{{t:nav.delicacies}}</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="shop.html?kat=suess">{{t:cat.suess}}</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="gifts.html">{{t:nav.gifts}}</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="account.html#wishlist">{{t:header.wishlist}}</a></li>
+        <li><a class="d-block py-3 fw-semibold" href="account.html">{{t:header.account}}</a></li>
       </ul>
     </nav>
   </div>
