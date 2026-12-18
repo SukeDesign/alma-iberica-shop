@@ -128,6 +128,8 @@ img { max-width: 100%; height: auto; }
 /* Admin: stornierte Bestellung = hellgrauer Hintergrund, Text in Grau (heller als sonst, auf #EEF0F2 ca. 4,8:1), nicht durchgestrichen */
 .order-cancelled { --bs-table-bg: #EEF0F2; --bs-table-color: #5F6A75; background: #EEF0F2; color: #5F6A75; }
 .badge-new { background: var(--c-azulejo); color: var(--c-ink); }
+/* Hinweisbox (.alert-info) in Azulejo: helle Tönung der Markenfarbe, Rand --c-azulejo, Text --c-azulejo-text (auf der Tönung ca. 5,4:1) */
+.alert-info { --bs-alert-bg: #E6F3F5; --bs-alert-border-color: var(--c-azulejo); --bs-alert-color: var(--c-azulejo-text); --bs-alert-link-color: var(--c-azulejo-text); }
 .badge-cool, .badge-import { background: var(--c-ink); color: var(--c-white); }
 .badge-tint { background: var(--c-vinho-tint); color: var(--c-vinho-dark); }
 .test-card-badge { background: var(--c-azulejo); color: var(--c-white); border: 0; text-transform: uppercase; letter-spacing: .06em; min-height: 44px; padding: .5em .9em; cursor: pointer; display: inline-flex; align-items: center; gap: .5em; }
@@ -333,6 +335,7 @@ img { max-width: 100%; height: auto; }
 .accordion { --bs-accordion-btn-focus-box-shadow: none; --bs-accordion-active-bg: var(--c-vinho-tint); --bs-accordion-active-color: var(--c-vinho-dark); --bs-accordion-btn-color: var(--c-ink); --bs-accordion-border-color: var(--line); --bs-accordion-border-radius: var(--ai-radius-card); --bs-accordion-inner-border-radius: var(--ai-radius-card); }
 .accordion-button { font-weight: 600; min-height: 52px; }
 .accordion-button:not(.collapsed)::after { filter: none; }
+.accordion-header.h5 .accordion-button { font-size: 1.25rem; font-weight: 500; }  /* Datenschutz: Collapse-Überschrift wie die anderen .h5 (1.25rem, nicht fett) */
 .filter-count { font-size: .8125rem; color: var(--c-gray); margin-left: auto; }
 .filter-option { display: flex; align-items: center; gap: .75rem; min-height: 44px; }
 .filter-option label { flex: 1; cursor: pointer; color: var(--c-ink); }
