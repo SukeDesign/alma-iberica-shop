@@ -1075,10 +1075,6 @@
 
   /* ---------- Sonstiges ---------- */
   $$('[data-year]').forEach(function (y) { y.textContent = new Date().getFullYear(); });
-  $$('form').forEach(function (f) {
-    var own = f.hasAttribute('data-checkout') || f.hasAttribute('data-search') || f.hasAttribute('data-filter-form') || f.id === 'withdrawForm';
-    if (!own) { f.addEventListener('submit', function (e) { e.preventDefault(); toast(tx('js.prototype_form'), 'bi-info-circle-fill'); }); }
-  });
   render(); syncWish();
 
   /* ---------- „Nach oben“-Button im Footer: sanft scrollen (ohne Animation bei reduzierter Bewegung) ---------- */

@@ -255,7 +255,6 @@
   "js.car.page": "Page {n} of {total}",
   "js.copied": "Copied: {t}",
   "js.copy_failed": "Copying is not possible, please select the text by hand.",
-  "js.prototype_form": "Prototype: the form was not sent.",
   "js.cookie.status_on": "Currently: you have accepted statistics and chat storage.",
   "js.cookie.status_off": "Currently: you have declined statistics and chat storage.",
   "js.cookie.thanks_on": "Thank you, statistics and chat storage are on.",

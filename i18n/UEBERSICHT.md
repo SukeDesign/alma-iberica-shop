@@ -260,7 +260,6 @@ Gleiche Reihenfolge wie in den JSON-Dateien. Leere Zelle = noch nicht übersetzt
 | `js.car.page` | Seite {n} von {total} | Página {n} de {total} | Page {n} of {total} | Página {n} de {total} |
 | `js.copied` | Kopiert: {t} | Copiado: {t} | Copied: {t} | Copiado: {t} |
 | `js.copy_failed` | Kopieren nicht möglich, bitte von Hand markieren. | Não foi possível copiar, selecione manualmente. | Copying is not possible, please select the text by hand. | No se puede copiar, selecciónelo a mano. |
-| `js.prototype_form` | Prototyp: Formular wurde nicht gesendet. | Protótipo: o formulário não foi enviado. | Prototype: the form was not sent. | Prototipo: el formulario no se ha enviado. |
 | `js.cookie.status_on` | Aktuell: Sie haben Statistik und Chat-Speicherung angenommen. | Atualmente: aceitou as estatísticas e a gravação do chat. | Currently: you have accepted statistics and chat storage. | Actualmente: ha aceptado la estadística y el guardado del chat. |
 | `js.cookie.status_off` | Aktuell: Sie haben Statistik und Chat-Speicherung abgelehnt. | Atualmente: recusou as estatísticas e a gravação do chat. | Currently: you have declined statistics and chat storage. | Actualmente: ha rechazado la estadística y el guardado del chat. |
 | `js.cookie.thanks_on` | Danke, Statistik und Chat-Speicherung sind an. | Obrigado, as estatísticas e a gravação do chat estão ativas. | Thank you, statistics and chat storage are on. | Gracias, la estadística y el guardado del chat están activados. |
