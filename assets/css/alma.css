@@ -37,8 +37,8 @@
   --c-azulejo-text: #1F6B7A;  /* Azulejo abgedunkelt für Text auf Weiß (ca. 5,9:1; das Original hat nur 2,3:1) */
   --c-laranja-badge: #C4301B;  /* Laranja abgedunkelt: weißer Text erreicht 5,5:1 (Original nur 3,3:1) */
   --c-gold:  #e8c43c;          /* Sterne (Achtung: nur ca. 1,6:1 Kontrast auf Weiß) */
-  --c-ok:    #1E6B3A;          /* Verfügbar */
-  --c-warn:  #FF4F37;          /* Wenig Bestand (wie --c-laranja) */
+  --c-ok:    var(--c-azulejo-text);  /* Verfügbar: Azulejo abgedunkelt (ca. 5,9:1 auf Weiß) */
+  --c-warn:  var(--c-vinho);         /* Wenig Bestand: Vinho (Text + Symbol, nie nur Farbe) */
 
   /* ---- Marken-Konfiguration ---- */
   --ai-brand-name: "Alma Ibérica";
@@ -632,8 +632,8 @@ img { max-width: 100%; height: auto; }
 /* Reiter als Schaltflächen: aktiv gefüllt (nicht nur über Farbe: zusätzlich fett + Haken). Auf dem Smartphone 2-Spalten-Raster. */
 #acc-admin .nav-tabs[hidden] { display: none; }
 #acc-admin .nav-tabs { display: flex; flex-wrap: wrap; gap: .5rem; border-bottom: 0; }
-/* Verwaltung: alle Knöpfe (ohne btn-lg) gleich – Schrift, Höhe, Abstände; die Reiter darüber ebenso */
-#acc-admin .btn:not(.btn-lg) { font-size: 1rem; line-height: 1.5; min-height: 44px; padding: .65rem 1.25rem; }
+/* Verwaltung: alle Knöpfe gleich – Schrift, Höhe, Abstände; die Reiter darüber ebenso */
+#acc-admin .btn { font-size: 1rem; line-height: 1.5; min-height: 44px; padding: .65rem 1.25rem; }
 #acc-admin .nav-tabs .nav-item[hidden] { display: none; }
 #acc-admin .nav-tabs .nav-link { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .65rem 1.25rem; font-size: 1rem; line-height: 1.5; text-align: center; color: var(--c-vinho); background: var(--c-white); border: 1px solid var(--c-vinho); border-radius: .5rem; font-weight: 600; margin: 0; }
 #acc-admin .nav-tabs .nav-link:hover:not(.active) { background: var(--c-vinho-tint); }
