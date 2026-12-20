@@ -792,6 +792,9 @@
     co.addEventListener('submit', function (e) {
       e.preventDefault();
       if (sending) { return; }
+      // Enter in einem Feld von Schritt 1 oder 2 schickt das Formular ab (verstecktes Absenden-Feld in Schritt 3):
+      // dann nur zum nächsten Schritt gehen, wie bei „Weiter“. Bestellt wird nur in Schritt 3.
+      if (step < 3) { if (validate(steps[step - 1])) { show(step + 1); } return; }
       if (!cart.items.length) { toast(tx('js.order.err_leer'), 'bi-exclamation-circle-fill'); return; }
       if (!validate(steps[2])) { return; }
       var f = new FormData(co), box = $('[data-order-error]', co); if (box) { box.hidden = true; }
