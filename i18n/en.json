@@ -721,7 +721,6 @@
   "legal.withdrawal.note": "[PLACEHOLDER – withdrawal notice incl. model withdrawal form from the legal-text provider (as of § 356a BGB; must refer to the withdrawal function below). Note: the right of withdrawal does not apply to quickly perishable goods (§ 312g(2) BGB); which products these are is a matter for legal advice, not a blanket clause.]",
   "legal.imprint.note_html": "<strong>Demo notice:</strong> Alma Ibérica is a prototype with made-up data, not a real company. The address, telephone number and email are test data. Details in [square brackets] still need to be completed before a real shop goes live (as of 11 December 2026, not legal advice). Please have it checked by a legal-text provider.",
   "legal.accessibility.note": "[PLACEHOLDER – accessibility statement under the BFSG: state of compliance (WCAG 2.2 AA), known limitations, feedback contact, arbitration body.]",
-  "legal.note_html": "This translation is for your information only. The <a href=\"{href}\" lang=\"de\" hreflang=\"de\">German version</a> is the legally binding one.",
   "privacy.top.p1": "Short version for this demo shop (as of 14 December 2026), not legal advice. Please enter made-up details only. Details in [square brackets] still need to be completed.",
   "privacy.dp-kurz.h": "The most important points in brief",
   "privacy.dp-kurz.li1": "We only collect data that we need for orders, your account and answers.",

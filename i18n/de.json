@@ -672,7 +672,6 @@
   "legal.withdrawal.note": "[PLATZHALTER – Widerrufsbelehrung inkl. Muster-Widerrufsformular vom Rechtstexter (Stand § 356a BGB, muss auf die Widerrufsfunktion unten hinweisen). Hinweis: Das Widerrufsrecht gilt nicht für schnell verderbliche Ware (§ 312g Abs. 2 BGB); welche Produkte das sind, klärt die Rechtsberatung, keine pauschale Klausel.]",
   "legal.imprint.note_html": "<strong>Demo-Hinweis:</strong> Alma Ibérica ist ein Prototyp mit erfundenen Daten, kein echtes Unternehmen. Anschrift, Telefon und E-Mail sind Testdaten. Angaben in [eckigen Klammern] sind noch zu ergänzen, bevor ein echter Shop startet (Stand 11.12.2026, keine Rechtsberatung). Bitte vom Rechtstexter prüfen lassen.",
   "legal.accessibility.note": "[PLATZHALTER – Erklärung zur Barrierefreiheit nach BFSG: Stand der Vereinbarkeit (WCAG 2.2 AA), bekannte Einschränkungen, Feedback-Kontakt, Schlichtungsstelle.]",
-  "legal.note_html": "Diese Übersetzung dient nur Ihrer Information. Rechtlich verbindlich ist die <a href=\"{href}\" lang=\"de\" hreflang=\"de\">deutsche Fassung</a>.",
   "privacy.top.p1": "Kurzfassung für diesen Demo-Shop (Stand 14.12.2026), keine Rechtsberatung. Bitte nur erfundene Angaben eingeben. Angaben in [eckigen Klammern] sind noch zu ergänzen.",
   "privacy.dp-kurz.h": "Das Wichtigste in Kürze",
   "privacy.dp-kurz.li1": "Wir sammeln nur Daten, die wir für Bestellung, Konto und Antworten brauchen.",

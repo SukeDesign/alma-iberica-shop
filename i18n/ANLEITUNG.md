@@ -63,6 +63,6 @@ In `sprachen.json` steht je Sprache `"freigegeben"`. Solange es `false` ist, sin
 ## Stand der Umstellung
 
 Fertig (Schritt 1 bis 4): Kopf, Menü, Fuß, Warenkorb, Kasse, Suche, Produktkarten, Banner, Browser-Meldungen, Startseite, Shop mit Filtern, Produktseiten, Geschenke, Wertgutschein, FAQ, Kontakt, Versand, Seitentitel und Beschreibungen sowie der Galo-Chat (Schlüssel `galo.…`: Begrüßung, Fehlermeldungen, Kundenstatus-Karte, Meldungen der Spracheingabe, Beschriftungen). Galos Antworten selbst schreibt die KI in der Sprache der Frage, sonst in der Sprache der Seite; Galos Wissen (Tabelle „Galo-Wissen“ in der Verwaltung) bleibt Deutsch.
-Dazu gehören auch Datenschutz, Impressum, Widerruf (Schlüssel `privacy.…`, `imprint.…`, `withdrawal.…`), Bildnachweis (`credits.…`, `credit.…`) und der Kundenbereich „Mein Konto“ (`acct.…`). Über jedem Rechtstext in PT/EN/ES steht ein Hinweis, dass die deutsche Fassung verbindlich ist (`legal.note_html`). Lassen Sie diese Übersetzungen vor dem Livegang von einer Fachperson prüfen.
+Dazu gehören auch Datenschutz, Impressum, Widerruf (Schlüssel `privacy.…`, `imprint.…`, `withdrawal.…`), Bildnachweis (`credits.…`, `credit.…`) und der Kundenbereich „Mein Konto“ (`acct.…`). Lassen Sie diese Übersetzungen vor dem Livegang von einer Fachperson prüfen.
 Noch Deutsch (bewusst): die Verwaltung in „Mein Konto“ (Reiter für Team und Admin) sowie AGB und Barrierefreiheitserklärung, solange dort nur Platzhalter stehen.
 Preise bleiben in allen Sprachen im Format `12,90 €`.

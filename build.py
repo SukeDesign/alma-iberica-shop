@@ -411,12 +411,6 @@ def rebase_assets(html):
     """Seiten in en/, pt/, es/ liegen eine Ebene tiefer: Pfade zu assets/ in allen Tags bekommen ../ davor."""
     return re.sub(r"<[^>]*>", lambda mo: re.sub(r"(?<=[\"'(, ])assets/", "../assets/", mo.group(0)), html)
 
-LEGAL_PAGES = {"terms.html", "privacy.html", "withdrawal.html", "imprint.html", "accessibility.html"}
-def legal_note(f):
-    """Hinweis über dem Rechtstext in pt/en/es: Übersetzung nur zur Information, verbindlich ist die deutsche Seite (liegt eine Ebene höher)."""
-    if CUR_LANG == DEFAULT_LANG or f not in LEGAL_PAGES: return ""
-    return '<p class="alert alert-warning"><i class="bi bi-info-circle" aria-hidden="true"></i> ' + T("legal.note_html", href="../" + f) + '</p>'
-
 def render(f, body):
     m = PAGES[f]
     part = lambda n: open(P("src","partials",n+".html"), encoding="utf-8").read()
@@ -435,7 +429,6 @@ def render(f, body):
                  p_static=" data-static" if m.get("static") else "",
                  body_class=(m["body_class"] + " has-galo").strip() if galo else m["body_class"],
                  extra_head=m["extra_head"] + ('<link rel="stylesheet" href="assets/dist/galo.min.css">' if galo else ""),
-                 legal_note=legal_note(f),
                  galo_widget=apply_t(part("galo")) if galo else "",
                  galo_script='<script src="assets/dist/galo-aussprache.min.js" defer></script>\n<script src="assets/dist/galo.min.js" defer></script>' if galo else "",
                  account_script='<script src="assets/dist/account.min.js" defer></script>' if f == "account.html" else "",
