@@ -348,10 +348,12 @@ img { max-width: 100%; height: auto; }
 .gallery-main img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s ease; transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); }
 .gallery-main.is-zoomed { cursor: zoom-out; }
 .gallery-main.is-zoomed img { transform: scale(2); }
-.thumb { border: 2px solid transparent; border-radius: 8px; padding: 0; background: none; width: 64px; flex: none; overflow: hidden; }
-.thumb[aria-current="true"] { border-color: var(--c-vinho); }
-.thumb img { aspect-ratio: 3 / 4; object-fit: cover; width: 100%; display: block; }
-.thumb-placeholder { aspect-ratio: 3 / 4; background: #dbeafe; border-color: #bfdbfe; }  /* Platzhalter für weitere Bilder, nicht klickbar */
+@media (min-width: 992px) {
+  .gallery-main { margin-inline: 0 auto; }   /* Desktop: Bild linksbündig in der Spalte */
+  [data-pdp] .buy-box { container-type: inline-size; }
+  /* Lieferzeile in einer Zeile: Schrift passt sich der Breite der Box an (höchstens 14 px, mindestens 12 px) */
+  .pdp-delivery { white-space: nowrap; font-size: clamp(.75rem, 2.25cqw, .875rem); }
+}
 .buy-box { border: 1px solid var(--line); border-radius: var(--ai-radius-card); padding: 1.25rem; background: var(--c-white); }
 .buy-box-grey { background: var(--surface); }
 /* Seiten: Abstand oben (früher durch die Brotkrumen-Zeile entstanden) */

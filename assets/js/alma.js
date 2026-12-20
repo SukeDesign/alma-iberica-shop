@@ -645,7 +645,6 @@
       var pim = $('[data-pdp-img]'); pim.src = imgSrc(pp.img); pim.alt = imgAlt(pp.img, pp.name); $('[data-ai-badge]').hidden = !pp.ai;
       $$('[data-add]', document).forEach(function (b) { if (b.hasAttribute('data-pdp-add')) { b.dataset.add = pp.id; b.disabled = pp.stock === 0; } });
       $$('[data-pdp] [data-wish], .sticky-buy [data-wish]').forEach(function (b) { b.dataset.wish = pp.id; });
-      var th = $('[data-thumb="bacalhau"]'); th.dataset.thumb = pp.img; $('img', th).src = imgSrc(pp.img, true);
       var stk = $('[data-pdp-stock]'); stk.textContent = pp.stock === 0 ? tx('stock.out') : (pp.stock <= 5 ? tx('stock.low', { n: pp.stock }) : tx('stock.ok'));
     }
     var gm = $('[data-gallery-main]'), gi = $('img', gm);
@@ -654,8 +653,6 @@
     gm.addEventListener('click', zoom);
     gm.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } });
     gm.addEventListener('mousemove', function (e) { var r = gm.getBoundingClientRect(); gm.style.setProperty('--zoom-x', ((e.clientX - r.left) / r.width * 100) + '%'); gm.style.setProperty('--zoom-y', ((e.clientY - r.top) / r.height * 100) + '%'); });
-    $$('[data-thumb]').forEach(function (t) { t.addEventListener('click', function () {
-      gi.src = imgSrc(t.dataset.thumb); $$('[data-thumb]').forEach(function (o) { o.setAttribute('aria-current', 'false'); }); t.setAttribute('aria-current', 'true'); gm.classList.remove('is-zoomed'); }); });
     var addWork = function (n) { var d = new Date(); while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) { n--; } } return d.toLocaleDateString(LOC, { weekday: 'short', day: '2-digit', month: '2-digit' }); };
     var coolPdp = pp && pp.id === pid && !!pp.cool;   // Kühlware reist im Kühlversand: 1–2 statt 2–4 Werktage
     $('[data-delivery-date]').textContent = coolPdp ? addWork(1) + ' – ' + addWork(2) : addWork(2) + ' – ' + addWork(4);

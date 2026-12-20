@@ -341,9 +341,7 @@
         if (d.weight) { setText(pdp, '[data-pdp-weight]', d.weight.replace('.', ',')); }
         if (d.img) {
           var pim = $('[data-pdp-img]'); if (pim) { pim.src = imgSrc(d.img); pim.alt = imgAlt(d.img, d.name); }
-          var aib = $('[data-ai-badge]'); if (aib) { aib.hidden = !AI_IMG[d.img]; }
-          var th = $('[data-thumb]'); if (th) { th.dataset.thumb = d.img; var ti = $('img', th); if (ti) { ti.src = imgSrc(d.img, true); } }
-        }
+          var aib = $('[data-ai-badge]'); if (aib) { aib.hidden = !AI_IMG[d.img]; }        }
         document.title = tx('js.pdp.title', { name: d.name });
         var st = $('[data-pdp-stock]', pdp); if (st) { st.textContent = ''; st.appendChild(stockNode(d.stock)); }
         $$('[data-pdp-add]').forEach(function (b) { b.dataset.add = d.id; if (d.stock === 0) { b.disabled = true; b.removeAttribute('data-db-locked'); } });

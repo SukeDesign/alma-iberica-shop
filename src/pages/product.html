@@ -2,17 +2,11 @@
   <div class="container page-top pb-5">
     <article data-pdp data-pid="{{p_id}}"{{p_static}}>
       <div class="row g-4 g-lg-5">
-        <div class="col-lg-7">
+        <div class="col-lg-6">
           <div class="gallery-main" data-gallery-main><img src="assets/img/{{p_img}}.webp" alt="{{p_name_attr}}" width="308" height="410" fetchpriority="high" decoding="async" data-pdp-img><span class="ai-badge" data-ai-badge{{p_ai_hidden}}>{{t:badge.ai}}</span></div>
           <p class="small mt-2"><i class="bi bi-zoom-in" aria-hidden="true"></i> {{t:pdp.zoom_hint}}</p>
-          <ul class="d-flex gap-2 list-unstyled mt-2 mb-0" aria-label="{{ta:pdp.more_images}}">
-            <li><button class="thumb" type="button" data-thumb="{{p_img}}" aria-current="true" aria-label="{{ta:pdp.image1}}"><img src="assets/img/{{p_img}}-s.webp" alt="" width="180" height="240"></button></li>
-            <li class="thumb thumb-placeholder" aria-hidden="true"></li>
-            <li class="thumb thumb-placeholder" aria-hidden="true"></li>
-            <li class="thumb thumb-placeholder" aria-hidden="true"></li>
-          </ul>
         </div>
-        <div class="col-lg-5">
+        <div class="col-lg-6">
           <div class="d-flex flex-wrap gap-2 mb-2" data-pdp-badges>{{p_badges}}</div>
           <p class="p-brand mb-1" data-pdp-brand>{{p_brand}}</p>
           <h1 class="h2" data-pdp-name lang="{{p_lang}}">{{p_name}}</h1>
@@ -30,7 +24,7 @@
               <label class="choice-card mb-2"><input class="form-check-input" type="radio" name="lieferart" value="versand" checked><span><strong class="text-dark d-block">{{t:ship.title}}</strong>{{t:pdp.ship_desc}}</span></label>
               <label class="choice-card"><input class="form-check-input" type="radio" name="lieferart" value="abholung"><span><strong class="text-dark d-block">{{t:delivery.cc}}</strong>{{t:pdp.pickup_html}}</span></label>
             </fieldset>
-            <p class="small mb-0"><i class="bi bi-truck" aria-hidden="true"></i> {{t:pdp.delivery_est}} <strong data-delivery-date>{{t:pdp.delivery_default}}</strong> · <i class="bi bi-snow2" aria-hidden="true"></i> {{t:pdp.cool_from}}</p>
+            <p class="small mb-0 pdp-delivery"><i class="bi bi-truck" aria-hidden="true"></i> {{t:pdp.delivery_est}} <strong data-delivery-date>{{t:pdp.delivery_default}}</strong> · <i class="bi bi-snow2" aria-hidden="true"></i> {{t:pdp.cool_from}}</p>
           </div>
           <ul class="list-unstyled mt-3 small"><li><i class="bi bi-patch-check text-danger" aria-hidden="true"></i> {{t:pdp.curated}}</li><li><i class="bi bi-shield-lock" aria-hidden="true"></i> {{t:pdp.secure_pre}} <a href="withdrawal.html">{{t:footer.withdrawal_notice}}</a></li></ul>
         </div>
