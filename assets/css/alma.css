@@ -333,8 +333,8 @@ img { max-width: 100%; height: auto; }
 .filter-pill { display: inline-flex; align-items: center; gap: .5rem; background: var(--c-vinho-tint); color: var(--c-vinho-dark); border: 1px solid rgba(127, 29, 35, .25); border-radius: 8px; padding: .3rem .4rem .3rem 1rem; font-size: .875rem; font-weight: 600; min-height: 44px; }
 .filter-pill button { border: 0; background: none; color: inherit; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 .filter-pill button:hover { background: rgba(127, 29, 35, .12); }
-.accordion { --bs-accordion-btn-focus-box-shadow: none; --bs-accordion-active-bg: var(--c-vinho-tint); --bs-accordion-active-color: var(--c-vinho-dark); --bs-accordion-btn-color: var(--c-ink); --bs-accordion-border-color: var(--line); --bs-accordion-border-radius: var(--ai-radius-card); --bs-accordion-inner-border-radius: var(--ai-radius-card); }
-.accordion-button { font-weight: 600; min-height: 52px; }
+.accordion { --bs-accordion-btn-focus-box-shadow: none; --bs-accordion-active-bg: var(--surface); --bs-accordion-active-color: var(--c-ink); --bs-accordion-btn-color: var(--c-ink); --bs-accordion-border-color: var(--line); --bs-accordion-border-radius: var(--ai-radius-card); --bs-accordion-inner-border-radius: var(--ai-radius-card); }
+.accordion-button { font-family: var(--ai-font-body); font-weight: 600; min-height: 52px; }
 .accordion-button:not(.collapsed)::after { filter: none; }
 .accordion-header.h5 .accordion-button { font-size: 1.25rem; font-weight: 500; }  /* Datenschutz: Collapse-Überschrift wie die anderen .h5 (1.25rem, nicht fett) */
 .filter-count { font-size: .8125rem; color: var(--c-gray); margin-left: auto; }
